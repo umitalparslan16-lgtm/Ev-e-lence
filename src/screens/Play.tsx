@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { pageByNo, playable, baseLetters, baseOf, CONFUSABLE, LETTER_NAMES, type Word, doneLine } from '../lib/data';
-import { useStore, award, go, type AwardResult } from '../lib/store';
+import { pageByNo, playable, baseLetters, baseOf, CONFUSABLE, LETTER_NAMES, type Word } from '../lib/data';
+import { useStore, award, go, type AwardResult, doneLineFor } from '../lib/store';
 import { playWord, sfx, stopAll } from '../lib/audio';
 import { say, sayLetters, CORRECT } from '../lib/voice';
 import { WordText } from '../components/Mushaf';
@@ -227,7 +227,7 @@ function Game({ page, onAgain }: { page: number; onAgain: () => void }) {
         (win.kind === 'new' ? (
           <Celebrate
             line="oynaBitti"
-            extra={win.pageDone ? doneLine(page) : undefined}
+            extra={win.pageDone ? doneLineFor(page) : undefined}
             again={onAgain}
             onDone={() => go({ name: 'station', page })}
           />

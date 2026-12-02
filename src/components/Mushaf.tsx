@@ -26,13 +26,14 @@ type Props = {
   help: boolean;
   activeKey?: string | null; // çalan ayet
   activeWord?: number; // çalan kelime
+  reached?: number; // çalan ayette okunmuş kelime sayısı (karaoke)
   doneKeys?: string[]; // dinlenmiş/okunmuş ayetler
   onWord?: (item: AyahItem, i: number) => void;
   onAyah?: (item: AyahItem) => void;
   only?: string; // sadece bu ayeti göster
 };
 
-export function Mushaf({ page, help, activeKey, activeWord = -1, doneKeys = [], onWord, onAyah, only }: Props) {
+export function Mushaf({ page, help, activeKey, activeWord = -1, reached = 0, doneKeys = [], onWord, onAyah, only }: Props) {
   return (
     <div class="mushaf" dir="rtl" lang="ar">
       {page.items.map((it) => {
@@ -51,7 +52,7 @@ export function Mushaf({ page, help, activeKey, activeWord = -1, doneKeys = [], 
             {it.words.map((w, i) => (
               <>
                 <span
-                  class={`w ${active && i === activeWord ? 'on' : ''}`}
+                  class={`w ${active && i === activeWord ? 'on' : active && i < reached ? 'past' : ''}`}
                   onClick={() => onWord?.(it, i)}
                 >
                   <WordText w={w} help={help} />

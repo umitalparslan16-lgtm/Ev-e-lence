@@ -17,16 +17,23 @@ Bir sayfanın son parçası bitince "sayfa bitti" kutlaması yapılır. Duraklar
 | 3–6 | 3 (1/4 … 4/4) | 2:6–8 · 2:9–11 · 2:12–13 · 2:14–16 |
 | 7–10 | 4 (1/4 … 4/4) | 2:17–19 · 2:20 · 2:21–22 · 2:23–24 |
 
-Her durakta üç bölüm vardır; her biri bir ⭐ verir, 3 ⭐ sonraki durağı açar:
+Her durakta üç bölüm vardır; her biri bir ⭐ verir. 3 ⭐ toplanınca ebeveyn okuma kayıtlarını dinleyip onaylar,
+onaydan sonra sonraki durak açılır:
 
-- **🎧 Dinle**: Husarî'nin öğretici (muallim) kıraati; okunan kelime sarı renkle ilerler. Yavaş hız seçeneği,
+- **🎧 Dinle**: Husarî'nin öğretici (muallim) kıraati; okunan kelime sarı, okunmuş kelimeler yeşil renkle ilerler
+  (kelime zamanlaması yalnız Husarî kaydında var; Minşâvî seçiliyse ayet renklenir). Yavaş hız seçeneği,
   kelimeye dokununca tek kelimenin okunuşu, ayet numarasına dokununca oradan başlama.
 - **🎙️ Oku**: Çocuk ayet ayet kendi sesini kaydeder ve geri dinler. Otomatik ses denetimi yoktur.
 - **🎮 Oyna**: Sayfanın kendi kelimeleriyle 6 soruluk tur: benzer harfler (ب/ت, ح/خ, س/ص…), şeddeli/cezimli
   kelimeyi bulma, duyduğu kelimeyi bulma. Yanlışta ceza yok; Hüdhüd yumuşakça tekrar ettirir.
 
 Yıldızlar bahçede çiçek/ağaç ekmeye harcanır. Ebeveynin onayladığı her ayet kaydı bir 🌟 altın yıldız verir;
-altın yıldızlarla kedi yavrusuna hediye alınır. Ebeveyn onayı ilerlemek için şart değildir.
+altın yıldızlarla kedi yavrusuna hediye alınır.
+
+**Ebeveyn onayı**: Durak bitince harita bir sonraki durakta 👪 gösterir, ebeveyn düğmesinde rozet çıkar.
+Kayıtlar sekmesinde bekleyen durak en üsttedir: her ayeti dinleyip 🌟 Onayla ya da 🔁 (tekrar okusun) denir.
+🔁 işaretli ayet çocuğun Oku ekranında turuncu görünür; yeniden kaydedince ebeveyn tekrar dinler. Durağın tüm
+ayetleri onaylanınca yeni durak açılır ve Hüdhüd ana ekranda müjdeler. Ayarlar'dan bu şart kapatılabilir.
 
 **3B bahçe** (`src/garden3d/`, three.js, ayrı parça olarak yüklenir): ev, ahır, gölet, salıncaklı ağaç;
 parmakla çevrilebilir. Elif ile Yusuf bahçede yaşar: yeni ekilen bitkiyi sular, dokununca sevinir/el sallar,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PAGES, ayahsOf } from '../lib/data';
-import { useStore, update, approve, resetAll } from '../lib/store';
+import { PAGES, ayahsOf, pageByNo } from '../lib/data';
+import { useStore, update, approve, resetAll, getState, pendingStops, requestRedo, refreshUnlocked } from '../lib/store';
 import { Recorder, loadRec, saveRec, deleteRec, recKey, voiceKey, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
 import { LINES, lineText, say, trVoices, voiceInfo, type LineId } from '../lib/voice';
 import { sfx, stopAll } from '../lib/audio';
@@ -67,6 +67,7 @@ function Recordings() {
   const s = useStore();
   const [have, setHave] = useState<Set<string>>(new Set());
   const [playing, setPlaying] = useState('');
+  const [toast, setToast] = useState('');
   useEffect(() => {
     listRecKeys('rec:').then((ks) => setHave(new Set(ks.map((k) => k.slice(4)))));
   }, []);
@@ -81,43 +82,87 @@ function Recordings() {
     await playBlob(r.blob);
     setPlaying((p) => (p === k ? '' : p));
   }
+  /** Onaydan sonra yeni durak açıldıysa ebeveyne de haber ver. */
+  function approveKeys(keys: string[]) {
+    const before = getState().unlocked;
+    let any = false;
+    for (const k of keys) any = approve(k) || any;
+    if (any) sfx.star();
+    const now = getState().unlocked;
+    if (now > before) {
+      setToast(`🎉 ${now}. durak açıldı! Kızınız ana ekranda müjdeyi duyacak.`);
+    }
+  }
+  const pending = pendingStops(s);
+  // onay bekleyen duraklar en üstte, sonra kaydı olan diğerleri
+  const order = [...pending.map((n) => pageByNo(n)), ...PAGES.filter((p) => !pending.includes(p.no))];
   return (
     <div class="panel">
-      <p class="note">Kızınızın ayet kayıtlarını dinleyin. Beğendiğinizde 🌟 verin; bahçede kedi için hediye alır.</p>
-      {PAGES.map((p) => (
-        <div class="rec-page">
-          <h4>
-            {p.no}. durak · {p.title}
-          </h4>
-          {ayahsOf(p).map((a) => {
-            const has = have.has(a.key);
-            const ok = s.approved.includes(a.key);
-            return (
-              <div class={`rec-row ${has ? '' : 'empty'}`}>
-                <span class="rec-name">
-                  {a.s === 1 ? 'Fâtiha' : 'Bakara'} {a.a}
-                </span>
-                {has ? (
-                  <>
-                    <button class="btn small" onClick={() => play(a.key)}>
+      {toast && <div class="unlock-toast">{toast}</div>}
+      <p class="note">
+        {s.settings.needApproval
+          ? 'Bir durağın üç yıldızı tamamlanınca okumasını buradan dinleyin. Her ayeti doğru bulursanız 🌟 Onayla deyin; durağın bütün ayetleri onaylanınca bir sonraki durak açılır. Düzeltilmesi gereken ayete 🔁 basın, o ayeti tekrar okuması istenir.'
+          : 'Kızınızın ayet kayıtlarını dinleyin. Beğendiğinizde 🌟 verin; bahçede kedi için hediye alır. (Yeni durak için onay şartı Ayarlar\'da kapalı.)'}
+      </p>
+      {pending.length === 0 && s.settings.needApproval && <p class="muted">Şu an onay bekleyen durak yok. 👍</p>}
+      {order.map((p) => {
+        const waits = pending.includes(p.no);
+        const list = ayahsOf(p);
+        if (!waits && !list.some((a) => have.has(a.key))) return null;
+        const missing = list.filter((a) => !s.approved.includes(a.key));
+        // "Hepsini onayla" tekrar okuması istenen ayetleri atlar
+        const bulk = missing.filter((a) => !s.redo.includes(a.key));
+        const redoN = missing.length - bulk.length;
+        return (
+          <div class={`rec-page ${waits ? 'waiting' : ''}`}>
+            <h4>
+              {p.no}. durak · {p.title}
+            </h4>
+            {waits && (
+              <>
+                <p class="wait-head">
+                  ⏳ Onay bekliyor: {missing.length} ayet kaldı. Onaylarsanız {p.no + 1}. durak açılır.
+                </p>
+                {bulk.length > 0 && (
+                  <button class="btn small gold" onClick={() => approveKeys(bulk.map((a) => a.key))}>
+                    🌟 {redoN ? 'Kalanları onayla' : 'Hepsini onayla'}
+                  </button>
+                )}
+                {redoN > 0 && <p class="muted">🔁 {redoN} ayeti tekrar okuyacak; yeni kaydı dinleyip onaylayın.</p>}
+              </>
+            )}
+            {list.map((a) => {
+              const has = have.has(a.key);
+              const ok = s.approved.includes(a.key);
+              const redo = s.redo.includes(a.key);
+              return (
+                <div class={`rec-row ${has ? '' : 'empty'}`}>
+                  <span class="rec-name">
+                    {a.s === 1 ? 'Fâtiha' : 'Bakara'} {a.a}
+                    {redo && <span class="redo-tag"> 🔁 tekrar okuyacak</span>}
+                  </span>
+                  {has && (
+                    <button class="btn small" onClick={() => play(a.key)} aria-label="Dinle">
                       {playing === a.key ? '⏸️' : '▶️'}
                     </button>
-                    <button
-                      class={`btn small ${ok ? 'gold-done' : 'gold'}`}
-                      disabled={ok}
-                      onClick={() => approve(a.key) && sfx.star()}
-                    >
-                      {ok ? '🌟 verildi' : '🌟 Onayla'}
+                  )}
+                  {!has && <span class="muted">kayıt yok</span>}
+                  {(has || waits) && (
+                    <button class={`btn small ${ok ? 'gold-done' : 'gold'}`} disabled={ok} onClick={() => approveKeys([a.key])}>
+                      {ok ? '🌟 onaylı' : '🌟 Onayla'}
                     </button>
-                  </>
-                ) : (
-                  <span class="muted">kayıt yok</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ))}
+                  )}
+                  {has && !redo && (
+                    <button class="btn small" onClick={() => requestRedo(a.key)} aria-label="Tekrar okusun">
+                      🔁
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -238,6 +283,17 @@ function SettingsPanel() {
       <label class="check">
         <input type="checkbox" checked={s.settings.help} onChange={(e) => set((st) => void (st.help = (e.target as HTMLInputElement).checked))} />
         Yardım modu: şeddeli harfler <b class="sh-sample">mavi</b>, cezimli harfler <b class="sk-sample">yeşil</b>
+      </label>
+      <label class="check">
+        <input
+          type="checkbox"
+          checked={s.settings.needApproval}
+          onChange={(e) => {
+            set((st) => void (st.needApproval = (e.target as HTMLInputElement).checked));
+            refreshUnlocked();
+          }}
+        />
+        Yeni durak için ebeveyn onayı gereksin (okuma kayıtlarını Kayıtlar sekmesinden dinleyip onaylarsınız)
       </label>
       <button
         class="btn danger"

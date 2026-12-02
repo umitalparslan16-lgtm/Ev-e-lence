@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { pageByNo, ayahsOf, arNum, type AyahItem, doneLine } from '../lib/data';
-import { useStore, update, award, progOf, getState, type AwardResult } from '../lib/store';
+import { pageByNo, ayahsOf, arNum, type AyahItem } from '../lib/data';
+import { useStore, update, award, progOf, getState, type AwardResult, doneLineFor, clearRedo } from '../lib/store';
 import { sfx, stopAll, playWord, wordEl } from '../lib/audio';
 import { Recorder, saveRec, loadRec, recKey, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
 import { say, setBubble } from '../lib/voice';
 import { Mushaf } from '../components/Mushaf';
 import { Celebrate, Guide, TopBar, Screen } from '../components/UI';
-import { playAyah, useWakeLock } from './Listen';
+import { playAyah, useWakeLock, NO_WORD, TimingNote, type WordPos } from './Listen';
 
 export function Read({ page }: { page: number }) {
   const s = useStore();
@@ -17,7 +17,7 @@ export function Read({ page }: { page: number }) {
   const [recording, setRecording] = useState(false);
   const [secs, setSecs] = useState(0);
   const [mode, setMode] = useState<'idle' | 'model' | 'mine'>('idle');
-  const [word, setWord] = useState(-1);
+  const [word, setWord] = useState<WordPos>(NO_WORD);
   const [tap, setTap] = useState(-1); // dokunulan kelime
   const [win, setWin] = useState<AwardResult | null>(null);
   const rec = useRef(new Recorder());
@@ -26,7 +26,12 @@ export function Read({ page }: { page: number }) {
   useWakeLock(recording);
 
   useEffect(() => {
-    say('okuBasla');
+    // Ebeveyn "tekrar okusun" dediyse o ayetten başla
+    const r = ayahs.findIndex((a) => getState().redo.includes(a.key));
+    if (r >= 0) {
+      setIdx(r);
+      say('tekrarOku');
+    } else say('okuBasla');
     listRecKeys('rec:').then((ks) => setDone(new Set(ks.map((k) => k.slice(4)))));
     return () => {
       rec.current.cancel();
@@ -46,7 +51,7 @@ export function Read({ page }: { page: number }) {
     stopAll();
     stopBlob();
     setMode('idle');
-    setWord(-1);
+    setWord(NO_WORD);
     setTap(-1);
   }
 
@@ -56,7 +61,7 @@ export function Read({ page }: { page: number }) {
       stopAll();
       stopBlob();
       setMode('idle');
-      setWord(-1);
+      setWord(NO_WORD);
     }
     wordEl.pause();
     setTap(i);
@@ -101,6 +106,7 @@ export function Read({ page }: { page: number }) {
     setRecording(false);
     if (!blob) return;
     await saveRec(recKey(cur.key), blob);
+    clearRedo(cur.key);
     sfx.correct();
     const nd = new Set(done).add(cur.key);
     setDone(nd);
@@ -131,7 +137,7 @@ export function Read({ page }: { page: number }) {
       <div class="dots" dir="rtl">
         {ayahs.map((a, i) => (
           <button
-            class={`dot ${done.has(a.key) ? 'done' : ''} ${i === idx ? 'cur' : ''}`}
+            class={`dot ${done.has(a.key) ? 'done' : ''} ${s.approved.includes(a.key) ? 'ok' : ''} ${s.redo.includes(a.key) ? 'redo' : ''} ${i === idx ? 'cur' : ''}`}
             onClick={() => {
               stopPlayback();
               setIdx(i);
@@ -166,10 +172,12 @@ export function Read({ page }: { page: number }) {
           help={s.settings.help}
           only={cur.key}
           activeKey={mode === 'model' || tap >= 0 ? cur.key : null}
-          activeWord={tap >= 0 ? tap : word}
+          activeWord={tap >= 0 ? tap : word.on}
+          reached={tap >= 0 ? 0 : word.reached}
           onWord={tapWord}
         />
       </div>
+      {mode === 'model' && <TimingNote />}
       <p class="hint">Takıldığın kelimeye dokun, okunuşunu duy 👆</p>
 
       <div class="read-controls">
@@ -203,7 +211,7 @@ export function Read({ page }: { page: number }) {
         </button>
       </div>
 
-      {win && <Celebrate line="okuBitti" extra={win.pageDone ? doneLine(page) : undefined} onDone={() => setWin(null)} />}
+      {win && <Celebrate line="okuBitti" extra={win.pageDone ? doneLineFor(page) : undefined} onDone={() => setWin(null)} />}
     </Screen>
   );
 }

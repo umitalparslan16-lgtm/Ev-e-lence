@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { pageByNo, playable, ayahsOf, type AyahItem, doneLine } from '../lib/data';
-import { useStore, update, award, markHeard, progOf, getState, type AwardResult } from '../lib/store';
+import { pageByNo, playable, ayahsOf, type AyahItem } from '../lib/data';
+import { useStore, update, award, markHeard, progOf, getState, type AwardResult, doneLineFor } from '../lib/store';
 import { audioUrls, main, playThrough, playWord, stopAll } from '../lib/audio';
 import { say } from '../lib/voice';
 import { Mushaf } from '../components/Mushaf';
@@ -15,27 +15,57 @@ export function useWakeLock(on: boolean) {
   }, [on]);
 }
 
-/** Bir ayeti çalar ve çalan kelimeyi bildirir. Sonuna kadar çaldıysa true döner. */
-export async function playAyah(item: AyahItem, onWord: (i: number) => void): Promise<boolean> {
+/** Kelime takibi: on = şu an okunan kelime (-1: hoca duraksıyor), reached = okunmuş kelime sayısı. */
+export type WordPos = { on: number; reached: number };
+export const NO_WORD: WordPos = { on: -1, reached: 0 };
+
+/** Kelime zamanlaması olan kâri (Minşâvî'nin çocuklu kaydında kelime zamanı verisi yok). */
+export const hasWordTiming = () => getState().settings.reciter === 'husary';
+
+/** Bir ayeti çalar ve okunan kelimeyi bildirir. Sonuna kadar çaldıysa true döner. */
+export async function playAyah(item: AyahItem, onWord: (p: WordPos) => void): Promise<boolean> {
   const st = getState().settings;
-  const timed = st.reciter === 'husary';
+  const timed = hasWordTiming();
   let raf = 0;
+  let last = '';
   const tick = () => {
     if (timed) {
       const ms = main.currentTime * 1000;
-      let idx = -1;
+      let on = -1;
+      let reached = 0;
       item.words.forEach((w, i) => {
-        if (w.tm && ms >= w.tm[0] - 60) idx = i;
+        if (w.tm && ms >= w.tm[0] - 60) {
+          reached = i + 1;
+          if (ms <= w.tm[1] + 250) on = i;
+        }
       });
-      onWord(idx);
+      const key = `${on}|${reached}`;
+      if (key !== last) {
+        last = key;
+        onWord({ on, reached });
+      }
     }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
   const full = await playThrough(main, audioUrls(st.reciter, item.audio), st.slow ? 0.8 : 1);
   cancelAnimationFrame(raf);
-  onWord(-1);
+  onWord(NO_WORD);
   return full;
+}
+
+/** Minşâvî seçiliyken: kelime takibi için Husarî'ye geçme önerisi. */
+export function TimingNote() {
+  const s = useStore();
+  if (s.settings.reciter === 'husary') return null;
+  return (
+    <div class="timing-note">
+      <span>Kelime kelime renklenme Husarî sesinde çalışır.</span>
+      <button class="btn small" onClick={() => update((d) => void (d.settings.reciter = 'husary'))}>
+        Husarî'ye geç
+      </button>
+    </div>
+  );
 }
 
 export function Listen({ page }: { page: number }) {
@@ -43,7 +73,7 @@ export function Listen({ page }: { page: number }) {
   const pg = pageByNo(page);
   const items = playable(pg);
   const [cur, setCur] = useState<string | null>(null);
-  const [word, setWord] = useState(-1);
+  const [word, setWord] = useState<WordPos>(NO_WORD);
   const [playing, setPlaying] = useState(false);
   const [win, setWin] = useState<AwardResult | null>(null);
   const runId = useRef(0);
@@ -62,7 +92,7 @@ export function Listen({ page }: { page: number }) {
   useEffect(() => {
     const el = document.querySelector('.ayah.playing .w.on') ?? document.querySelector('.ayah.playing');
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [cur, word]);
+  }, [cur, word.on]);
 
   function checkDone() {
     const keys = ayahsOf(pg).map((a) => a.key);
@@ -86,7 +116,7 @@ export function Listen({ page }: { page: number }) {
       if (my !== runId.current) return;
       const it = items[k];
       setCur(it.key);
-      const full = await playAyah(it, (i) => my === runId.current && setWord(i));
+      const full = await playAyah(it, (w) => my === runId.current && setWord(w));
       if (my !== runId.current) return;
       if (!full) break;
       if (it.type === 'ayah') {
@@ -104,15 +134,15 @@ export function Listen({ page }: { page: number }) {
     runId.current++;
     stopAll();
     setPlaying(false);
-    setWord(-1);
+    setWord(NO_WORD);
   }
 
   async function tapWord(it: AyahItem, i: number) {
     stop();
     setCur(it.key);
-    setWord(i);
+    setWord({ on: i, reached: 0 });
     await playWord(it.words[i].wbw);
-    setWord((w) => (w === i ? -1 : w));
+    setWord((w) => (w.on === i ? NO_WORD : w));
   }
 
   const heard = progOf(s, page).heard;
@@ -149,17 +179,19 @@ export function Listen({ page }: { page: number }) {
           page={pg}
           help={s.settings.help}
           activeKey={cur}
-          activeWord={word}
+          activeWord={word.on}
+          reached={word.reached}
           doneKeys={heard}
           onWord={tapWord}
           onAyah={(it) => playFrom(it.key)}
         />
       </div>
+      <TimingNote />
       <p class="hint">Kelimeye dokun: okunuşunu duy. Ayet numarasına dokun: oradan başla.</p>
       {win && (
         <Celebrate
           line="dinleBitti"
-          extra={win.pageDone ? doneLine(page) : undefined}
+          extra={win.pageDone ? doneLineFor(page) : undefined}
           onDone={() => setWin(null)}
         />
       )}

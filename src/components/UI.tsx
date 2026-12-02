@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Hudhud } from './Art';
 import { useBubble, say, lineText, type LineId } from '../lib/voice';
-import { useStore, go, type Route } from '../lib/store';
+import { useStore, go, pendingStops, type Route } from '../lib/store';
 import { sfx, stopAll } from '../lib/audio';
 
 /** Hüdhüd ve konuşma balonu. Kuşa dokununca son cümleyi tekrar söyler. */
@@ -36,6 +36,7 @@ export function TopBar({ back, title, parent }: { back?: Route; title?: string; 
       ) : parent ? (
         <button class="icon-btn" aria-label="Ebeveyn köşesi" onClick={() => go({ name: 'parent' })}>
           👪
+          {pendingStops(s).length > 0 && <span class="badge">{pendingStops(s).length}</span>}
         </button>
       ) : (
         <span class="icon-spacer" />

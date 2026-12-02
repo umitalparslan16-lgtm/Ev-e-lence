@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { PAGES } from '../lib/data';
-import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getState, type State } from '../lib/store';
+import { PAGES, ayahsOf } from '../lib/data';
+import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getState, waitingApproval, clearNews, type State } from '../lib/store';
 import { say, setBubble, lineText, type LineId } from '../lib/voice';
 import { Hudhud } from '../components/Art';
-import { Guide, Stars, TopBar, Screen } from '../components/UI';
+import { Guide, Stars, TopBar, Screen, Celebrate } from '../components/UI';
 
 export function Setup() {
   const [name, setName] = useState('');
@@ -33,8 +33,14 @@ export function Setup() {
   );
 }
 
+/** Ebeveynin tekrar okunmasını istediği ayetin durağı (yoksa 0). */
+const redoStop = (s: State) => PAGES.find((p) => isUnlocked(s, p.no) && ayahsOf(p).some((a) => s.redo.includes(a.key)))?.no ?? 0;
+
 function dailyTask(s: State): { line: LineId; page: number } {
+  const r = redoStop(s);
+  if (r) return { line: 'tekrarOku', page: r };
   const no = currentPage(s);
+  if (waitingApproval(s, no)) return { line: 'gorevOnay', page: no };
   const p = progOf(s, no);
   if (!p.listen) return { line: 'gorevDinle', page: no };
   if (!p.read) return { line: 'gorevOku', page: no };
@@ -56,20 +62,27 @@ export function Home() {
   const s = useStore();
   const task = dailyTask(s);
   const cur = currentPage(s);
+  // Ebeveyn onaylayınca açılan yeni durak: kutlama ile müjdele
+  const [news] = useState(s.news);
+  const [showNews, setShowNews] = useState(!!s.news);
+  useEffect(() => {
+    if (s.news) clearNews();
+  }, []);
 
   // Ana ekrana her dönüşte balonda günün görevi yazsın (açılış selamı hariç)
   useEffect(() => {
-    if (homeVisits++ > 0) setBubble(lineText(task.line));
+    if (homeVisits++ > 0 && !news) setBubble(lineText(task.line));
   }, []);
   return (
     <Screen class="home">
       <TopBar parent />
       <Guide line={task.line} />
       <div class="home-tiles">
-        <button class="home-tile task" onClick={() => go({ name: 'station', page: task.page })}>
+        {showNews && <Celebrate line="acildi" icon="🎉" onDone={() => setShowNews(false)} />}
+        <button class="home-tile task" onClick={() => go({ name: task.line === 'tekrarOku' ? 'read' : 'station', page: task.page })}>
           <span class="ht-ico">🎯</span>
           <b>Günün görevi</b>
-          <span class="ht-sub">{task.page}. durak ▶️</span>
+          <span class="ht-sub">{task.line === 'gorevOnay' ? '👪 onay bekliyor' : task.line === 'tekrarOku' ? `🔁 ${task.page}. durak` : `${task.page}. durak ▶️`}</span>
         </button>
         <button class="home-tile garden" onClick={() => go({ name: 'garden' })}>
           <span class="ht-ico">🏡</span>
@@ -138,6 +151,7 @@ function MapView({ cur }: { cur: number }) {
           );
         }
         const open = isUnlocked(s, page.no);
+        const waits = !open && waitingApproval(s, page.no - 1);
         const stars = starsOf(s, page.no);
         const first = page.part === 1 && page.parts > 1;
         const pageDone = PAGES.filter((q) => q.mp === page.mp).every((q) => starsOf(s, q.no) === 3);
@@ -152,10 +166,11 @@ function MapView({ cur }: { cur: number }) {
             <button
               class={`stop ${open ? 'open' : 'locked'} ${page.no === cur ? 'current' : ''} ${stars === 3 ? 'done' : ''}`}
               style={style}
-              onClick={() => (open ? go({ name: 'station', page: page.no }) : say('durakSec'))}
+              onClick={() => (open ? go({ name: 'station', page: page.no }) : say(waits ? 'gorevOnay' : 'durakSec'))}
               aria-label={`${page.no}. durak ${page.title}`}
             >
-              <span class="stop-num">{open ? page.no : '🔒'}</span>
+              <span class={`stop-num ${waits ? 'waits' : ''}`}>{open ? page.no : waits ? '👪' : '🔒'}</span>
+              {waits && <span class="stop-wait">onay bekliyor</span>}
               {page.parts > 1 && <span class="stop-part">{page.part}/{page.parts}</span>}
               <Stars n={stars} />
               <span class="stop-label">{page.title}</span>
@@ -176,14 +191,21 @@ export function Station({ page }: { page: number }) {
   const s = useStore();
   const p = progOf(s, page);
   const info = PAGES.find((x) => x.no === page)!;
+  const redo = ayahsOf(info).some((a) => s.redo.includes(a.key));
   useEffect(() => {
-    if (starsOf(getState(), page) < 3) say('durak');
+    const st = getState();
+    if (redo) say('tekrarOku');
+    else if (starsOf(st, page) < 3) say('durak');
+    else if (waitingApproval(st, page)) say('gorevOnay');
     else setBubble(lineText('gorevTekrar'));
   }, []);
   const tile = (key: 'listen' | 'read' | 'play', ico: string, label: string, color: string) => (
     <button class={`section-tile ${color} ${p[key] ? 'done' : ''}`} onClick={() => go({ name: key, page })}>
       <span class="tile-ico">{ico}</span>
-      <span class="tile-label">{label}</span>
+      <span class="tile-label">
+        {label}
+        {key === 'read' && redo && <small class="tile-redo"> 🔁 tekrar</small>}
+      </span>
       <span class="tile-star">{p[key] ? '⭐' : '☆'}</span>
     </button>
   );

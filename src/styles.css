@@ -26,7 +26,7 @@
   --sh: #1f6fd6; /* şedde */
   --sk: #13945a; /* cezim */
   --mk: #e2483a; /* oyunda hedef harf */
-  --hl: #ffe17a; /* çalan kelime */
+  --hl: #ffc93c; /* çalan kelime */
   --radius: 22px;
   --shadow: 0 4px 0 rgba(59, 51, 70, 0.12), 0 8px 18px rgba(59, 51, 70, 0.08);
 }
@@ -535,13 +535,21 @@ select {
   transition: background 0.15s;
   cursor: pointer;
 }
+.ayah.playing {
+  background: #fffaec;
+  border-radius: 12px;
+}
+/* Karaoke: okunmuş kelimeler açık yeşil, okunan kelime parlak sarı kutu */
+.ayah.playing .w.past {
+  background: #e3f5e8;
+  box-shadow: 0 0 0 3px #e3f5e8;
+}
 .w.on {
   background: var(--hl);
-  box-shadow: 0 0 0 3px var(--hl);
-}
-.ayah.playing {
-  background: #fff6d0;
-  border-radius: 12px;
+  color: #2a1d00;
+  box-shadow: 0 0 0 4px var(--hl), 0 5px 0 4px #e0a400;
+  position: relative;
+  z-index: 1;
 }
 .mushaf .sh {
   color: var(--sh);
@@ -1248,4 +1256,92 @@ select {
 @keyframes g3dTip {
   0%, 80% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+.timing-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #fff3d6;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #7a5200;
+}
+
+/* ---- Ebeveyn onayı ---- */
+.dot.ok {
+  box-shadow: var(--shadow), 0 0 0 3px var(--gold);
+}
+.dot.redo {
+  background: #ffd8b0;
+  box-shadow: var(--shadow), 0 0 0 3px var(--orange);
+  animation: glow 1.4s ease-in-out infinite;
+}
+.stop-num.waits {
+  background: #fff3d6 !important;
+  font-size: 1.7rem;
+  animation: glow 1.6s ease-in-out infinite;
+}
+.stop-wait {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #a25b00;
+  background: #fff3d6;
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.tile-redo {
+  font-size: 0.8rem;
+  color: #c25e00;
+}
+.icon-btn {
+  position: relative;
+}
+.icon-btn .badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: #e2483a;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+.rec-page.waiting {
+  background: #fff6e0;
+  border: 3px solid var(--gold);
+  border-radius: 18px;
+  padding: 10px;
+}
+.rec-page .wait-head {
+  font-weight: 800;
+  color: #7a5200;
+  margin: 4px 0 8px;
+}
+.rec-row .redo-tag {
+  color: #c25e00;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.unlock-toast {
+  position: sticky;
+  top: 70px;
+  z-index: 5;
+  background: var(--green);
+  color: #fff;
+  font-weight: 900;
+  text-align: center;
+  padding: 10px;
+  border-radius: 14px;
+  margin-bottom: 10px;
 }
