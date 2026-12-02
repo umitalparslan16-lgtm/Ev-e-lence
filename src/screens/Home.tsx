@@ -42,14 +42,13 @@ function dailyTask(s: State): { line: LineId; page: number } {
   return { line: 'gorevTekrar', page: no };
 }
 
-// Harita üzerindeki durak konumları (yüzde); yol aşağıdan yukarı kıvrılarak çıkar.
-const SPOTS = [
-  { x: 28, y: 84 },
-  { x: 70, y: 66 },
-  { x: 32, y: 47 },
-  { x: 68, y: 29 },
-  { x: 36, y: 12 },
-];
+// Harita: duraklar aşağıdan yukarı kıvrılan bir yol üzerinde. Sonda 2 "yakında" durağı.
+const SOON = 2;
+const STEP = 112; // duraklar arası dikey mesafe (px)
+const XS = [26, 72, 34, 70, 28, 66];
+const spots = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ x: XS[i % XS.length], y: (n - i - 0.5) * STEP + 20 }));
+const DECO = ['🌳', '🌷', '🌲', '🌼', '⛰️', '🌻', '🍄', '🌿'];
 
 let homeVisits = 0;
 
@@ -81,43 +80,83 @@ export function Home() {
         </button>
       </div>
 
-      <div class="map">
-        <svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path
-            d={`M${SPOTS[0].x} ${SPOTS[0].y} C 50 84, 70 78, ${SPOTS[1].x} ${SPOTS[1].y} S 20 55, ${SPOTS[2].x} ${SPOTS[2].y} S 75 38, ${SPOTS[3].x} ${SPOTS[3].y} S 30 20, ${SPOTS[4].x} ${SPOTS[4].y}`}
-            fill="none"
-            stroke="#e8d6a8"
-            stroke-width="5"
-            stroke-linecap="round"
-            stroke-dasharray="0.1 7"
-          />
-        </svg>
-        <span class="deco" style={{ left: '8%', top: '62%' }}>🌳</span>
-        <span class="deco" style={{ left: '84%', top: '84%' }}>🌷</span>
-        <span class="deco" style={{ left: '86%', top: '46%' }}>🌲</span>
-        <span class="deco" style={{ left: '6%', top: '26%' }}>⛰️</span>
-        <span class="deco" style={{ left: '58%', top: '4%' }}>☁️</span>
+      <MapView cur={cur} />
+    </Screen>
+  );
+}
 
-        {SPOTS.map((pos, i) => {
-          const page = PAGES[i];
-          if (!page) {
-            return (
-              <div class="stop soon" style={{ left: `${pos.x}%`, top: `${pos.y}%` }}>
-                <span class="stop-num">{i + 1}</span>
-                <span class="stop-label">yakında</span>
-              </div>
-            );
-          }
-          const open = isUnlocked(s, page.no);
-          const stars = starsOf(s, page.no);
+function MapView({ cur }: { cur: number }) {
+  const s = useStore();
+  const n = PAGES.length + SOON;
+  const pts = spots(n);
+  const H = n * STEP + 40;
+  const d = pts
+    .map((p, i) => {
+      if (i === 0) return `M${p.x} ${p.y}`;
+      const q = pts[i - 1];
+      const my = (p.y + q.y) / 2;
+      return `C${q.x} ${my} ${p.x} ${my} ${p.x} ${p.y}`;
+    })
+    .join(' ');
+
+  // Şu anki durak ekranda görünmüyorsa oraya kaydır
+  useEffect(() => {
+    const el = document.querySelector('.stop.current');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: 'center' });
+  }, []);
+
+  return (
+    <div class="map" style={{ height: `${H}px` }}>
+      <svg class="map-path" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none">
+        <path
+          d={d}
+          fill="none"
+          stroke="#e8d6a8"
+          stroke-width="10"
+          stroke-linecap="round"
+          stroke-dasharray="0.1 16"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      {pts.map((p, i) => (
+        <span class="deco" style={{ left: `${p.x > 50 ? 6 + (i % 3) * 3 : 82 - (i % 3) * 3}%`, top: `${p.y - 30}px` }}>
+          {DECO[i % DECO.length]}
+        </span>
+      ))}
+
+      {pts.map((pos, i) => {
+        const page = PAGES[i];
+        const style = { left: `${pos.x}%`, top: `${pos.y}px` };
+        if (!page) {
           return (
+            <div class="stop soon" style={style}>
+              <span class="stop-num">{i + 1}</span>
+              <span class="stop-label">yakında</span>
+            </div>
+          );
+        }
+        const open = isUnlocked(s, page.no);
+        const stars = starsOf(s, page.no);
+        const first = page.part === 1 && page.parts > 1;
+        const pageDone = PAGES.filter((q) => q.mp === page.mp).every((q) => starsOf(s, q.no) === 3);
+        return (
+          <>
+            {first && (
+              <span class={`page-sign ${pageDone ? 'done' : ''}`} style={{ left: `${pos.x > 50 ? 22 : 78}%`, top: `${pos.y + 18}px` }}>
+                📖 Sayfa {page.mp}
+                {pageDone && ' ✓'}
+              </span>
+            )}
             <button
               class={`stop ${open ? 'open' : 'locked'} ${page.no === cur ? 'current' : ''} ${stars === 3 ? 'done' : ''}`}
-              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+              style={style}
               onClick={() => (open ? go({ name: 'station', page: page.no }) : say('durakSec'))}
               aria-label={`${page.no}. durak ${page.title}`}
             >
               <span class="stop-num">{open ? page.no : '🔒'}</span>
+              {page.parts > 1 && <span class="stop-part">{page.part}/{page.parts}</span>}
               <Stars n={stars} />
               <span class="stop-label">{page.title}</span>
               {page.no === cur && (
@@ -126,10 +165,10 @@ export function Home() {
                 </span>
               )}
             </button>
-          );
-        })}
-      </div>
-    </Screen>
+          </>
+        );
+      })}
+    </div>
   );
 }
 
@@ -152,6 +191,17 @@ export function Station({ page }: { page: number }) {
     <Screen class="station">
       <TopBar back={{ name: 'home' }} title={`${page}. durak · ${info.title}`} />
       <Guide line="durak" />
+      {info.parts > 1 && (
+        <div class="part-bar" aria-label={`Sayfa ${info.mp}, ${info.parts} parçanın ${info.part}. parçası`}>
+          <span>📖 Sayfa {info.mp}</span>
+          {Array.from({ length: info.parts }, (_, i) => (
+            <i class={i + 1 < info.part ? 'past' : i + 1 === info.part ? 'now' : ''} />
+          ))}
+          <span>
+            {info.part}/{info.parts}
+          </span>
+        </div>
+      )}
       <div class="tiles">
         {tile('listen', '🎧', 'Dinle', 'c1')}
         {tile('read', '🎙️', 'Oku', 'c2')}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { pageByNo, ayahsOf, arNum, type AyahItem } from '../lib/data';
+import { pageByNo, ayahsOf, arNum, type AyahItem, doneLine } from '../lib/data';
 import { useStore, update, award, progOf, getState, type AwardResult } from '../lib/store';
 import { sfx, stopAll, playWord, wordEl } from '../lib/audio';
 import { Recorder, saveRec, loadRec, recKey, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
@@ -203,7 +203,7 @@ export function Read({ page }: { page: number }) {
         </button>
       </div>
 
-      {win && <Celebrate line="okuBitti" extra={win.pageDone ? 'durakTamam' : undefined} onDone={() => setWin(null)} />}
+      {win && <Celebrate line="okuBitti" extra={win.pageDone ? doneLine(page) : undefined} onDone={() => setWin(null)} />}
     </Screen>
   );
 }

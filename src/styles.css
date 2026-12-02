@@ -1130,3 +1130,54 @@ select {
     animation: none !important;
   }
 }
+
+.stop-part {
+  position: absolute;
+  top: -6px;
+  left: 2px;
+  background: var(--green-d);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.page-sign {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 0.85rem;
+  font-weight: 900;
+  background: #fff8e6;
+  color: #7a5200;
+  border: 2px solid #e8d6a8;
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.page-sign.done {
+  background: var(--gold);
+  border-color: #d9a514;
+}
+.part-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px auto 10px;
+  font-weight: 900;
+  color: #7a5200;
+}
+.part-bar i {
+  width: 34px;
+  height: 12px;
+  border-radius: 6px;
+  background: #eee3c6;
+}
+.part-bar i.past {
+  background: var(--gold);
+}
+.part-bar i.now {
+  background: var(--green);
+  box-shadow: 0 0 0 3px #ffffffaa;
+}

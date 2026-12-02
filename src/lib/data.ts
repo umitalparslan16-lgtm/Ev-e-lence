@@ -20,7 +20,8 @@ export type AyahItem = {
 
 export type SuraItem = { type: 'sura'; name: string };
 export type Item = AyahItem | SuraItem;
-export type Page = { no: number; title: string; items: Item[] };
+/** Bir durak: mushaf sayfasının bir parçası (mp = mushaf sayfası, part/parts = kaçıncı parça). */
+export type Page = { no: number; title: string; mp: number; part: number; parts: number; items: Item[] };
 
 export const PAGES: Page[] = (raw as { pages: Page[] }).pages;
 
@@ -29,6 +30,13 @@ export const playable = (p: Page) => p.items.filter((i): i is AyahItem => i.type
 /** Sayfadaki numaralı ayetler (yıldız hesabı için). */
 export const ayahsOf = (p: Page) => playable(p).filter((i) => i.type === 'ayah');
 export const pageByNo = (no: number) => PAGES.find((p) => p.no === no)!;
+/** Bu durak bitince bir mushaf sayfası tamamlanmış olur mu (çok parçalı sayfanın son parçası)? */
+export const endsPage = (no: number) => {
+  const p = pageByNo(no);
+  return p.parts > 1 && p.part === p.parts;
+};
+/** Durak bitince söylenecek kutlama cümlesi. */
+export const doneLine = (no: number) => (endsPage(no) ? 'sayfaTamam' : 'durakTamam') as 'sayfaTamam' | 'durakTamam';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[+d]);

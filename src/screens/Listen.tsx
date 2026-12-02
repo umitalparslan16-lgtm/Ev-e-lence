@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { pageByNo, playable, ayahsOf, type AyahItem } from '../lib/data';
+import { pageByNo, playable, ayahsOf, type AyahItem, doneLine } from '../lib/data';
 import { useStore, update, award, markHeard, progOf, getState, type AwardResult } from '../lib/store';
 import { audioUrls, main, playThrough, playWord, stopAll } from '../lib/audio';
 import { say } from '../lib/voice';
@@ -159,7 +159,7 @@ export function Listen({ page }: { page: number }) {
       {win && (
         <Celebrate
           line="dinleBitti"
-          extra={win.pageDone ? 'durakTamam' : undefined}
+          extra={win.pageDone ? doneLine(page) : undefined}
           onDone={() => setWin(null)}
         />
       )}

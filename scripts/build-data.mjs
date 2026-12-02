@@ -56,13 +56,28 @@ const besmele = {
   words: words(tr.get('BESMELE:0'), 1, 1, '1:1'),
 };
 
-const pages = [
-  { no: 1, title: 'Fâtiha', items: [{ type: 'sura', name: 'سُورَةُ الْفَاتِحَةِ' }, ...range(1, 1, 7)] },
-  { no: 2, title: 'Bakara 1-5', items: [{ type: 'sura', name: 'سُورَةُ الْبَقَرَةِ' }, besmele, ...range(2, 1, 5)] },
-  { no: 3, title: 'Bakara 6-16', items: range(2, 6, 16) },
+// Her durak küçük bir parça: Fatiha ve Elif Lâm Mîm tek durak; diğer mushaf sayfaları
+// kelime sayısına göre dengeli 4 (olmazsa 3) parçaya bölünür. Ayet asla bölünmez.
+// mp = mushaf sayfası, part/parts = o sayfanın kaçıncı parçası
+const stops = [
+  { title: 'Fâtiha', mp: 1, part: 1, parts: 1, items: [{ type: 'sura', name: 'سُورَةُ الْفَاتِحَةِ' }, ...range(1, 1, 7)] },
+  { title: 'Bakara 1-5', mp: 2, part: 1, parts: 1, items: [{ type: 'sura', name: 'سُورَةُ الْبَقَرَةِ' }, besmele, ...range(2, 1, 5)] },
+  // Mushaf sayfa 3: Bakara 6-16
+  { title: 'Bakara 6-8', mp: 3, part: 1, parts: 4, items: range(2, 6, 8) },
+  { title: 'Bakara 9-11', mp: 3, part: 2, parts: 4, items: range(2, 9, 11) },
+  { title: 'Bakara 12-13', mp: 3, part: 3, parts: 4, items: range(2, 12, 13) },
+  { title: 'Bakara 14-16', mp: 3, part: 4, parts: 4, items: range(2, 14, 16) },
+  // Mushaf sayfa 4: Bakara 17-24
+  { title: 'Bakara 17-19', mp: 4, part: 1, parts: 4, items: range(2, 17, 19) },
+  { title: 'Bakara 20', mp: 4, part: 2, parts: 4, items: range(2, 20, 20) },
+  { title: 'Bakara 21-22', mp: 4, part: 3, parts: 4, items: range(2, 21, 22) },
+  { title: 'Bakara 23-24', mp: 4, part: 4, parts: 4, items: range(2, 23, 24) },
 ];
+const pages = stops.map((st, i) => ({ no: i + 1, ...st }));
+for (const p of pages)
+  console.log(`  ${p.no}. ${p.title}: ${p.items.filter((i) => i.words).reduce((x, i) => x + i.words.length, 0)} kelime`);
 
 mkdirSync(new URL('src/data/', root), { recursive: true });
 writeFileSync(new URL('src/data/quran.json', root), JSON.stringify({ pages }));
 const n = pages.flatMap((p) => p.items.filter((i) => i.words)).reduce((x, i) => x + i.words.length, 0);
-console.log(`quran.json yazıldı: ${pages.length} sayfa, ${n} kelime`);
+console.log(`quran.json yazıldı: ${pages.length} durak, ${n} kelime`);

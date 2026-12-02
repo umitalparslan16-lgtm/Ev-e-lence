@@ -87,7 +87,7 @@ function Recordings() {
       {PAGES.map((p) => (
         <div class="rec-page">
           <h4>
-            {p.no}. sayfa · {p.title}
+            {p.no}. durak · {p.title}
           </h4>
           {ayahsOf(p).map((a) => {
             const has = have.has(a.key);

@@ -19,6 +19,7 @@ export type Settings = {
 };
 
 export type State = {
+  v: number; // veri sürümü
   childName: string;
   setupDone: boolean;
   prog: Record<number, PageProg>;
@@ -37,6 +38,7 @@ const KEY = 'hudhud-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
 
 const fresh = (): State => ({
+  v: 2,
   childName: '',
   setupDone: false,
   prog: {},
@@ -55,6 +57,12 @@ function load(): State {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s) {
+      // v2: eski 3. durak (Bakara 6-16 tam sayfa) artık 4 parçaya bölündü. Kazanılmış yıldızlar,
+      // tohumlar ve bahçe kalır; yeni parçalar sıfırdan başlar.
+      if (!s.v) {
+        if (s.prog) delete s.prog[3];
+        s.v = 2;
+      }
       const f = fresh();
       return { ...f, ...s, settings: { ...f.settings, ...s.settings } };
     }
@@ -65,6 +73,7 @@ function load(): State {
 }
 
 let state: State = load();
+save(); // sürüm geçişi hemen kaydedilsin
 const subs = new Set<() => void>();
 
 function save() {

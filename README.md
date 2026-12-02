@@ -4,13 +4,18 @@
 Elif Ba'yı bitirip Kur'an'a yeni başlayan bir çocuğun **dinleyerek, kendi sesini kaydederek ve kelime
 oyunlarıyla** ilerlemesi için tasarlandı. Reklam yok, hesap yok; kayıtlar yalnızca telefonda kalır.
 
-## İçerik (ilk sürüm)
+## İçerik
 
-| Durak | Sayfa | Ayetler |
+Fâtiha ve Elif Lâm Mîm sayfası birer durak. Diğer mushaf sayfaları küçük çocuk için kelime sayısına
+göre dengeli **4 parçaya** (olmazsa 3) bölünür; her parça ayrı bir duraktır, ayetler bölünmez.
+Bir sayfanın son parçası bitince "sayfa bitti" kutlaması yapılır. Duraklar `scripts/build-data.mjs` içinde.
+
+| Durak | Mushaf sayfası | Ayetler |
 |---|---|---|
-| 1 | Fâtiha | 1:1–7 |
-| 2 | Bakara'nın 1. sayfası | besmele + 2:1–5 |
-| 3 | Bakara'nın 2. sayfası | 2:6–16 |
+| 1 | 1 (Fâtiha) | 1:1–7 |
+| 2 | 2 (Elif Lâm Mîm) | besmele + 2:1–5 |
+| 3–6 | 3 (1/4 … 4/4) | 2:6–8 · 2:9–11 · 2:12–13 · 2:14–16 |
+| 7–10 | 4 (1/4 … 4/4) | 2:17–19 · 2:20 · 2:21–22 · 2:23–24 |
 
 Her durakta üç bölüm vardır; her biri bir ⭐ verir, 3 ⭐ sonraki durağı açar:
 
