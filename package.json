@@ -12,10 +12,12 @@
   },
   "dependencies": {
     "idb-keyval": "^6.3.0",
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@types/three": "0.180.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.6"
   }

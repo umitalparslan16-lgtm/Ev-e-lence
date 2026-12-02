@@ -28,6 +28,11 @@ Her durakta üç bölüm vardır; her biri bir ⭐ verir, 3 ⭐ sonraki durağı
 Yıldızlar bahçede çiçek/ağaç ekmeye harcanır. Ebeveynin onayladığı her ayet kaydı bir 🌟 altın yıldız verir;
 altın yıldızlarla kedi yavrusuna hediye alınır. Ebeveyn onayı ilerlemek için şart değildir.
 
+**3B bahçe** (`src/garden3d/`, three.js, ayrı parça olarak yüklenir): ev, ahır, gölet, salıncaklı ağaç;
+parmakla çevrilebilir. Elif ile Yusuf bahçede yaşar: yeni ekilen bitkiyi sular, dokununca sevinir/el sallar,
+Elif salıncakta sallanır, Yusuf kediyle ve göletteki ördeklerle oyalanır. Modeller kodla kurulur (dış dosya yok);
+telefonda akıcı olsun diye hareketsiz parçalar birleştirilir. WebGL yoksa eski 2B bahçe gösterilir.
+
 **Ebeveyn köşesi** (👪, çarpma sorusuyla açılır): kayıtları dinleme ve onaylama, Hüdhüd'ün cümlelerini kendi
 sesinizle kaydetme, kâri seçimi, günlük süre, yazı boyu, şedde/cezim renklendirme (yardım modu).
 

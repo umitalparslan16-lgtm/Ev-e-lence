@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { World, GardenView } from '../garden3d/world';
 import { useStore, update } from '../lib/store';
 import { say } from '../lib/voice';
 import { sfx } from '../lib/audio';
@@ -16,10 +17,60 @@ const PLANTS = [
 ];
 const TOYS = ['🧶', '🐟', '🎀', '🦋', '🧸', '🛏️'];
 
+/** 3B bahçe (three.js ayrı parça olarak yüklenir). Yüklenemezse null döner, 2B bahçe gösterilir. */
+function Garden3D({ view, onPlot, onCat, use3d }: { view: GardenView; onPlot: (slot: number) => void; onCat: () => void; use3d: (ok: boolean) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const world = useRef<World | null>(null);
+  const cb = useRef({ onPlot, onCat });
+  cb.current = { onPlot, onCat };
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let dead = false;
+    import('../garden3d/world')
+      .then(({ World, webglOK }) => {
+        if (dead) return;
+        if (!webglOK()) return use3d(false);
+        world.current = new World(host.current!, {
+          plot: (slot) => cb.current.onPlot(slot),
+          cat: () => cb.current.onCat(),
+          plant: () => sfx.pop(),
+          kid: (name) => {
+            sfx.correct();
+            say(name === 'Elif' ? 'elif' : 'yusuf');
+          },
+          watered: (name) => say(name === 'Elif' ? 'sulamaElif' : 'sulamaYusuf'),
+        });
+        world.current.sync(viewRef.current);
+        setReady(true);
+      })
+      .catch(() => use3d(false));
+    return () => {
+      dead = true;
+      world.current?.dispose();
+      world.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    world.current?.sync(view);
+  }, [view.garden.length, view.slots, view.toys.length, view.sel]);
+
+  return (
+    <div class="g3d" ref={host}>
+      {!ready && <div class="g3d-loading">🌱 Bahçe hazırlanıyor…</div>}
+      <span class="g3d-tip">👆 Çevirmek için kaydır · çocuklara ve kediye dokun</span>
+    </div>
+  );
+}
+
 export function Garden() {
   const s = useStore();
   const [sel, setSel] = useState<string | null>(null);
   const [happy, setHappy] = useState(false);
+  const [is3d, setIs3d] = useState(true);
   const slots = Math.max(9, Math.ceil((s.garden.length + 3) / 3) * 3);
 
   useEffect(() => {
@@ -36,7 +87,7 @@ export function Garden() {
       d.garden.push({ slot, kind: sel });
     });
     sfx.pop();
-    say('ekildi');
+    if (!is3d) say('ekildi'); // 3B'de çocuk sulamaya gelince Hüdhüd onu söyler
     if (s.seeds - cost(sel) < cost(sel)) setSel(null);
   }
 
@@ -47,7 +98,10 @@ export function Garden() {
       d.toys.push(t);
     });
     sfx.star();
-    pet();
+    if (is3d) {
+      sfx.correct();
+      say('oyuncak');
+    } else pet();
   }
 
   function pet() {
@@ -62,6 +116,9 @@ export function Garden() {
       <TopBar back={{ name: 'home' }} title="🌷 Bahçem" />
       <Guide line="bahce" />
 
+      {is3d ? (
+        <Garden3D view={{ garden: s.garden, slots, toys: s.toys, sel }} onPlot={plant} onCat={pet} use3d={setIs3d} />
+      ) : (
       <div class="farm">
         <FarmScene />
         <div class="field-wrap">
@@ -84,6 +141,7 @@ export function Garden() {
           <div class="toys">{s.toys.map((t) => <span>{t}</span>)}</div>
         </div>
       </div>
+      )}
 
       <div class="seed-bag">
         <h3 class="sub">🌱 Ne ekelim?</h3>
