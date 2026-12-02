@@ -50,10 +50,13 @@ Hüdhüd'ün **tek bir sesi** vardır. Cümleler `data/hudhud-lines.json`, oyund
 (**Nazlı**, `eleven_multilingual_v2`) MP3'e çevirir (`scripts/gen-voice.py`, anahtar GitHub secret
 `ELEVENLABS_API_KEY`'de). Tutarlılık için:
 
-- bütün cümleler aynı sabit ayarlarla (yüksek kararlılık, stil 0, sabit tohum) üretilir;
+- bütün cümleler aynı sabit ayarlarla (yüksek kararlılık, stil 0, sabit tohum) üretilir; konuşma
+  metninde ünlemler noktaya çevrilir (ekranda ünlem kalır), çünkü model ünlemde sesi çok tizleştiriyordu;
 - her dosyanın baş/son sessizliği kırpılır, ses seviyesi eşitlenir (ffmpeg loudnorm);
-- her cümlenin ses perdesi ölçülür; diğerlerinden belirgin farklı çıkan cümle başka tohumla yeniden
-  üretilir ve en uyumlusu seçilir. Ölçüm tablosu CI günlüğüne yazılır.
+- ölçüt, sesin ElevenLabs'teki kendi örnek kaydıdır: her cümlenin ses perdesi (Praat) ve konuşmacı
+  benzerliği (Resemblyzer) bu örnekle karşılaştırılır, uymayan cümle başka tohumla yeniden üretilir.
+  Ölçüm tablosu CI günlüğüne yazılır. Elle yeniden üretmek için `voice-config.json` → `reroll`
+  (ör. `{"dogru1": 1}`); bütün sesleri denetlemek için iş akışını `ses_denetimi` ile elle çalıştırın.
 
 Bir cümle üretilemezse başka bir sesle doldurulmaz; uygulama o cümlede yalnızca yazıyı gösterir.
 Uygulama, hazır ses açıkken telefonun yapay sesine hiç geçmez (yapay ses yalnızca ebeveyn Ayarlar'da

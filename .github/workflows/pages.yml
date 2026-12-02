@@ -4,6 +4,11 @@ on:
   push:
     branches: [ccr-fdbb5702-f2x808, main]
   workflow_dispatch:
+    inputs:
+      ses_denetimi:
+        description: "Hüdhüd seslerinin hepsini konuşmacı benzerliğiyle denetle (yeni ses üretilmese de)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,13 +48,22 @@ jobs:
           # her çalıştırmada en son hâli saklansın (yarım kalan üretim bir dahakinde kaldığı yerden devam eder)
           key: voice-${{ steps.eng.outputs.e }}-${{ github.run_id }}
           restore-keys: voice-${{ steps.eng.outputs.e }}-
-      - name: Hüdhüd'ün sesini üret (tek ses; seviye eşitleme ve ses perdesi denetimi)
+      - name: Hüdhüd'ün sesini üret (tek ses; seviye eşitleme, örnek kayda göre denetim)
         continue-on-error: true
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          SES_DENETIMI: ${{ inputs.ses_denetimi }}
         run: |
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          pip install edge-tts==7.3.1 numpy
+          pip install -q edge-tts==7.3.1 numpy praat-parselmouth
+          N=$(python scripts/gen-voice.py --plan)
+          echo "Üretilecek cümle: $N"
+          # Konuşmacı benzerliği (örnek kayda göre) yalnızca yeni ses üretilecekse ya da istenirse kurulur
+          if [ "$N" != "0" ] || [ "$SES_DENETIMI" = "true" ]; then
+            ( pip install -q torch --index-url https://download.pytorch.org/whl/cpu &&
+              pip install -q webrtcvad-wheels librosa scipy && pip install -q --no-deps resemblyzer ) ||
+              echo "Konuşmacı benzerliği kurulamadı; yalnız ses perdesi denetlenecek"
+          fi
           python scripts/gen-voice.py
       - run: npm run build
       - uses: actions/configure-pages@v5

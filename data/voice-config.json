@@ -14,7 +14,12 @@
     "similarity_boost": 0.85,
     "style": 0.0,
     "speed": 0.95,
-    "seed": 4242
+    "seed": 4242,
+    "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/c40ec52249c644fea77cce6258fa47df/voices/o9DOmAyPjfFu8AfoFAnM/MbPRZ9I06qSrabGMuSk5.mp3",
+    "pitch_min": 0.8,
+    "pitch_max": 1.45,
+    "min_similarity": 0.7,
+    "reroll": {}
   },
   "retry_budget": 24
 }
