@@ -110,5 +110,9 @@
    "ك",
    "ق"
   ]
- ]
+ ],
+ "question": "Bu kelimede hangisi var: {a}, {b}?",
+ "speak": {
+  "غ": "gayın"
+ }
 }

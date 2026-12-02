@@ -198,9 +198,21 @@ function VoiceLines() {
   return (
     <div class="panel">
       <p class="note">
-        Her cümleyi kendi sesinizle kaydedebilirsiniz. 🎙️ ile başlatın, ⏹️ ile bitirin. Kayıtlı cümleler artık sizin sesinizle
-        çalar; silerseniz yapay sese döner.
+        Her cümleyi kendi sesinizle kaydedebilirsiniz. 🎙️ ile başlatın, ⏹️ ile bitirin. Kayıtlı cümleler hazır ses yerine
+        sizin sesinizle çalar; silerseniz hazır sese döner.
       </p>
+      {have.size > 0 && (
+        <button
+          class="btn small danger"
+          onClick={async () => {
+            if (!confirm(`Kendi sesinizle kaydettiğiniz ${have.size} cümle silinsin mi? Hepsi hazır sesle çalar.`)) return;
+            for (const id of have) await deleteRec(voiceKey(id as LineId));
+            refresh();
+          }}
+        >
+          🗑️ Kendi kayıtlarımı sil ({have.size}) · hepsi tek ses olsun
+        </button>
+      )}
       {(Object.keys(LINES) as LineId[]).map((id) => (
         <div class="line-row">
           <span class="line-text">{lineText(id)}</span>
@@ -239,6 +251,8 @@ function SettingsPanel() {
     return () => speechSynthesis?.removeEventListener?.('voiceschanged', f);
   }, []);
   const set = (fn: (st: typeof s.settings) => void) => update((d) => fn(d.settings));
+  const [own, setOwn] = useState(0);
+  useEffect(() => void listRecKeys('voice:').then((ks) => setOwn(ks.length)), []);
   return (
     <div class="panel settings">
       <label class="field">
@@ -254,7 +268,7 @@ function SettingsPanel() {
       </label>
       <label class="check">
         <input type="checkbox" checked={s.settings.readyVoice} onChange={(e) => set((st) => void (st.readyVoice = (e.target as HTMLInputElement).checked))} />
-        Hüdhüd'ün hazır sesini kullan. Kapalıysa telefonun sesi konuşur.
+        Hüdhüd'ün hazır sesini kullan (her yerde aynı ses). Kapatırsanız telefonun yapay sesi konuşur.
       </label>
       <p class="muted">
         Hazır ses: {voiceInfo()}{' '}
@@ -262,16 +276,29 @@ function SettingsPanel() {
           ▶️ Dene
         </button>
       </p>
-      <label class="field">
-        Telefonun yapay sesi (yedek)
-        <select value={s.settings.voiceName} onChange={(e) => set((st) => void (st.voiceName = (e.target as HTMLSelectElement).value))}>
-          <option value="">Varsayılan Türkçe ses</option>
-          {voices.map((v) => (
-            <option value={v.name}>{v.name}</option>
-          ))}
-        </select>
-        {voices.length === 0 && <span class="muted">Türkçe ses bulunamadı: Ayarlar › Metin okuma çıkışı › Google ses paketinden Türkçe'yi indirin.</span>}
-      </label>
+      {own > 0 && (
+        <p class="note">
+          ⚠️ {own} cümleyi kendi sesinizle kaydetmişsiniz; o cümlelerde hazır ses yerine sizin sesiniz çalar. Hepsinin tek ses
+          olması için "Hüdhüd sesi" sekmesinden silebilirsiniz.
+        </p>
+      )}
+      {!s.settings.readyVoice && (
+        <label class="field">
+          Telefonun yapay sesi
+          <select
+            value={s.settings.voiceName}
+            onChange={(e) => set((st) => void (st.voiceName = (e.target as HTMLSelectElement).value))}
+          >
+            <option value="">Varsayılan Türkçe ses</option>
+            {voices.map((v) => (
+              <option value={v.name}>{v.name}</option>
+            ))}
+          </select>
+          {voices.length === 0 && (
+            <span class="muted">Türkçe ses bulunamadı: Ayarlar › Metin okuma çıkışı › Google ses paketinden Türkçe'yi indirin.</span>
+          )}
+        </label>
+      )}
       <label class="field">
         Günlük oturum (dakika): {s.settings.sessionMin}
         <input type="range" min="5" max="30" step="5" value={s.settings.sessionMin} onInput={(e) => set((st) => void (st.sessionMin = +(e.target as HTMLInputElement).value))} />

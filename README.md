@@ -45,10 +45,21 @@ sesinizle kaydetme, kâri seçimi, günlük süre, yazı boyu, şedde/cezim renk
 
 ## Hüdhüd'ün sesi
 
-Hüdhüd'ün cümleleri `data/hudhud-lines.json` dosyasındadır. Yayın sırasında GitHub Actions bu cümleleri
-Microsoft Edge'in sinirsel Türkçe sesiyle (**tr-TR-EmelNeural**) MP3'e çevirir (`scripts/gen-voice.py`).
-Ses, hız, ton ve çocuğun adı `data/voice-config.json` dosyasından değiştirilir. Çalma sırası:
-ebeveynin kendi kaydı → hazır ses → telefonun yapay sesi.
+Hüdhüd'ün **tek bir sesi** vardır. Cümleler `data/hudhud-lines.json`, oyundaki harf sorusu
+`data/letters.json` dosyasındadır. Yayın sırasında GitHub Actions hepsini ElevenLabs'te seçilen sesle
+(**Nazlı**, `eleven_multilingual_v2`) MP3'e çevirir (`scripts/gen-voice.py`, anahtar GitHub secret
+`ELEVENLABS_API_KEY`'de). Tutarlılık için:
+
+- bütün cümleler aynı sabit ayarlarla (yüksek kararlılık, stil 0, sabit tohum) üretilir;
+- her dosyanın baş/son sessizliği kırpılır, ses seviyesi eşitlenir (ffmpeg loudnorm);
+- her cümlenin ses perdesi ölçülür; diğerlerinden belirgin farklı çıkan cümle başka tohumla yeniden
+  üretilir ve en uyumlusu seçilir. Ölçüm tablosu CI günlüğüne yazılır.
+
+Bir cümle üretilemezse başka bir sesle doldurulmaz; uygulama o cümlede yalnızca yazıyı gösterir.
+Uygulama, hazır ses açıkken telefonun yapay sesine hiç geçmez (yapay ses yalnızca ebeveyn Ayarlar'da
+hazır sesi kapatırsa konuşur). Ebeveynin "Hüdhüd sesi" sekmesinde kendi sesiyle kaydettiği cümleler
+hazır sesin yerine çalar. Anahtar yoksa yedek olarak Microsoft **Emel** sesi kullanılır.
+Ses ayarları ve çocuğun adı `data/voice-config.json` dosyasındadır.
 
 ## Kur'an metni hakkında
 

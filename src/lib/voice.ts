@@ -5,7 +5,10 @@ import { main, wordEl } from './audio';
 import linesJson from '../../data/hudhud-lines.json';
 
 // Hüdhüd'ün sabit cümleleri: data/hudhud-lines.json. {ad} = çocuğun adı.
-// Çalma sırası: ebeveynin kendi kaydı → hazır ses dosyası (voice/) → telefonun yapay sesi.
+// Hüdhüd'ün TEK sesi vardır: derlemede üretilen hazır ses dosyaları (voice/, ElevenLabs).
+// Ebeveyn bir cümleyi kendi sesiyle kaydettiyse o çalar. Telefonun yapay sesi yalnızca ebeveyn
+// Ayarlar'da hazır sesi kapattıysa kullanılır; hazır ses varken ASLA yedek olarak devreye girmez
+// (dosya gelmezse Hüdhüd o cümlede sadece yazıyı gösterir).
 export const LINES = linesJson as Record<keyof typeof linesJson, string>;
 
 export type LineId = keyof typeof linesJson;
@@ -52,8 +55,8 @@ function tts(text: string): Promise<void> {
   });
 }
 
-// ---- Hazır ses dosyaları (derlemede Microsoft Emel sesiyle üretilir) ----
-type Manifest = { name: string; voice?: string; files: string[] };
+// ---- Hazır ses dosyaları (derlemede ElevenLabs ile üretilir) ----
+type Manifest = { name: string; voice?: string; label?: string; files: string[] };
 let manifest: Manifest | null = null;
 function loadManifest(): Promise<void> {
   return fetch('voice/manifest.json', { cache: 'no-cache' })
@@ -62,24 +65,23 @@ function loadManifest(): Promise<void> {
     .catch(() => {});
 }
 let manifestReady = loadManifest();
-// Uygulama açılır açılmaz dokunulsa bile hazır ses listesi gelmeden konuşmaya başlama
-// (yoksa ilk cümle telefonun mekanik sesine düşüyordu). En çok 4 sn bekle.
+// Uygulama açılır açılmaz dokunulsa bile hazır ses listesi gelmeden konuşmaya başlama. En çok 8 sn bekle.
 const waitManifest = () => {
   if (manifest) return Promise.resolve();
   if (!manifestReady) manifestReady = loadManifest();
-  return Promise.race([manifestReady, new Promise<void>((r) => setTimeout(r, 4000))]).then(() => {
+  return Promise.race([manifestReady, new Promise<void>((r) => setTimeout(r, 8000))]).then(() => {
     if (!manifest) manifestReady = loadManifest(); // bir dahaki sefere yeniden dene
   });
 };
 
 /** Ayarlarda göstermek için: hangi hazır ses yüklü? */
-export const voiceInfo = () => (manifest ? `${manifest.voice ?? '?'} · ${manifest.files.length} cümle` : 'yüklenmedi');
+export const voiceInfo = () => (manifest ? `${manifest.label ?? manifest.voice ?? '?'} · ${manifest.files.length} cümle` : 'yüklenmedi');
 
 const norm = (x: string) => x.trim().toLocaleLowerCase('tr');
 
 /** Bu cümlenin hazır ses dosyası (yoksa null). İsimli cümlede ad uyuşmazsa isimsiz sürüm. */
 function clipFor(id: string, named: boolean): string | null {
-  if (!manifest || !getState().settings.readyVoice) return null;
+  if (!manifest) return null;
   let f = id;
   if (named && norm(manifest.name) !== norm(getState().childName)) f = `${id}-noname`;
   return manifest.files.includes(f) ? `voice/${f}.mp3` : null;
@@ -138,8 +140,14 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
       const url = URL.createObjectURL(rec.blob);
       await playUrl(url);
       URL.revokeObjectURL(url);
-    } else if (!(clip && (await playUrl(clip)))) {
-      if (my === token) await tts(text);
+    } else if (!getState().settings.readyVoice) {
+      await tts(text); // ebeveyn telefonun sesini seçti
+    } else if (clip) {
+      // Hazır ses: bir kez çalınamazsa (ağ vb.) kısa bir aradan sonra bir daha dene; başka sese geçme
+      if (!(await playUrl(clip)) && my === token) {
+        await new Promise((r) => setTimeout(r, 400));
+        if (my === token && main.paused) await playUrl(clip);
+      }
     }
   } finally {
     if (my === token) {

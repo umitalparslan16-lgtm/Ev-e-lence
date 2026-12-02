@@ -64,3 +64,11 @@ export const baseLetters = (word: string) => clusters(word).map(baseOf);
 // Harf adları ve karıştırılan harf çiftleri (şekilce benzerler, sonra sesçe yakınlar): data/letters.json
 export const LETTER_NAMES: Record<string, string> = letters.names;
 export const CONFUSABLE = letters.confusable as [string, string][];
+/** Soru eki ünlü uyumuyla: be mi, tı mı, nun mu. (scripts/gen-voice.py ile aynı kural) */
+const withMi = (name: string) => {
+  const v = [...name].reverse().find((c) => 'aeıioöuü'.includes(c)) ?? 'e';
+  return `${name} ${{ a: 'mı', ı: 'mı', e: 'mi', i: 'mi', o: 'mu', u: 'mu', ö: 'mü', ü: 'mü' }[v]}`;
+};
+/** Oyundaki harf sorusu ("Bu kelimede hangisi var: be mi, tı mı?"); ses dosyası aynı metinle üretilir. */
+export const letterQuestion = (a: string, b: string) =>
+  letters.question.replace('{a}', withMi(LETTER_NAMES[a])).replace('{b}', withMi(LETTER_NAMES[b]));

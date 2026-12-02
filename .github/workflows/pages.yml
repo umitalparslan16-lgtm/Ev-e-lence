@@ -40,14 +40,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/voice
-          key: voice-${{ steps.eng.outputs.e }}-${{ hashFiles('data/voice-config.json', 'data/hudhud-lines.json', 'data/letters.json') }}
+          # her çalıştırmada en son hâli saklansın (yarım kalan üretim bir dahakinde kaldığı yerden devam eder)
+          key: voice-${{ steps.eng.outputs.e }}-${{ github.run_id }}
           restore-keys: voice-${{ steps.eng.outputs.e }}-
-      - name: Hüdhüd'ün sesini üret (ElevenLabs varsa o, yoksa Microsoft Emel)
+      - name: Hüdhüd'ün sesini üret (tek ses; seviye eşitleme ve ses perdesi denetimi)
         continue-on-error: true
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
-          pip install edge-tts==7.3.1
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install edge-tts==7.3.1 numpy
           python scripts/gen-voice.py
       - run: npm run build
       - uses: actions/configure-pages@v5

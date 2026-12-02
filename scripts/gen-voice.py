@@ -1,19 +1,29 @@
 """Hüdhüd'ün cümlelerini hazır ses dosyalarına (MP3) çevirir.
 
-İki motor:
+Hüdhüd'ün TEK bir sesi vardır:
   - ElevenLabs: ELEVENLABS_API_KEY ortam değişkeni (GitHub secret) ve voice-config.json'da voice_id varsa.
-  - Microsoft Edge (Emel): anahtar gerekmez, yedek motor.
-GitHub Actions'ta derlemeden önce çalışır. Çıktı: public/voice/<id>.mp3 ve manifest.json
+    Bütün cümleler aynı ses, aynı model ve aynı sabit ayarlarla üretilir. ElevenLabs bir cümleyi
+    üretemezse o cümle başka sesle DOLDURULMAZ (uygulama o cümlede sadece yazıyı gösterir).
+  - Microsoft Edge (Emel): yalnızca hiç ElevenLabs anahtarı yoksa.
+
+Tutarlılık için:
+  1. Sabit ayarlar (yüksek kararlılık, stil 0, sabit tohum/seed).
+  2. Her dosyada baştaki/sondaki sessizlik kırpılır, ses seviyesi eşitlenir (ffmpeg loudnorm, iki geçiş).
+  3. Her cümlenin ortalama ses perdesi (Hz) ölçülür; diğerlerinden belirgin farklı çıkan YENİ cümle
+     başka bir tohumla yeniden üretilir, en uyumlu olan seçilir. Rapor CI günlüğüne yazılır.
+
+GitHub Actions'ta derlemeden önce çalışır. Çıktı: public/voice/<id>.mp3, manifest.json, texts.json
 """
 import asyncio
+import hashlib
 import json
 import os
 import re
+import shutil
+import statistics
+import subprocess
 import sys
-
 import urllib.request
-
-import edge_tts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "public", "voice")
@@ -31,40 +41,69 @@ letters = load("letters.json")
 
 def without_name(text):
     t = re.sub(r"\s*\{ad\}", "", text)
-    return re.sub(r"\s+([!?.,])", r"\1", t)
+    t = re.sub(r"\s+([!?.,])", r"\1", t)
+    return re.sub(r"^[,\s]+", "", t)
 
 
-jobs = {}
+# Konuşma metni: ekranda yazan metinle aynı, yalnız okunuşu bozan işaretler sadeleşir.
+SPEAK_FIX = {"â": "a", "î": "i", "û": "u", "Â": "A", "Î": "İ", "Û": "U"}
+
+
+def speech(text):
+    for a, b in SPEAK_FIX.items():
+        text = text.replace(a, b)
+    return text
+
+
+jobs = {}  # dosya adı -> konuşma metni
 for lid, text in lines.items():
     if "{ad}" in text:
-        jobs[lid] = text.replace("{ad}", cfg["name"])
-        jobs[f"{lid}-noname"] = without_name(text)
+        jobs[lid] = speech(text.replace("{ad}", cfg["name"]))
+        jobs[f"{lid}-noname"] = speech(without_name(text))
     else:
-        jobs[lid] = text
+        jobs[lid] = speech(text)
 
-names = letters["names"]
+names = {**letters["names"], **letters.get("speak", {})}
+MI = {"a": "mı", "ı": "mı", "e": "mi", "i": "mi", "o": "mu", "u": "mu", "ö": "mü", "ü": "mü"}
+
+
+def with_mi(name):  # soru eki ünlü uyumuyla: be mi, tı mı, nun mu (src/lib/data.ts ile aynı)
+    v = next((c for c in reversed(name) if c in MI), "e")
+    return f"{name} {MI[v]}"
+
+
 for a, b in letters["confusable"]:
     for x, y in ((a, b), (b, a)):
-        jobs[f"harf-{ord(x):x}-{ord(y):x}"] = f"{names[x]} mi, {names[y]} mi?"
+        q = letters["question"].replace("{a}", with_mi(names[x])).replace("{b}", with_mi(names[y]))
+        jobs[f"harf-{ord(x):x}-{ord(y):x}"] = speech(q[0].upper() + q[1:])
 
 
 EL_KEY = os.environ.get("ELEVENLABS_API_KEY", "").strip()
 EL = cfg.get("elevenlabs", {})
 USE_EL = bool(EL_KEY and EL.get("voice_id")) and cfg.get("engine", "auto") in ("auto", "elevenlabs")
-ENGINE = f"elevenlabs:{EL.get('voice_id')}" if USE_EL else cfg["edge"]["voice"]
+SETTINGS = {
+    "stability": EL.get("stability", 0.7),
+    "similarity_boost": EL.get("similarity_boost", 0.85),
+    "style": EL.get("style", 0.0),
+    "use_speaker_boost": True,
+    "speed": EL.get("speed", 1.0),
+}
+SEED = int(EL.get("seed", 4242))
+POST = "post2"  # sessizlik kırpma + ses seviyesi eşitleme sürümü
+if USE_EL:
+    sig = hashlib.sha1(json.dumps([EL.get("model_id"), SETTINGS, SEED], sort_keys=True).encode()).hexdigest()[:8]
+    ENGINE = f"elevenlabs:{EL['voice_id']}:{sig}:{POST}"
+else:
+    ENGINE = f"{cfg['edge']['voice']}:{POST}"
 
 
-def eleven(text, path):
+def eleven(text, path, seed):
     body = json.dumps({
         "text": text,
         "model_id": EL.get("model_id", "eleven_multilingual_v2"),
         "language_code": "tr",
-        "voice_settings": {
-            "stability": EL.get("stability", 0.45),
-            "similarity_boost": EL.get("similarity_boost", 0.8),
-            "style": EL.get("style", 0.35),
-            "use_speaker_boost": True,
-        },
+        "seed": seed,
+        "voice_settings": SETTINGS,
     }).encode()
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{EL['voice_id']}?output_format=mp3_44100_128",
@@ -75,47 +114,117 @@ def eleven(text, path):
         f.write(r.read())
 
 
-# Önbellek: aynı metin + aynı ses daha önce üretildiyse tekrar üretme (ElevenLabs kredisi harcanmasın)
+async def edge(text, path):
+    import edge_tts
+
+    e = cfg["edge"]
+    c = edge_tts.Communicate(text, e["voice"], rate=e["rate"], pitch=e["pitch"])
+    await asyncio.wait_for(c.save(path), 60)
+
+
+# ---- son işlem: sessizlik kırp + ses seviyesi eşitle ----
+FFMPEG = shutil.which("ffmpeg")
+TRIM = (
+    "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,"
+    "areverse,silenceremove=start_periods=1:start_silence=0.08:start_threshold=-45dB,areverse"
+)
+
+
+def post(raw, out):
+    if not FFMPEG:
+        shutil.copyfile(raw, out)
+        return
+    p = subprocess.run(
+        [FFMPEG, "-hide_banner", "-nostats", "-i", raw, "-af", f"{TRIM},loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True,
+    )
+    m = json.loads(p.stderr[p.stderr.rindex("{"):p.stderr.rindex("}") + 1])
+    ln = (
+        f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+        f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
+    )
+    subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", raw, "-af", f"{TRIM},{ln},apad=pad_dur=0.12",
+         "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "112k", out],
+        check=True,
+    )
+
+
+# ---- ses perdesi (Hz) ölçümü: aynı ses mi? ----
+def pitch(path):
+    if not FFMPEG:
+        return None
+    import numpy as np
+
+    raw = subprocess.run([FFMPEG, "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True).stdout
+    x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
+    if len(x) < 4000:
+        return None
+    sr, n, hop = 16000, 640, 160
+    lo, hi = sr // 500, sr // 110
+    frames = [x[i:i + n] for i in range(0, len(x) - n, hop)]
+    rms = np.array([np.sqrt(np.mean(f * f)) for f in frames])
+    gate = 0.25 * np.percentile(rms, 95)
+    f0 = []
+    for f, r in zip(frames, rms):
+        if r < gate:
+            continue
+        f = f - f.mean()
+        ac = np.fft.irfft(np.abs(np.fft.rfft(f, 2 * n)) ** 2)[:n]
+        if ac[0] <= 0:
+            continue
+        ac = ac / ac[0]
+        lag = lo + int(np.argmax(ac[lo:hi]))
+        if ac[lag] > 0.55:
+            f0.append(sr / lag)
+    return float(np.median(f0)) if len(f0) >= 8 else None
+
+
+# Önbellek: aynı metin + aynı ses/ayar daha önce üretildiyse tekrar üretme (ElevenLabs kredisi harcanmasın)
 CACHE = os.path.join(OUT, "texts.json")
 try:
     with open(CACHE, encoding="utf-8") as f:
         cache = json.load(f)
 except Exception:
     cache = {}
-EDGE = cfg["edge"]["voice"]
-used = {}
+fresh = set()  # bu çalıştırmada üretilenler
 
 
-async def edge(text, path):
-    e = cfg["edge"]
-    c = edge_tts.Communicate(text, e["voice"], rate=e["rate"], pitch=e["pitch"])
-    await asyncio.wait_for(c.save(path), 60)
+async def gen(fid, text, seed):
+    """Cümleyi üretip son işlemden geçirir. Başarılıysa True."""
+    path = os.path.join(OUT, f"{fid}.mp3")
+    raw = os.path.join(OUT, f".{fid}.raw.mp3")
+    for attempt in range(3):
+        try:
+            if USE_EL:
+                await asyncio.to_thread(eleven, text, raw, seed)
+            else:
+                await edge(text, raw)
+            if os.path.getsize(raw) > 500:
+                await asyncio.to_thread(post, raw, path)
+                return True
+        except Exception as e:  # ağ/kota hatası: tekrar dene
+            print(f"! {fid}: {e}", file=sys.stderr)
+            if "401" in str(e) or "quota" in str(e).lower():
+                return False
+        await asyncio.sleep(1.5 * (attempt + 1))
+    return False
 
 
 async def make(fid, text, sem):
     path = os.path.join(OUT, f"{fid}.mp3")
     want = f"{ENGINE}|{text}"
-    if cache.get(fid) == want and os.path.exists(path) and os.path.getsize(path) > 500:
-        used[fid] = ENGINE
+    if cache.get(fid, "").split("#")[0] == want and os.path.exists(path) and os.path.getsize(path) > 500:
         return fid
     async with sem:
-        engines = [ENGINE, EDGE] if USE_EL else [EDGE]
-        for eng in engines:  # ElevenLabs olmazsa o cümle Emel ile üretilir
-            for attempt in range(3):
-                try:
-                    if eng == EDGE:
-                        await edge(text, path)
-                    else:
-                        await asyncio.to_thread(eleven, text, path)
-                    if os.path.getsize(path) > 500:
-                        cache[fid] = f"{eng}|{text}"
-                        used[fid] = eng
-                        return fid
-                except Exception as e:  # ağ/kota hatası: tekrar dene
-                    print(f"! {fid} ({eng}): {e}", file=sys.stderr)
-                    if "401" in str(e) or "quota" in str(e).lower():
-                        break
-                await asyncio.sleep(1.5 * (attempt + 1))
+        if await gen(fid, text, SEED):
+            cache[fid] = f"{want}#{SEED}"
+            fresh.add(fid)
+            return fid
+    # Eski (başka ses/ayar) dosya kalmasın: o cümle yazıyla gösterilir
+    if os.path.exists(path):
+        os.remove(path)
+    cache.pop(fid, None)
     return None
 
 
@@ -124,14 +233,50 @@ async def main():
     sem = asyncio.Semaphore(2 if USE_EL else 4)
     done = await asyncio.gather(*(make(k, v, sem) for k, v in jobs.items()))
     files = sorted(f for f in done if f)
-    with open(CACHE, "w", encoding="utf-8") as f:
-        json.dump({k: v for k, v in cache.items() if k in jobs}, f, ensure_ascii=False)
-    n_el = sum(1 for f in files if used.get(f) == ENGINE and USE_EL)
-    if USE_EL and n_el < len(files):
-        print(f"UYARI: {len(files) - n_el} cümle ElevenLabs yerine Emel ile üretildi", file=sys.stderr)
-    with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
-        json.dump({"name": cfg["name"], "voice": ENGINE, "files": files}, f, ensure_ascii=False)
-    print(f"Hüdhüd sesleri: {len(files)}/{len(jobs)} üretildi ({ENGINE})")
+
+    # Ses perdesi denetimi
+    hz = {f: pitch(os.path.join(OUT, f"{f}.mp3")) for f in files}
+    vals = [v for v in hz.values() if v]
+    if vals:
+        med = statistics.median(vals)
+        tol = 0.14
+        budget = int(cfg.get("retry_budget", 24))
+        odd = sorted((f for f in fresh if hz.get(f) and abs(hz[f] / med - 1) > tol), key=lambda f: -abs(hz[f] / med - 1))
+        for f in odd:
+            best, best_d = None, abs(hz[f] / med - 1)
+            for k in (1, 2):
+                if budget <= 0 or best_d <= tol:
+                    break
+                budget -= 1
+                trial = f"{f}~{k}"
+                if not await gen(trial, jobs[f], SEED + k):
+                    continue
+                h = pitch(os.path.join(OUT, f"{trial}.mp3"))
+                if h and abs(h / med - 1) < best_d:
+                    best, best_d, hz[trial] = trial, abs(h / med - 1), h
+            if best:
+                os.replace(os.path.join(OUT, f"{best}.mp3"), os.path.join(OUT, f"{f}.mp3"))
+                cache[f] = f"{ENGINE}|{jobs[f]}#{SEED + int(best.split('~')[1])}"
+                print(f"  yeniden üretildi: {f} {hz[f]:.0f} Hz -> {hz[best]:.0f} Hz")
+                hz[f] = hz[best]
+        print(f"Ses perdesi (ortanca {med:.0f} Hz, sınır ±{tol:.0%}):")
+        for f in sorted(files, key=lambda f: -abs((hz.get(f) or med) / med - 1)):
+            h = hz.get(f)
+            mark = "  <-- farklı" if h and abs(h / med - 1) > tol else ""
+            print(f"  {f:22s} {h or 0:5.0f} Hz {((h or med) / med - 1):+.0%}{mark}")
+    for f in os.listdir(OUT):
+        if f.startswith(".") or "~" in f:
+            os.remove(os.path.join(OUT, f))
+
+    with open(CACHE, "w", encoding="utf-8") as fh:
+        json.dump({k: v for k, v in cache.items() if k in jobs}, fh, ensure_ascii=False, indent=0)
+    missing = sorted(set(jobs) - set(files))
+    if missing:
+        print(f"UYARI: {len(missing)} cümle üretilemedi (uygulamada yazıyla gösterilir): {', '.join(missing)}", file=sys.stderr)
+    with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as fh:
+        label = f"{EL.get('label', 'ElevenLabs')} (ElevenLabs)" if USE_EL else "Emel (Microsoft)"
+        json.dump({"name": cfg["name"], "voice": ENGINE, "label": label, "files": files}, fh, ensure_ascii=False)
+    print(f"Hüdhüd sesleri: {len(files)}/{len(jobs)} hazır, {len(fresh)} yeni üretildi ({ENGINE})")
     if not files:
         sys.exit(1)
 

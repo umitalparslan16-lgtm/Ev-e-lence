@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { pageByNo, playable, baseLetters, baseOf, CONFUSABLE, LETTER_NAMES, type Word } from '../lib/data';
+import { pageByNo, playable, baseLetters, baseOf, CONFUSABLE, letterQuestion, type Word } from '../lib/data';
 import { useStore, award, go, type AwardResult, doneLineFor } from '../lib/store';
 import { playWord, sfx, stopAll } from '../lib/audio';
 import { say, sayLetters, CORRECT } from '../lib/voice';
@@ -102,7 +102,7 @@ function Game({ page, onAgain }: { page: number; onAgain: () => void }) {
     (async () => {
       if (q.kind === 'harf') {
         await playWord(q.word.wbw);
-        await sayLetters(`${LETTER_NAMES[q.options[0]]} mi, ${LETTER_NAMES[q.options[1]]} mi?`, q.options[0], q.options[1]);
+        await sayLetters(letterQuestion(q.options[0], q.options[1]), q.options[0], q.options[1]);
       } else if (q.kind === 'isaret') {
         await say(q.mark === 'sh' ? 'seddeSoru' : 'cezimSoru');
       } else {
@@ -151,7 +151,7 @@ function Game({ page, onAgain }: { page: number; onAgain: () => void }) {
       <TopBar back={{ name: 'station', page }} title="🎮 Oyna" />
       <Guide
         onTap={() => {
-          if (q.kind === 'harf') sayLetters(`${LETTER_NAMES[q.options[0]]} mi, ${LETTER_NAMES[q.options[1]]} mi?`, q.options[0], q.options[1]);
+          if (q.kind === 'harf') sayLetters(letterQuestion(q.options[0], q.options[1]), q.options[0], q.options[1]);
           else if (q.kind === 'isaret') say(q.mark === 'sh' ? 'seddeSoru' : 'cezimSoru');
           else playWord(q.options[q.answer].wbw);
         }}

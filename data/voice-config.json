@@ -1,12 +1,20 @@
 {
   "name": "Amine Hüma",
   "engine": "auto",
-  "edge": { "voice": "tr-TR-EmelNeural", "rate": "+0%", "pitch": "+0Hz" },
+  "edge": {
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz"
+  },
   "elevenlabs": {
+    "label": "Nazlı",
     "voice_id": "o9DOmAyPjfFu8AfoFAnM",
     "model_id": "eleven_multilingual_v2",
-    "stability": 0.45,
-    "similarity_boost": 0.8,
-    "style": 0.35
-  }
+    "stability": 0.7,
+    "similarity_boost": 0.85,
+    "style": 0.0,
+    "speed": 0.95,
+    "seed": 4242
+  },
+  "retry_budget": 24
 }
