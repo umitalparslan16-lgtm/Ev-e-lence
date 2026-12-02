@@ -19,13 +19,34 @@ const hash = createHash('sha1');
 for (const f of files.sort()) hash.update(f).update(readFileSync(join(dist, f)));
 const version = hash.digest('hex').slice(0, 10);
 const list = ['./', ...files.map((f) => './' + f)];
+// Önce uygulamanın kendisi (sayfa, kod, Hüdhüd sesleri); Kur'an sesleri değişmediği için eski önbellekten kopyalanır.
+const core = list.filter((f) => !f.startsWith('./audio/'));
+const rest = list.filter((f) => f.startsWith('./audio/'));
 
 writeFileSync(
   join(dist, 'sw.js'),
   `const V = 'hudhud-${version}';
-const FILES = ${JSON.stringify(list)};
+const CORE = ${JSON.stringify(core)};
+const REST = ${JSON.stringify(rest)};
+// cache: 'reload' -> tarayıcının HTTP önbelleğindeki eski index.html'i değil, yayındaki yeni dosyayı al
+const fresh = (u) => new Request(u, { cache: 'reload' });
+async function install() {
+  const c = await caches.open(V);
+  await c.addAll(CORE.map(fresh));
+  await Promise.all(
+    REST.map(async (u) => {
+      try {
+        const old = await caches.match(new URL(u, location).href, { ignoreSearch: true });
+        if (old) return c.put(new URL(u, location).href, old);
+        await c.add(fresh(u));
+      } catch {
+        /* inmeyen ses çalınırken internetten alınır */
+      }
+    })
+  );
+}
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(install().then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(

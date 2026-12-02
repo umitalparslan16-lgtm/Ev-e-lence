@@ -265,6 +265,7 @@ function About() {
         <li>Kelime zamanlaması: quran-align, Collin Fair (CC BY 4.0).</li>
         <li>Yazı tipi: Scheherazade New, SIL (OFL).</li>
       </ul>
+      <p class="note">Sürüm: {__BUILD__}</p>
     </div>
   );
 }
