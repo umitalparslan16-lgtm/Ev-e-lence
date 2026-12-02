@@ -3,7 +3,7 @@
   "engine": "auto",
   "edge": { "voice": "tr-TR-EmelNeural", "rate": "+0%", "pitch": "+0Hz" },
   "elevenlabs": {
-    "voice_id": "",
+    "voice_id": "4HclTlBfboI5cdK18dRI",
     "model_id": "eleven_multilingual_v2",
     "stability": 0.45,
     "similarity_boost": 0.8,

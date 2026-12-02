@@ -75,22 +75,47 @@ def eleven(text, path):
         f.write(r.read())
 
 
+# Önbellek: aynı metin + aynı ses daha önce üretildiyse tekrar üretme (ElevenLabs kredisi harcanmasın)
+CACHE = os.path.join(OUT, "texts.json")
+try:
+    with open(CACHE, encoding="utf-8") as f:
+        cache = json.load(f)
+except Exception:
+    cache = {}
+EDGE = cfg["edge"]["voice"]
+used = {}
+
+
+async def edge(text, path):
+    e = cfg["edge"]
+    c = edge_tts.Communicate(text, e["voice"], rate=e["rate"], pitch=e["pitch"])
+    await asyncio.wait_for(c.save(path), 60)
+
+
 async def make(fid, text, sem):
     path = os.path.join(OUT, f"{fid}.mp3")
+    want = f"{ENGINE}|{text}"
+    if cache.get(fid) == want and os.path.exists(path) and os.path.getsize(path) > 500:
+        used[fid] = ENGINE
+        return fid
     async with sem:
-        for attempt in range(4):
-            try:
-                if USE_EL:
-                    await asyncio.to_thread(eleven, text, path)
-                else:
-                    e = cfg["edge"]
-                    c = edge_tts.Communicate(text, e["voice"], rate=e["rate"], pitch=e["pitch"])
-                    await asyncio.wait_for(c.save(path), 60)
-                if os.path.getsize(path) > 500:
-                    return fid
-            except Exception as e:  # ağ hatası: tekrar dene
-                print(f"! {fid}: {e}", file=sys.stderr)
-            await asyncio.sleep(1.5 * (attempt + 1))
+        engines = [ENGINE, EDGE] if USE_EL else [EDGE]
+        for eng in engines:  # ElevenLabs olmazsa o cümle Emel ile üretilir
+            for attempt in range(3):
+                try:
+                    if eng == EDGE:
+                        await edge(text, path)
+                    else:
+                        await asyncio.to_thread(eleven, text, path)
+                    if os.path.getsize(path) > 500:
+                        cache[fid] = f"{eng}|{text}"
+                        used[fid] = eng
+                        return fid
+                except Exception as e:  # ağ/kota hatası: tekrar dene
+                    print(f"! {fid} ({eng}): {e}", file=sys.stderr)
+                    if "401" in str(e) or "quota" in str(e).lower():
+                        break
+                await asyncio.sleep(1.5 * (attempt + 1))
     return None
 
 
@@ -99,6 +124,11 @@ async def main():
     sem = asyncio.Semaphore(2 if USE_EL else 4)
     done = await asyncio.gather(*(make(k, v, sem) for k, v in jobs.items()))
     files = sorted(f for f in done if f)
+    with open(CACHE, "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in cache.items() if k in jobs}, f, ensure_ascii=False)
+    n_el = sum(1 for f in files if used.get(f) == ENGINE and USE_EL)
+    if USE_EL and n_el < len(files):
+        print(f"UYARI: {len(files) - n_el} cümle ElevenLabs yerine Emel ile üretildi", file=sys.stderr)
     with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump({"name": cfg["name"], "voice": ENGINE, "files": files}, f, ensure_ascii=False)
     print(f"Hüdhüd sesleri: {len(files)}/{len(jobs)} üretildi ({ENGINE})")

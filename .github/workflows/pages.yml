@@ -30,6 +30,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Ses motorunu belirle
+        id: eng
+        env:
+          HAS_EL: ${{ secrets.ELEVENLABS_API_KEY != '' }}
+        run: |
+          if [ "$HAS_EL" = "true" ]; then echo "e=el-$(jq -r .elevenlabs.voice_id data/voice-config.json)" >> "$GITHUB_OUTPUT"; else echo "e=edge" >> "$GITHUB_OUTPUT"; fi
+      - name: Önceki Hüdhüd seslerini geri yükle (kredi harcanmasın)
+        uses: actions/cache@v4
+        with:
+          path: public/voice
+          key: voice-${{ steps.eng.outputs.e }}-${{ hashFiles('data/voice-config.json', 'data/hudhud-lines.json', 'data/letters.json') }}
+          restore-keys: voice-${{ steps.eng.outputs.e }}-
       - name: Hüdhüd'ün sesini üret (ElevenLabs varsa o, yoksa Microsoft Emel)
         continue-on-error: true
         env:
