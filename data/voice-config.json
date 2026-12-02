@@ -18,8 +18,20 @@
     "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/c40ec52249c644fea77cce6258fa47df/voices/o9DOmAyPjfFu8AfoFAnM/MbPRZ9I06qSrabGMuSk5.mp3",
     "pitch_min": 0.8,
     "pitch_max": 1.45,
-    "min_similarity": 0.7,
-    "reroll": {}
+    "min_similarity": 0.78,
+    "reroll": {
+      "hosgeldin": 1,
+      "hosgeldin-noname": 1,
+      "cezimSoru": 1,
+      "dinleBasla": 1,
+      "elif-noname": 1,
+      "oynaBasla": 1,
+      "acildi-noname": 1,
+      "okuBasla": 1,
+      "seddeSoru": 1,
+      "elif": 1,
+      "dogru2": 1
+    }
   },
   "retry_budget": 24
 }

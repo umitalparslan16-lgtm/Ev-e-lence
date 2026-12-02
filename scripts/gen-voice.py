@@ -313,9 +313,10 @@ async def main():
         lo, hi = ref_hz * float(EL.get("pitch_min", 0.8)), ref_hz * float(EL.get("pitch_max", 1.45))
         sim_min = float(EL.get("min_similarity", 0.7))
 
-        def bad(v):
+        def bad(v, f=""):
             hz, sim, _ = v
-            return (hz is not None and not lo <= hz <= hi) or (sim is not None and sim < sim_min)
+            top = hi * (1.2 if jobs.get(f.split("~")[0], "").rstrip().endswith("?") else 1)  # soru sonunda ses doğal olarak yükselir
+            return (hz is not None and not lo <= hz <= top) or (sim is not None and sim < sim_min)
 
         def cost(v):  # küçük = daha uygun
             hz, sim, _ = v
@@ -323,10 +324,10 @@ async def main():
             return c + (max(0.0, sim_min - sim) * 3 if sim is not None else 0)
 
         budget = int(cfg.get("retry_budget", 24))
-        for f in sorted((f for f in fresh if bad(m[f])), key=lambda f: -cost(m[f])):
+        for f in sorted((f for f in fresh if bad(m[f], f)), key=lambda f: -cost(m[f])):
             best = None
-            for k in (1, 2):
-                if budget <= 0 or not bad(m[f] if best is None else m[best]):
+            for k in (1, 2, 3):
+                if budget <= 0 or not bad(m[f] if best is None else m[best], f):
                     break
                 budget -= 1
                 trial = f"{f}~{k}"
@@ -356,7 +357,7 @@ async def main():
         for f in sorted(files, key=lambda f: -cost(m[f])):
             hz, sim, e = m[f]
             gsim = float((e * cen).sum()) if e is not None and cen is not None else None
-            print(f"  {f:22s} {hz or 0:5.0f}Hz {fmt(sim)} {fmt(gsim)}{'  <-- uymuyor' if bad(m[f]) else ''}")
+            print(f"  {f:22s} {hz or 0:5.0f}Hz {fmt(sim)} {fmt(gsim)}{'  <-- uymuyor' if bad(m[f], f) else ''}")
         sims = [m[f][1] for f in files if m[f][1] is not None]
         if sims:
             print(f"  örneğe benzerlik: ortanca {statistics.median(sims):.2f}, en düşük {min(sims):.2f}")
