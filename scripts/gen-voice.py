@@ -260,7 +260,8 @@ def cached(fid):
     want, _, seed = cache.get(fid, "").partition("#")
     if want != f"{ENGINE}|{jobs[fid]}" or not os.path.exists(path) or os.path.getsize(path) <= 500:
         return False
-    return fid not in REROLL or seed == str(seed_for(fid))
+    # elle yeniden üretilen cümlede: o turun tohumu ya da denetimde seçilen yedek tohumlardan biri
+    return fid not in REROLL or (seed.isdigit() and 0 <= int(seed) - seed_for(fid) <= 3)
 
 
 async def gen(fid, text, seed):
@@ -315,7 +316,8 @@ async def main():
 
         def bad(v, f=""):
             hz, sim, _ = v
-            top = hi * (1.2 if jobs.get(f.split("~")[0], "").rstrip().endswith("?") else 1)  # soru sonunda ses doğal olarak yükselir
+            t = jobs.get(f.split("~")[0], "").strip()
+            top = hi * (1.2 if t.endswith("?") and "." not in t else 1)  # tek cümlelik soruda ses doğal olarak yükselir
             return (hz is not None and not lo <= hz <= top) or (sim is not None and sim < sim_min)
 
         def cost(v):  # küçük = daha uygun

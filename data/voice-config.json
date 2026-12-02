@@ -20,17 +20,17 @@
     "pitch_max": 1.45,
     "min_similarity": 0.78,
     "reroll": {
-      "hosgeldin": 1,
+      "hosgeldin": 2,
       "hosgeldin-noname": 1,
       "cezimSoru": 1,
-      "dinleBasla": 1,
+      "dinleBasla": 2,
       "elif-noname": 1,
-      "oynaBasla": 1,
+      "oynaBasla": 2,
       "acildi-noname": 1,
       "okuBasla": 1,
       "seddeSoru": 1,
       "elif": 1,
-      "dogru2": 1
+      "dogru2": 2
     }
   },
   "retry_budget": 24
