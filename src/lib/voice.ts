@@ -55,10 +55,22 @@ function tts(text: string): Promise<void> {
 // ---- Hazır ses dosyaları (derlemede Microsoft Emel sesiyle üretilir) ----
 type Manifest = { name: string; voice?: string; files: string[] };
 let manifest: Manifest | null = null;
-fetch('voice/manifest.json')
-  .then((r) => (r.ok ? r.json() : null))
-  .then((m) => (manifest = m))
-  .catch(() => {});
+function loadManifest(): Promise<void> {
+  return fetch('voice/manifest.json', { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((m) => void (m && (manifest = m)))
+    .catch(() => {});
+}
+let manifestReady = loadManifest();
+// Uygulama açılır açılmaz dokunulsa bile hazır ses listesi gelmeden konuşmaya başlama
+// (yoksa ilk cümle telefonun mekanik sesine düşüyordu). En çok 4 sn bekle.
+const waitManifest = () => {
+  if (manifest) return Promise.resolve();
+  if (!manifestReady) manifestReady = loadManifest();
+  return Promise.race([manifestReady, new Promise<void>((r) => setTimeout(r, 4000))]).then(() => {
+    if (!manifest) manifestReady = loadManifest(); // bir dahaki sefere yeniden dene
+  });
+};
 
 /** Ayarlarda göstermek için: hangi hazır ses yüklü? */
 export const voiceInfo = () => (manifest ? `${manifest.voice ?? '?'} · ${manifest.files.length} cümle` : 'yüklenmedi');
@@ -81,11 +93,17 @@ let token = 0;
 
 /** Hüdhüd bir cümle söyler (önce ebeveyn kaydı, yoksa yapay ses). Balon metni ekranda kalır. */
 export async function say(id: LineId): Promise<void> {
+  const my = ++token;
+  await waitManifest();
+  if (my !== token) return; // bu arada başka cümle istendi
   return sayRaw(fill(LINES[id]), id, clipFor(id, LINES[id].includes('{ad}')));
 }
 
 /** Oyundaki "be mi, te mi?" sorusu. */
-export function sayLetters(text: string, a: string, b: string) {
+export async function sayLetters(text: string, a: string, b: string) {
+  const my = ++token;
+  await waitManifest();
+  if (my !== token) return;
   return sayRaw(text, null, clipFor(letterClipId(a, b), false));
 }
 
