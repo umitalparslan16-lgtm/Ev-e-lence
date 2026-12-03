@@ -13,7 +13,6 @@ import subprocess
 import sys
 import urllib.request
 
-import numpy as np
 
 sys.argv, ARGS = sys.argv[:1] + ["--plan"], sys.argv[1:]
 import importlib.util  # noqa: E402
@@ -43,34 +42,7 @@ urllib.request.urlretrieve(gv.EL["preview_url"], ref_path)
 REF = emb(gv.pcm(ref_path))
 
 
-def chunks(x, sr=16000):
-    """Sessizliklerden (>= 220 ms) böl; 0,7 sn'den kısa parçaları komşusuna kat."""
-    n = int(0.02 * sr)
-    rms = np.array([np.sqrt(np.mean(x[i:i + n] ** 2)) for i in range(0, len(x) - n, n)])
-    th = max(0.01, 0.08 * np.percentile(rms, 95))
-    voiced = rms > th
-    segs, start, quiet = [], None, 0
-    for i, v in enumerate(voiced):
-        if v:
-            if start is None:
-                start = i
-            quiet = 0
-        elif start is not None:
-            quiet += 1
-            if quiet >= 11:
-                segs.append([start, i - quiet + 1])
-                start, quiet = None, 0
-    if start is not None:
-        segs.append([start, len(voiced)])
-    merged = []
-    for s in segs:
-        if merged and (s[1] - s[0]) * n < 0.7 * sr:
-            merged[-1][1] = s[1]
-        elif merged and (merged[-1][1] - merged[-1][0]) * n < 0.7 * sr:
-            merged[-1][1] = s[1]
-        else:
-            merged.append(s)
-    return [x[a * n:b * n] for a, b in merged]
+chunks = gv.chunks
 
 
 def report(name, path):

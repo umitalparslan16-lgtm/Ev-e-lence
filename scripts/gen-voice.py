@@ -13,6 +13,8 @@ Tutarlılık için:
   3. Ölçüt: sesin ElevenLabs'teki kendi örnek kaydı (voice-config.json → preview_url). Her cümlenin
      ses perdesi (Praat) ve — kuruluysa — konuşmacı benzerliği (Resemblyzer) bu örnekle karşılaştırılır.
      Uymayan YENİ cümle başka tohumla yeniden üretilir, en uygunu seçilir. Tablo CI günlüğüne yazılır.
+  4. Birden çok cümlelik uzun konuşmalar daha kararlı ayarla üretilir ve cümle içinde perde sıçraması
+     (bir cümlecik çok tiz, öbürü çok kalın → "başka biri konuşuyor" hissi) ayrıca denetlenir.
 
 Kullanım: python scripts/gen-voice.py [--plan]   (--plan: kaç cümlenin üretileceğini yazar, çıkar)
 Çıktı: public/voice/<id>.mp3, manifest.json, texts.json
@@ -92,27 +94,65 @@ SETTINGS = {
     "use_speaker_boost": True,
     "speed": EL.get("speed", 1.0),
 }
+# Uzun (birden çok cümlelik) konuşmalar: daha kararlı ayar, cümleler arasında ses perdesi oynamasın
+LONG_SETTINGS = {
+    **SETTINGS,
+    "stability": EL.get("long_stability", 0.85),
+    "similarity_boost": EL.get("long_similarity", 0.95),
+}
 SEED = int(EL.get("seed", 4242))
 REROLL = EL.get("reroll", {})  # {"dogru1": 3} -> o cümle elle başka tohumla yeniden üretilir
 POST = "post2"  # sessizlik kırpma + ses seviyesi eşitleme sürümü
+VOICE_PREFIX = f"elevenlabs:{EL.get('voice_id')}:"
+
+
+def sentences(t):
+    return [x for x in re.split(r"(?<=[.?])\s+", t.strip()) if x]
+
+
+LONG = {fid for fid, t in jobs.items() if len(sentences(t)) > 1}
+
+
+def sig(settings):
+    return hashlib.sha1(json.dumps([EL.get("model_id"), settings, SEED], sort_keys=True).encode()).hexdigest()[:8]
+
+
 if USE_EL:
-    sig = hashlib.sha1(json.dumps([EL.get("model_id"), SETTINGS, SEED], sort_keys=True).encode()).hexdigest()[:8]
-    ENGINE = f"elevenlabs:{EL['voice_id']}:{sig}:{POST}"
+    ENGINE = f"{VOICE_PREFIX}{sig(SETTINGS)}:{POST}"
+    ENGINE_LONG = f"{VOICE_PREFIX}{sig(LONG_SETTINGS)}:{POST}"
 else:
-    ENGINE = f"{cfg['edge']['voice']}:{POST}"
+    ENGINE = ENGINE_LONG = f"{cfg['edge']['voice']}:{POST}"
+
+
+def base(fid):  # "dogru1~2" (denetim denemesi) -> "dogru1"
+    return fid.split("~")[0]
+
+
+def engine_for(fid):
+    return ENGINE_LONG if base(fid) in LONG else ENGINE
+
+
+def settings_for(fid):
+    return LONG_SETTINGS if base(fid) in LONG else SETTINGS
 
 
 def seed_for(fid):
     return SEED + 100 * int(REROLL.get(fid, 0))
 
 
-def eleven(text, path, seed):
+spent = 0  # bu çalıştırmada ElevenLabs'e gönderilen karakter (kredi)
+CHAR_BUDGET = int(cfg.get("char_budget", 4500))
+
+
+def eleven(text, path, seed, settings):
+    global spent
+    spent += len(text)
     body = json.dumps({
         "text": text,
         "model_id": EL.get("model_id", "eleven_multilingual_v2"),
         "language_code": "tr",
         "seed": seed,
-        "voice_settings": SETTINGS,
+        "voice_settings": settings,
     }).encode()
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{EL['voice_id']}?output_format=mp3_44100_128",
@@ -165,6 +205,37 @@ def pcm(path):
 
     raw = subprocess.run([FFMPEG, "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
+
+
+def chunks(x, sr=16000):
+    """Sessizliklerden (>= 220 ms) böl; 0,7 sn'den kısa parçaları komşusuna kat (≈ cümlecikler)."""
+    import numpy as np
+
+    n = int(0.02 * sr)
+    if len(x) < 2 * n:
+        return [x]
+    rms = np.array([np.sqrt(np.mean(x[i:i + n] ** 2)) for i in range(0, len(x) - n, n)])
+    th = max(0.01, 0.08 * np.percentile(rms, 95))
+    segs, start, quiet = [], None, 0
+    for i, v in enumerate(rms > th):
+        if v:
+            if start is None:
+                start = i
+            quiet = 0
+        elif start is not None:
+            quiet += 1
+            if quiet >= 11:
+                segs.append([start, i - quiet + 1])
+                start, quiet = None, 0
+    if start is not None:
+        segs.append([start, len(rms)])
+    merged = []
+    for a in segs:
+        if merged and ((a[1] - a[0]) * n < 0.7 * sr or (merged[-1][1] - merged[-1][0]) * n < 0.7 * sr):
+            merged[-1][1] = a[1]
+        else:
+            merged.append(a)
+    return [x[a * n:b * n] for a, b in merged] or [x]
 
 
 def pitch(x):
@@ -238,11 +309,13 @@ class Judge:
         return self.enc.embed_utterance(w) if len(w) > 3200 else None
 
     def measure(self, path):
+        """(ortanca perde, örneğe benzerlik, ses izi, cümleciklerin perdeleri)"""
         x = pcm(path)
         hz = pitch(x)
         e = self.embed(x)
         sim = float((e * self.ref_emb).sum()) if e is not None and self.ref_emb is not None else None
-        return hz, sim, e
+        parts = [h for h in (pitch(c) for c in chunks(x)) if h]
+        return hz, sim, e, parts
 
 
 # Önbellek: aynı metin + aynı ses/ayar daha önce üretildiyse tekrar üretme (ElevenLabs kredisi harcanmasın)
@@ -258,7 +331,7 @@ fresh = set()  # bu çalıştırmada üretilenler
 def cached(fid):
     path = os.path.join(OUT, f"{fid}.mp3")
     want, _, seed = cache.get(fid, "").partition("#")
-    if want != f"{ENGINE}|{jobs[fid]}" or not os.path.exists(path) or os.path.getsize(path) <= 500:
+    if want != f"{engine_for(fid)}|{jobs[fid]}" or not os.path.exists(path) or os.path.getsize(path) <= 500:
         return False
     # elle yeniden üretilen cümlede: o turun tohumu ya da denetimde seçilen yedek tohumlardan biri
     return fid not in REROLL or (seed.isdigit() and 0 <= int(seed) - seed_for(fid) <= 3)
@@ -271,7 +344,7 @@ async def gen(fid, text, seed):
     for attempt in range(3):
         try:
             if USE_EL:
-                await asyncio.to_thread(eleven, text, raw, seed)
+                await asyncio.to_thread(eleven, text, raw, seed, settings_for(fid))
             else:
                 await edge(text, raw)
             if os.path.getsize(raw) > 500:
@@ -291,10 +364,15 @@ async def make(fid, text, sem):
     path = os.path.join(OUT, f"{fid}.mp3")
     async with sem:
         if await gen(fid, text, seed_for(fid)):
-            cache[fid] = f"{ENGINE}|{text}#{seed_for(fid)}"
+            cache[fid] = f"{engine_for(fid)}|{text}#{seed_for(fid)}"
             fresh.add(fid)
             return fid
-    # Eski (başka ses/ayar) dosya kalmasın: o cümle yazıyla gösterilir
+    # Üretilemedi (ör. kredi bitti). Aynı sesin aynı metinle eski bir kaydı varsa o kalsın
+    # (bir sonraki çalıştırmada yeniden denenir); başka sesin kaydı ise kalmasın: cümle yazıyla gösterilir.
+    old = cache.get(fid, "")
+    if USE_EL and old.startswith(VOICE_PREFIX) and old.split("|", 1)[1].split("#")[0] == text and os.path.exists(path):
+        print(f"  {fid}: yeni ayarla üretilemedi, eski kaydı kaldı")
+        return fid
     if os.path.exists(path):
         os.remove(path)
     cache.pop(fid, None)
@@ -314,36 +392,57 @@ async def main():
         lo, hi = ref_hz * float(EL.get("pitch_min", 0.8)), ref_hz * float(EL.get("pitch_max", 1.45))
         sim_min = float(EL.get("min_similarity", 0.7))
 
-        def bad(v, f=""):
-            hz, sim, _ = v
-            t = jobs.get(f.split("~")[0], "").strip()
-            top = hi * (1.2 if t.endswith("?") and "." not in t else 1)  # tek cümlelik soruda ses doğal olarak yükselir
-            return (hz is not None and not lo <= hz <= top) or (sim is not None and sim < sim_min)
+        jmax = float(EL.get("max_jump", 1.3))
 
-        def cost(v):  # küçük = daha uygun
-            hz, sim, _ = v
+        def jump(v):  # cümlecikler arasında en tiz / en kalın
+            p = v[3]
+            return max(p) / min(p) if len(p) > 1 else 1.0
+
+        def limits(f):
+            t = jobs.get(base(f), "").strip()
+            q = "?" in t  # soruda ses doğal olarak yükselir
+            top = hi * (1.2 if q and (t.endswith("?") and "." not in t or base(f) in LONG) else 1)
+            return top, (jmax + 0.2 if q else jmax)
+
+        def bad(v, f=""):
+            hz, sim, _, parts = v
+            top, jm = limits(f)
+            if (hz is not None and not lo <= hz <= top) or (sim is not None and sim < sim_min):
+                return True
+            return base(f) in LONG and (jump(v) > jm or any(not lo * 0.9 <= p <= top for p in parts))
+
+        def cost(v, f=""):  # küçük = daha uygun
+            hz, sim, _, parts = v
+            top, jm = limits(f)
             c = abs(math.log((hz or ref_hz) / ref_hz))
-            return c + (max(0.0, sim_min - sim) * 3 if sim is not None else 0)
+            c += max(0.0, sim_min - sim) * 3 if sim is not None else 0
+            if base(f) in LONG:
+                c += 2 * max(0.0, math.log(jump(v) / jm))
+                c += sum(max(0.0, math.log(p / top), math.log(lo * 0.9 / p)) for p in parts)
+            return c
 
         budget = int(cfg.get("retry_budget", 24))
-        for f in sorted((f for f in fresh if bad(m[f], f)), key=lambda f: -cost(m[f])):
+        for f in sorted((f for f in fresh if bad(m[f], f)), key=lambda f: -cost(m[f], f)):
             best = None
             for k in (1, 2, 3):
                 if budget <= 0 or not bad(m[f] if best is None else m[best], f):
+                    break
+                if USE_EL and spent + len(jobs[f]) > CHAR_BUDGET:
+                    print(f"  (karakter sınırı {CHAR_BUDGET}: {f} için yeniden deneme yapılmadı)")
                     break
                 budget -= 1
                 trial = f"{f}~{k}"
                 if not await gen(trial, jobs[f], seed_for(f) + k):
                     continue
                 m[trial] = judge.measure(os.path.join(OUT, f"{trial}.mp3"))
-                if cost(m[trial]) < cost(m[f] if best is None else m[best]):
+                if cost(m[trial], f) < cost(m[f] if best is None else m[best], f):
                     best = trial
             if best:
                 before = m[f]
                 os.replace(os.path.join(OUT, f"{best}.mp3"), os.path.join(OUT, f"{f}.mp3"))
-                cache[f] = f"{ENGINE}|{jobs[f]}#{seed_for(f) + int(best.split('~')[1])}"
+                cache[f] = f"{engine_for(f)}|{jobs[f]}#{seed_for(f) + int(best.split('~')[1])}"
                 m[f] = m[best]
-                print(f"  yeniden üretildi: {f}  {before[0] or 0:.0f} Hz -> {m[f][0] or 0:.0f} Hz")
+                print(f"  yeniden üretildi: {f}  {before[0] or 0:.0f} Hz -> {m[f][0] or 0:.0f} Hz, sıçrama {jump(before):.2f} -> {jump(m[f]):.2f}")
 
         # Rapor
         embs = [m[f][2] for f in files if m[f][2] is not None]
@@ -354,12 +453,13 @@ async def main():
             cen = np.mean(embs, axis=0)
             cen = cen / np.linalg.norm(cen)
         print(f"Denetim: ses perdesi sınırı {lo:.0f}-{hi:.0f} Hz" + (f", örneğe benzerlik en az {sim_min:.2f}" if embs else ""))
-        print(f"  {'cümle':22s} {'perde':>7s} {'örneğe':>7s} {'gruba':>7s}")
+        print(f"  {'cümle':22s} {'perde':>7s} {'örneğe':>7s} {'gruba':>7s} {'sıçrama':>8s}  cümlecikler")
         fmt = lambda v: f"{v:7.2f}" if v is not None else "      -"
-        for f in sorted(files, key=lambda f: -cost(m[f])):
-            hz, sim, e = m[f]
+        for f in sorted(files, key=lambda f: -cost(m[f], f)):
+            hz, sim, e, parts = m[f]
             gsim = float((e * cen).sum()) if e is not None and cen is not None else None
-            print(f"  {f:22s} {hz or 0:5.0f}Hz {fmt(sim)} {fmt(gsim)}{'  <-- uymuyor' if bad(m[f], f) else ''}")
+            pp = " ".join(f"{p:.0f}" for p in parts)
+            print(f"  {f:22s} {hz or 0:5.0f}Hz {fmt(sim)} {fmt(gsim)} {jump(m[f]):8.2f}  {pp}{'  <-- uymuyor' if bad(m[f], f) else ''}")
         sims = [m[f][1] for f in files if m[f][1] is not None]
         if sims:
             print(f"  örneğe benzerlik: ortanca {statistics.median(sims):.2f}, en düşük {min(sims):.2f}")
@@ -376,7 +476,7 @@ async def main():
     with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as fh:
         label = f"{EL.get('label', 'ElevenLabs')} (ElevenLabs)" if USE_EL else "Emel (Microsoft)"
         json.dump({"name": cfg["name"], "voice": ENGINE, "label": label, "files": files}, fh, ensure_ascii=False)
-    print(f"Hüdhüd sesleri: {len(files)}/{len(jobs)} hazır, {len(fresh)} yeni üretildi ({ENGINE})")
+    print(f"Hüdhüd sesleri: {len(files)}/{len(jobs)} hazır, {len(fresh)} yeni üretildi ({ENGINE}), {spent} karakter harcandı")
     if not files:
         sys.exit(1)
 

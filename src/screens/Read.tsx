@@ -8,6 +8,11 @@ import { Mushaf } from '../components/Mushaf';
 import { Celebrate, Guide, TopBar, Screen } from '../components/UI';
 import { playAyah, useWakeLock, NO_WORD, TimingNote, type WordPos } from './Listen';
 
+/** Bir ayet için en uzun kayıt süresi (sn): heceleyerek okuyan çocuğa yetsin. Kelime başına 12 sn + 60, 3-8 dk arası. */
+export const recLimit = (a: AyahItem) => Math.min(480, Math.max(180, 60 + a.words.length * 12));
+
+const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+
 export function Read({ page }: { page: number }) {
   const s = useStore();
   const pg = pageByNo(page);
@@ -93,7 +98,7 @@ export function Read({ page }: { page: number }) {
       return;
     }
     try {
-      await rec.current.start(120, () => finishRec());
+      await rec.current.start(recLimit(cur), () => finishRec());
       sfx.pop();
       setRecording(true);
     } catch {
@@ -186,7 +191,11 @@ export function Read({ page }: { page: number }) {
         </button>
         <button class={`btn round huge mic ${recording ? 'on' : ''}`} onClick={toggleRec} aria-label={recording ? 'Kaydı bitir' : 'Kaydet'}>
           {recording ? '⏹️' : '🎙️'}
-          {recording && <span class="rec-secs">{secs}</span>}
+          {recording && (
+            <span class={`rec-secs ${recLimit(cur) - secs <= 20 ? 'ending' : ''}`}>
+              {recLimit(cur) - secs <= 20 ? `⏳ ${recLimit(cur) - secs}` : mmss(secs)}
+            </span>
+          )}
         </button>
         <button
           class="btn round mid"
