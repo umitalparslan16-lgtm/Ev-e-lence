@@ -865,6 +865,26 @@ select {
 .shop-cost {
   font-size: 0.7rem;
 }
+.shop-name {
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #5a5266;
+  text-align: center;
+  padding: 2px 4px 0;
+  min-height: 1.5em;
+}
+.toy-shop .shop-item {
+  width: 80px;
+}
+.shop-item.owned {
+  background: #fff8e1;
+  border-color: #ffe08a;
+}
+.gold-left {
+  font-size: 0.8rem;
+  color: #b8860b;
+}
 .farm {
   position: relative;
   border-radius: 28px;
@@ -1203,7 +1223,7 @@ select {
 /* ---- 3B bahçe ---- */
 .g3d {
   position: relative;
-  height: min(62vh, 560px);
+  height: min(66vh, 600px);
   min-height: 380px;
   margin: 8px -4px 12px;
   border-radius: 26px;
@@ -1262,6 +1282,29 @@ select {
 }
 .g3d-tip {
   animation: g3dTip 7s ease forwards;
+}
+.g3d-nav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.g3d-nav button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffffd9;
+  box-shadow: 0 3px 0 #0000001f;
+  font-size: 1.45rem;
+  display: grid;
+  place-items: center;
+}
+.g3d-nav button:active {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 @keyframes g3dTip {
   0%, 80% { opacity: 1; }

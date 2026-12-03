@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { World, GardenView } from '../garden3d/world';
+import type { World, GardenView, Focus } from '../garden3d/world';
 import { useStore, update } from '../lib/store';
 import { say } from '../lib/voice';
 import { sfx } from '../lib/audio';
@@ -15,7 +15,30 @@ const PLANTS = [
   { kind: '🌳', cost: 3 },
   { kind: '🍎', cost: 3 },
 ];
-const TOYS = ['🧶', '🐟', '🎀', '🦋', '🧸', '🛏️'];
+/** Kediciğin hediyeleri (her biri bahçede ayrı bir 3B model). cost: kaç altın yıldız. */
+const TOYS = [
+  { k: '🧶', name: 'Yün yumağı', cost: 1 },
+  { k: '🐟', name: 'Peluş balık', cost: 1 },
+  { k: '🎀', name: 'Kurdele', cost: 1 },
+  { k: '🐭', name: 'Oyuncak fare', cost: 1 },
+  { k: '⚽', name: 'Zilli top', cost: 1 },
+  { k: '🦋', name: 'Kelebek', cost: 1 },
+  { k: '🪶', name: 'Tüylü olta', cost: 1 },
+  { k: '🧸', name: 'Ayıcık', cost: 1 },
+  { k: '🥣', name: 'Mama kabı', cost: 1 },
+  { k: '🎈', name: 'Balonlar', cost: 1 },
+  { k: '🛏️', name: 'Yatak', cost: 2 },
+  { k: '🧺', name: 'Sepet', cost: 2 },
+  { k: '🌈', name: 'Tünel', cost: 2 },
+  { k: '🏰', name: 'Kedi şatosu', cost: 3 },
+];
+const SPOTS: { f: Focus; ico: string; label: string }[] = [
+  { f: 'field', ico: '🌷', label: 'Tarla' },
+  { f: 'cat', ico: '🐱', label: 'Kedicik' },
+  { f: 'pond', ico: '🦆', label: 'Gölet' },
+  { f: 'swing', ico: '🌳', label: 'Salıncak' },
+  { f: 'all', ico: '🏡', label: 'Bütün bahçe' },
+];
 
 /** 3B bahçe (three.js ayrı parça olarak yüklenir). Yüklenemezse null döner, 2B bahçe gösterilir. */
 function Garden3D({ view, onPlot, onCat, use3d }: { view: GardenView; onPlot: (slot: number) => void; onCat: () => void; use3d: (ok: boolean) => void }) {
@@ -61,7 +84,16 @@ function Garden3D({ view, onPlot, onCat, use3d }: { view: GardenView; onPlot: (s
   return (
     <div class="g3d" ref={host}>
       {!ready && <div class="g3d-loading">🌱 Bahçe hazırlanıyor…</div>}
-      <span class="g3d-tip">👆 Çevirmek için kaydır · çocuklara ve kediye dokun</span>
+      {ready && (
+        <div class="g3d-nav">
+          {SPOTS.map((p) => (
+            <button aria-label={p.label} title={p.label} onClick={() => world.current?.focus(p.f)}>
+              {p.ico}
+            </button>
+          ))}
+        </div>
+      )}
+      <span class="g3d-tip">👆 Kaydır · iki parmakla yaklaş</span>
     </div>
   );
 }
@@ -92,15 +124,18 @@ export function Garden() {
   }
 
   function buyToy(t: string) {
-    if (s.gold < 1 || s.toys.includes(t)) return;
+    const toy = TOYS.find((x) => x.k === t)!;
+    if (s.gold < toy.cost || s.toys.includes(t)) return;
     update((d) => {
-      d.gold -= 1;
+      d.gold -= toy.cost;
       d.toys.push(t);
     });
     sfx.star();
     if (is3d) {
       sfx.correct();
       say('oyuncak');
+      // hediyenin bahçede belirdiğini görsün
+      document.querySelector('.g3d')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else pet();
   }
 
@@ -160,14 +195,18 @@ export function Garden() {
         {sel ? <p class="hint big-hint">Toprakta parlayan bir yere dokun 👆</p> : s.seeds === 0 && <p class="hint">Yıldız kazandıkça buraya tohum gelir ⭐</p>}
       </div>
 
-      <h3 class="sub">🌟 Kediciğe hediye</h3>
-      <div class="shop">
-        {TOYS.map((t) => (
-          <button class={`shop-item gold ${s.toys.includes(t) ? 'owned' : ''}`} disabled={s.gold < 1 || s.toys.includes(t)} onClick={() => buyToy(t)}>
-            <span class="shop-ico">{t}</span>
-            <span class="shop-cost">{s.toys.includes(t) ? '✔️' : '🌟'}</span>
-          </button>
-        ))}
+      <h3 class="sub">🌟 Kediciğe hediye {s.gold > 0 && <span class="gold-left">({s.gold} 🌟 var)</span>}</h3>
+      <div class="shop toy-shop">
+        {TOYS.map((t) => {
+          const owned = s.toys.includes(t.k);
+          return (
+            <button class={`shop-item gold ${owned ? 'owned' : ''}`} disabled={s.gold < t.cost || owned} onClick={() => buyToy(t.k)} aria-label={t.name}>
+              <span class="shop-ico">{t.k}</span>
+              <span class="shop-name">{t.name}</span>
+              <span class="shop-cost">{owned ? '✔️' : '🌟'.repeat(t.cost)}</span>
+            </button>
+          );
+        })}
       </div>
     </Screen>
   );

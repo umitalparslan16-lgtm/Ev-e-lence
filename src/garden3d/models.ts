@@ -381,7 +381,10 @@ export function kitten() {
   body.add(mesh(sph(0.2, 16, 12), fur, { y: 0.24, sx: 1, sy: 0.85, sz: 1.45 }));
   body.add(mesh(sph(0.14, 12, 10), furL, { y: 0.2, z: 0.12, sx: 1, sy: 0.7, sz: 1.3 }));
   for (let i = 0; i < 3; i++) body.add(mesh(box(0.36, 0.03, 0.04), mat(0xd9822f), { y: 0.38, z: -0.12 + i * 0.12, rx: 0.1, shadow: false }));
-  for (const [x, z] of [[-0.1, 0.16], [0.1, 0.16], [-0.1, -0.16], [0.1, -0.16]]) body.add(mesh(cyl(0.045, 0.05, 0.16, 8), fur, { x, y: 0.08, z }));
+  for (const [x, z] of [[-0.1, 0.16], [0.1, 0.16], [-0.1, -0.16], [0.1, -0.16]]) {
+    body.add(mesh(cyl(0.045, 0.05, 0.13, 8), fur, { x, y: 0.1, z }));
+    body.add(mesh(sph(0.052, 10, 8), furL, { x, y: 0.03, z: z + 0.015, sy: 0.6, sz: 1.2 })); // beyaz patiler
+  }
   g.add(body);
   const head = new THREE.Group();
   head.position.set(0, 0.46, 0.27);
@@ -393,6 +396,12 @@ export function kitten() {
     head.add(mesh(sph(0.009, 6, 4), mat(C.white), { x: sx * 0.06, y: 0.035, z: 0.175, shadow: false }));
   }
   head.add(mesh(sph(0.022, 8, 6), mat(0xff8fab), { y: -0.03, z: 0.19 }));
+  // kulak içi, alında çizgiler, bıyıklar
+  for (const sx of [-1, 1]) {
+    head.add(mesh(cone(0.04, 0.09, 4), mat(0xffb3c6), { x: sx * 0.1, y: 0.14, z: 0.02, ry: Math.PI / 4, rz: -sx * 0.25, shadow: false }));
+    for (const k of [-1, 0, 1]) head.add(mesh(cyl(0.003, 0.003, 0.16, 3), mat(0xfafafa), { x: sx * 0.12, y: -0.035 + k * 0.018, z: 0.16, rz: Math.PI / 2 + sx * k * 0.15, ry: -sx * 0.25, shadow: false }));
+  }
+  for (const k of [-1, 0, 1]) head.add(mesh(box(0.022, 0.07, 0.02), mat(0xd9822f), { x: k * 0.04, y: 0.11, z: 0.12 - Math.abs(k) * 0.01, rx: -0.5, shadow: false }));
   g.add(head);
   // kuyruk
   const curve = new THREE.CatmullRomCurve3([
@@ -411,40 +420,220 @@ export function kitten() {
 }
 
 // ---------- Kedinin oyuncakları ----------
+/** Oyuncağın hareketi: world.ts canlandırır. */
+export type ToyAnim = 'none' | 'roll' | 'fly' | 'bob' | 'scurry' | 'sway' | 'flop';
+
+/** Kedinin hediyeleri: her biri ayrı model. userData.anim ile nasıl hareket edeceği söylenir. */
 export function toyModel(kind: string) {
   const g = new THREE.Group();
+  let anim: ToyAnim = 'none';
+  const inner = new THREE.Group(); // dönen/sallanan kısım
+  g.add(inner);
   if (kind === '🧶') {
-    g.add(mesh(sph(0.16, 14, 10), mat(0xe84a7f), { y: 0.16 }));
-    for (let i = 0; i < 3; i++) g.add(mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 20), mat(0xc2185b), { y: 0.16, rx: i, ry: i * 1.3 }));
+    // yün yumağı: sarılmış ip halkaları + yerde uzanan ip
+    const pink = mat(0xe84a7f, { rough: 1 });
+    inner.position.y = 0.17;
+    inner.add(mesh(sph(0.17, 18, 14), pink));
+    for (let i = 0; i < 7; i++) inner.add(mesh(new THREE.TorusGeometry(0.168, 0.014, 5, 28), mat(i % 2 ? 0xc2185b : 0xf06292, { rough: 1 }), { rx: i * 0.9, ry: i * 1.37, shadow: false }));
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.12, 0.03, 0.1), new THREE.Vector3(0.35, 0.015, 0.2), new THREE.Vector3(0.5, 0.015, 0.05), new THREE.Vector3(0.7, 0.015, 0.18)]);
+    g.add(mesh(new THREE.TubeGeometry(curve, 20, 0.012, 5), pink, { shadow: false }));
+    anim = 'roll';
   } else if (kind === '🐟') {
-    g.add(mesh(sph(0.12, 12, 8), mat(0x64b5f6), { y: 0.08, sx: 1.6, sy: 0.6, sz: 0.5 }));
-    g.add(mesh(cone(0.08, 0.12, 3), mat(0x42a5f5), { x: -0.23, y: 0.08, rz: Math.PI / 2 }));
+    // peluş balık
+    inner.position.y = 0.09;
+    inner.add(mesh(sph(0.13, 16, 12), mat(0x4fa3e0), { sx: 1.7, sy: 0.75, sz: 0.6 }));
+    inner.add(mesh(sph(0.11, 14, 10), mat(0xbfe6ff), { y: -0.03, sx: 1.5, sy: 0.5, sz: 0.55 }));
+    for (let i = 0; i < 3; i++) inner.add(mesh(new THREE.TorusGeometry(0.075 - i * 0.008, 0.014, 5, 16), mat(0xff9f43), { x: -0.05 + i * 0.09, rx: 0, ry: Math.PI / 2, sx: 1, sy: 1.1, shadow: false }));
+    inner.add(mesh(cone(0.1, 0.16, 4), mat(0xff9f43), { x: -0.27, rz: Math.PI / 2, sx: 1, sz: 0.25 }));
+    inner.add(mesh(cone(0.05, 0.1, 4), mat(0xff9f43), { y: 0.1, rz: 0.4, sz: 0.25 }));
+    for (const s of [-1, 1]) {
+      inner.add(mesh(sph(0.03, 10, 8), mat(C.white), { x: 0.15, y: 0.03, z: s * 0.06 }));
+      inner.add(mesh(sph(0.016, 8, 6), mat(0x222222, { rough: 0.3 }), { x: 0.17, y: 0.03, z: s * 0.08, shadow: false }));
+    }
+    anim = 'flop';
   } else if (kind === '🎀') {
-    for (const s of [-1, 1]) g.add(mesh(cone(0.1, 0.18, 4), mat(0xff5c8a), { x: s * 0.1, y: 0.1, rz: (s * Math.PI) / 2 }));
-    g.add(mesh(sph(0.05, 8, 6), mat(0xe91e63), { y: 0.1 }));
+    // kurdele: iki ilmek, düğüm, iki kuyruk
+    const red = mat(0xff4f87, { rough: 0.5 });
+    inner.position.y = 0.14;
+    for (const s of [-1, 1]) {
+      inner.add(mesh(new THREE.TorusGeometry(0.09, 0.035, 8, 20), red, { x: s * 0.1, sx: 1.25, sy: 0.85, sz: 0.5, rz: s * 0.25 }));
+      inner.add(mesh(box(0.05, 0.16, 0.02), red, { x: s * 0.05, y: -0.1, rz: s * 0.45 }));
+    }
+    inner.add(mesh(sph(0.045, 12, 10), mat(0xd81b60, { rough: 0.5 }), { sx: 1.1 }));
   } else if (kind === '🦋') {
+    // kelebek (havada döner)
     const wing = mat(0x9c6ade, { side: THREE.DoubleSide });
+    const wing2 = mat(0xffd54f, { side: THREE.DoubleSide });
     const L = new THREE.Group();
     const R = new THREE.Group();
-    L.add(mesh(new THREE.CircleGeometry(0.12, 10), wing, { x: -0.1, sx: 1, sy: 0.75, rx: -Math.PI / 2 }));
-    R.add(mesh(new THREE.CircleGeometry(0.12, 10), wing, { x: 0.1, sx: 1, sy: 0.75, rx: -Math.PI / 2 }));
-    g.add(L, R, mesh(cyl(0.015, 0.015, 0.16, 5), mat(0x333333), { rx: Math.PI / 2 }));
-    g.userData.wings = [L, R];
-  } else if (kind === '🧸') {
-    const b = mat(0xa86b3c);
-    g.add(mesh(sph(0.14, 12, 10), b, { y: 0.14, sy: 1.1 }));
-    g.add(mesh(sph(0.1, 12, 10), b, { y: 0.33 }));
-    for (const s of [-1, 1]) {
-      g.add(mesh(sph(0.04, 8, 6), b, { x: s * 0.08, y: 0.42 }));
-      g.add(mesh(sph(0.045, 8, 6), b, { x: s * 0.13, y: 0.12, z: 0.06 }));
+    for (const [grp, s] of [[L, -1], [R, 1]] as [THREE.Group, number][]) {
+      grp.add(mesh(new THREE.CircleGeometry(0.12, 14), wing, { x: s * 0.1, z: -0.03, sx: 1, sy: 0.85, rx: -Math.PI / 2, shadow: false }));
+      grp.add(mesh(new THREE.CircleGeometry(0.08, 12), wing2, { x: s * 0.08, z: 0.09, rx: -Math.PI / 2, shadow: false }));
+      grp.add(mesh(new THREE.CircleGeometry(0.03, 10), mat(C.white, { side: THREE.DoubleSide }), { x: s * 0.12, y: 0.002, z: -0.04, rx: -Math.PI / 2, shadow: false }));
     }
-    g.add(mesh(sph(0.04, 8, 6), mat(0xe7c39a), { y: 0.31, z: 0.08 }));
+    inner.add(L, R, mesh(cyl(0.015, 0.015, 0.18, 6), mat(0x333333), { rx: Math.PI / 2 }));
+    g.userData.wings = [L, R];
+    anim = 'fly';
+  } else if (kind === '🧸') {
+    // oturan oyuncak ayı
+    const b = mat(0xb07442);
+    const l = mat(0xe8c39a);
+    g.add(mesh(sph(0.15, 14, 12), b, { y: 0.15, sy: 1.1, sz: 0.9 }));
+    g.add(mesh(sph(0.1, 12, 10), l, { y: 0.14, z: 0.07, sy: 1.15, sz: 0.6 }));
+    g.add(mesh(sph(0.115, 14, 12), b, { y: 0.36 }));
+    g.add(mesh(sph(0.055, 10, 8), l, { y: 0.33, z: 0.09, sz: 0.8 }));
+    g.add(mesh(sph(0.018, 8, 6), mat(0x2b1a10, { rough: 0.3 }), { y: 0.35, z: 0.14 }));
+    for (const s of [-1, 1]) {
+      g.add(mesh(sph(0.045, 10, 8), b, { x: s * 0.09, y: 0.46, z: -0.01 }));
+      g.add(mesh(sph(0.025, 8, 6), l, { x: s * 0.09, y: 0.46, z: 0.02 }));
+      g.add(mesh(sph(0.016, 8, 6), mat(0x1a1a1a, { rough: 0.3 }), { x: s * 0.04, y: 0.39, z: 0.1 }));
+      g.add(mesh(sph(0.05, 10, 8), b, { x: s * 0.15, y: 0.2, z: 0.06, sy: 1.3 }));
+      g.add(mesh(sph(0.06, 10, 8), b, { x: s * 0.08, y: 0.05, z: 0.12, sz: 1.4 }));
+      g.add(mesh(sph(0.035, 8, 6), l, { x: s * 0.08, y: 0.05, z: 0.2 }));
+    }
+    g.add(mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 16), mat(0xe53935), { y: 0.27, rx: Math.PI / 2 }));
   } else if (kind === '🛏️') {
-    g.add(mesh(cyl(0.32, 0.34, 0.12, 20), mat(0x7e57c2), { y: 0.06 }));
-    g.add(mesh(cyl(0.26, 0.26, 0.06, 20), mat(0xd1c4e9), { y: 0.12 }));
-    g.add(mesh(new THREE.TorusGeometry(0.3, 0.07, 8, 24), mat(0x9575cd), { y: 0.14, rx: Math.PI / 2 }));
+    // yuvarlak peluş kedi yatağı (kedi üstünde oturur)
+    g.add(mesh(cyl(0.42, 0.44, 0.1, 28), mat(0x6c4bb6), { y: 0.05 }));
+    g.add(mesh(new THREE.TorusGeometry(0.38, 0.1, 12, 32), mat(0x8e6bd8, { rough: 1 }), { y: 0.15, rx: Math.PI / 2 }));
+    g.add(mesh(cyl(0.3, 0.3, 0.08, 28), mat(0xe9defa, { rough: 1 }), { y: 0.12 }));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.add(mesh(sph(0.025, 8, 6), mat(C.white), { x: Math.cos(a) * 0.38, y: 0.26, z: Math.sin(a) * 0.38, shadow: false }));
+    }
+  } else if (kind === '🐭') {
+    // fare oyuncağı (koşturur)
+    const grey = mat(0x9e9e9e, { rough: 1 });
+    inner.add(mesh(sph(0.08, 14, 10), grey, { y: 0.065, sx: 0.8, sy: 0.75, sz: 1.35 }));
+    inner.add(mesh(cone(0.045, 0.08, 10), grey, { y: 0.06, z: 0.13, rx: Math.PI / 2 }));
+    inner.add(mesh(sph(0.014, 6, 4), mat(0xff8fab), { y: 0.06, z: 0.175, shadow: false }));
+    for (const s of [-1, 1]) {
+      inner.add(mesh(cyl(0.035, 0.035, 0.008, 12), mat(0xffb3c6), { x: s * 0.045, y: 0.12, z: 0.05, rx: Math.PI / 2, rz: s * 0.3, shadow: false }));
+      inner.add(mesh(sph(0.01, 6, 4), mat(0x111111), { x: s * 0.025, y: 0.08, z: 0.13, shadow: false }));
+    }
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, -0.1), new THREE.Vector3(0.03, 0.03, -0.2), new THREE.Vector3(-0.04, 0.02, -0.3), new THREE.Vector3(0.02, 0.015, -0.38)]);
+    inner.add(mesh(new THREE.TubeGeometry(curve, 12, 0.007, 4), mat(0xff8fab), { shadow: false }));
+    anim = 'scurry';
+  } else if (kind === '⚽') {
+    // içinde çıngırak olan delikli top
+    inner.position.y = 0.12;
+    const cols = [0x29b6f6, 0xffca28, 0xef5350];
+    for (let i = 0; i < 3; i++) inner.add(mesh(new THREE.TorusGeometry(0.12, 0.018, 8, 28), mat(cols[i], { rough: 0.4 }), { rx: i === 1 ? Math.PI / 2 : 0, ry: i === 2 ? Math.PI / 2 : 0 }));
+    inner.add(mesh(sph(0.045, 12, 10), mat(0xffd54f, { rough: 0.25, emissive: 0x8a6d00, ei: 0.25 })));
+    anim = 'roll';
+  } else if (kind === '🪶') {
+    // tüylü olta: yere saplı sap, ucunda sallanan tüyler
+    g.add(mesh(cyl(0.012, 0.016, 0.9, 6), mat(0x8d6e63), { x: 0, y: 0.42, rz: -0.35 }));
+    inner.position.set(0.3, 0.84, 0);
+    inner.add(mesh(cyl(0.004, 0.004, 0.3, 4), mat(0xeeeeee), { y: -0.15, shadow: false }));
+    const fc = [0xff7043, 0x26c6da, 0xab47bc, 0xffee58];
+    fc.forEach((c, i) => inner.add(mesh(cone(0.035, 0.22, 6), mat(c, { rough: 1 }), { y: -0.38, x: (i - 1.5) * 0.03, rz: (i - 1.5) * 0.35, sz: 0.35 })));
+    anim = 'sway';
+  } else if (kind === '🥣') {
+    // mama ve su kabı
+    const bowl = (x: number, color: number, fill: number, kibble: boolean) => {
+      const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.16, 0), new THREE.Vector2(0.2, 0.1), new THREE.Vector2(0.18, 0.11), new THREE.Vector2(0.15, 0.03), new THREE.Vector2(0, 0.03)];
+      g.add(mesh(new THREE.LatheGeometry(pts, 24), mat(color, { rough: 0.35, side: THREE.DoubleSide }), { x }));
+      if (kibble) for (let i = 0; i < 14; i++) g.add(mesh(sph(0.025, 6, 4), mat(i % 3 ? 0xa0632b : 0xc98a4b), { x: x + Math.cos(i * 2.3) * 0.09 * ((i % 4) / 4 + 0.2), y: 0.07, z: Math.sin(i * 2.3) * 0.09 * ((i % 4) / 4 + 0.2), shadow: false }));
+      else g.add(mesh(cyl(0.155, 0.155, 0.01, 20), mat(fill, { rough: 0.1, emissive: 0x0d47a1, ei: 0.15 }), { x, y: 0.07, shadow: false }));
+    };
+    bowl(-0.22, 0xff8a65, 0, true);
+    bowl(0.22, 0x4fc3f7, 0x81d4fa, false);
+    g.add(mesh(box(0.8, 0.02, 0.42), mat(0xfff3e0), { y: 0.01, shadow: false }));
+  } else if (kind === '🏰') {
+    // kedi şatosu (tırmalama kulesi)
+    const post = mat(0xd7b98e, { rough: 1, flat: true });
+    const plush = mat(0x8e6bd8, { rough: 1 });
+    g.add(mesh(box(0.9, 0.08, 0.7), plush, { y: 0.04 }));
+    for (const [x, z, h] of [[-0.28, -0.18, 0.75], [0.3, 0.15, 1.15], [0.28, -0.2, 0.55]] as [number, number, number][]) {
+      g.add(mesh(cyl(0.06, 0.06, h, 10), post, { x, y: h / 2 + 0.08, z }));
+      for (let i = 0; i < Math.floor(h / 0.12); i++) g.add(mesh(new THREE.TorusGeometry(0.062, 0.008, 4, 12), mat(0xbf9b6a), { x, y: 0.14 + i * 0.12, z, rx: Math.PI / 2, shadow: false }));
+    }
+    g.add(mesh(cyl(0.24, 0.24, 0.06, 20), plush, { x: -0.28, y: 0.86, z: -0.18 }));
+    g.add(mesh(cyl(0.22, 0.22, 0.06, 20), plush, { x: 0.3, y: 1.26, z: 0.15 }));
+    // kutu ev, yuvarlak kapı
+    g.add(mesh(box(0.42, 0.36, 0.38), plush, { x: 0.28, y: 0.78, z: -0.2 }));
+    g.add(mesh(cyl(0.11, 0.11, 0.02, 18), mat(0x3a2a6a), { x: 0.28, y: 0.76, z: -0.005, rx: Math.PI / 2, shadow: false }));
+    // sarkan ponpon
+    g.add(mesh(cyl(0.004, 0.004, 0.3, 4), mat(0xeeeeee), { x: -0.45, y: 0.72, z: -0.18, shadow: false }));
+    g.add(mesh(sph(0.05, 10, 8), mat(0xffca28, { rough: 1 }), { x: -0.45, y: 0.56, z: -0.18 }));
+  } else if (kind === '🧺') {
+    // hasır sepet, içinde battaniye
+    const wick = mat(0xc89b5e, { rough: 1, flat: true });
+    const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.36, 0.22), new THREE.Vector2(0.34, 0.23), new THREE.Vector2(0.28, 0.03), new THREE.Vector2(0, 0.03)];
+    g.add(mesh(new THREE.LatheGeometry(pts, 26), wick, { sz: 0.8 }));
+    for (let i = 0; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(0.31 + i * 0.012, 0.012, 4, 30), mat(0xa77b43, { rough: 1 }), { y: 0.04 + i * 0.055, rx: Math.PI / 2, sy: 0.8, shadow: false }));
+    g.add(mesh(sph(0.28, 16, 10), mat(0x81c784, { rough: 1 }), { y: 0.15, sy: 0.35, sz: 0.75 }));
+    g.add(mesh(new THREE.TorusGeometry(0.3, 0.02, 6, 24, Math.PI), wick, { y: 0.22 }));
+  } else if (kind === '🌈') {
+    // gökkuşağı tüneli
+    const cols = [0xef5350, 0xffa726, 0xffee58, 0x66bb6a, 0x42a5f5, 0xab47bc];
+    cols.forEach((c, i) => g.add(mesh(new THREE.TorusGeometry(0.34, 0.065, 8, 24, Math.PI), mat(c, { rough: 0.9 }), { z: -0.4 + i * 0.16 })));
+    g.add(mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.9, 24, 1, true, -Math.PI / 2, Math.PI), mat(0x5b4a85, { side: THREE.BackSide, rough: 1 }), { rx: -Math.PI / 2, shadow: false }));
+    g.add(mesh(box(0.66, 0.01, 0.9), mat(0xd1c4e9), { y: 0.005, shadow: false }));
+  } else if (kind === '🎈') {
+    // uçan balonlar (ağırlığa bağlı)
+    g.add(mesh(cyl(0.07, 0.08, 0.08, 10), mat(0xffd54f, { rough: 0.4 }), { y: 0.04 }));
+    const cols = [0xff5c8a, 0x4fc3f7, 0xffca28];
+    cols.forEach((c, i) => {
+      const b = new THREE.Group();
+      b.position.set((i - 1) * 0.16, 1.15 + (i % 2) * 0.18, (i % 2) * 0.08);
+      b.add(mesh(sph(0.16, 18, 14), mat(c, { rough: 0.25, emissive: c, ei: 0.08 }), { sy: 1.18 }));
+      b.add(mesh(cone(0.03, 0.05, 6), mat(c), { y: -0.2, rx: Math.PI }));
+      b.add(mesh(sph(0.03, 6, 4), mat(C.white, { emissive: 0xffffff, ei: 0.5 }), { x: -0.06, y: 0.07, z: 0.12, shadow: false }));
+      inner.add(b);
+      const len = b.position.length();
+      const str = mesh(cyl(0.004, 0.004, len, 4), mat(0xffffff), { shadow: false });
+      str.position.copy(b.position.clone().multiplyScalar(0.5)).setY(b.position.y / 2 + 0.04);
+      str.lookAt(b.position.clone().setY(b.position.y + 0.04));
+      str.rotateX(Math.PI / 2);
+      inner.add(str);
+    });
+    anim = 'bob';
   }
+  g.userData.anim = anim;
+  g.userData.inner = inner;
   return g;
+}
+
+/** Kedi köşesi: yuvarlak ahşap platform, kulübe, minder. */
+export function catCorner() {
+  const g = new THREE.Group();
+  const plank = mat(0xc08a52, { rough: 0.9 });
+  const plankD = mat(0x9c6b3c, { rough: 0.9 });
+  g.add(mesh(cyl(1.22, 1.26, 0.12, 36), plankD, { y: 0.06 }));
+  for (let i = -5; i <= 5; i++) {
+    const w = 2 * Math.sqrt(Math.max(0, 1.18 * 1.18 - (i * 0.21) ** 2));
+    if (w > 0.1) g.add(mesh(box(0.19, 0.03, w), i % 2 ? plank : mat(0xb57f49, { rough: 0.9 }), { x: i * 0.21, y: 0.125, shadow: false }));
+  }
+  // kulübe (arka)
+  const hut = new THREE.Group();
+  hut.position.set(-0.15, 0, -1.6);
+  hut.add(mesh(box(0.95, 0.7, 0.8), mat(0xf6e3c4), { y: 0.35 }));
+  const ang = Math.atan2(0.4, 0.5);
+  for (const sgn of [-1, 1]) hut.add(mesh(box(0.72, 0.07, 0.95), mat(0x5c9ded), { x: sgn * 0.27, y: 0.88, rz: -sgn * ang }));
+  const tri = new THREE.Shape();
+  tri.moveTo(-0.475, 0);
+  tri.lineTo(0, 0.4);
+  tri.lineTo(0.475, 0);
+  tri.closePath();
+  const gable = new THREE.ExtrudeGeometry(tri, { depth: 0.8, bevelEnabled: false });
+  gable.translate(0, 0, -0.4);
+  hut.add(mesh(gable, mat(0xf6e3c4), { y: 0.7 }));
+  hut.add(mesh(cyl(0.22, 0.22, 0.04, 22), mat(0x3e2a1c), { y: 0.33, z: 0.4, rx: Math.PI / 2, shadow: false }));
+  hut.add(mesh(box(0.5, 0.12, 0.04), mat(C.wood), { y: 0.62, z: 0.41, shadow: false }));
+  hut.add(mesh(sph(0.04, 8, 6), mat(0xff8fab), { y: 0.62, z: 0.44, shadow: false }));
+  g.add(hut);
+  // minder (yatak yoksa kedi bunun üstünde)
+  const mat0 = mesh(cyl(0.36, 0.38, 0.06, 24), mat(0xffb74d, { rough: 1 }), { y: 0.15 });
+  mat0.userData.keep = true;
+  g.add(mat0);
+  // ahşap korkuluk direkleri ve fenerler
+  for (const a of [2.2, 2.7, 3.6, 4.1]) {
+    g.add(mesh(cyl(0.05, 0.06, 0.55, 8), plankD, { x: Math.sin(a) * 1.18, y: 0.38, z: Math.cos(a) * 1.18 }));
+    g.add(mesh(sph(0.07, 10, 8), mat(0xfff3c4, { emissive: 0xffd36b, ei: 0.7 }), { x: Math.sin(a) * 1.18, y: 0.7, z: Math.cos(a) * 1.18, shadow: false }));
+  }
+  return { group: g, cushion: mat0 };
 }
 
 // ---------- Su birikintisi (gölet) ve ördek ----------

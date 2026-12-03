@@ -12,7 +12,8 @@ type Task =
   | { t: 'wave'; dur: number }
   | { t: 'idle'; dur: number }
   | { t: 'face'; at: THREE.Vector3 }
-  | { t: 'swing' };
+  | { t: 'swing' }
+  | { t: 'sit'; at: THREE.Vector3; look: THREE.Vector3; dur: number };
 
 export class Kid {
   group = new THREE.Group();
@@ -219,6 +220,16 @@ export class Kid {
       }
       case 'idle': {
         this.pose({ head: Math.sin(time * 1.3 + this.name.length) * 0.08, aL: Math.sin(time * 2) * 0.05, aR: -Math.sin(time * 2) * 0.05 }, dt);
+        if (this.tt > task.dur) done();
+        break;
+      }
+      case 'sit': {
+        // bankta otur: önce oturma yerine kay, sonra bacaklar önde dinlen
+        const pos = this.group.position;
+        pos.x += (task.at.x - pos.x) * Math.min(1, dt * 6);
+        pos.z += (task.at.z - pos.z) * Math.min(1, dt * 6);
+        this.faceTo(task.look, dt);
+        this.pose({ lL: -1.45, lR: -1.45, aL: -0.35, aR: -0.35, y: 0.1, head: Math.sin(time * 1.1) * 0.08 }, dt);
         if (this.tt > task.dur) done();
         break;
       }
