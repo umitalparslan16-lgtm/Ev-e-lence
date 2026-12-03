@@ -1,0 +1,49 @@
+name: Ses laboratuvarı (Hüdhüd seslerini denetle / dene)
+
+# Yalnız elle çalışır; yayına bir şey göndermez.
+on:
+  workflow_dispatch:
+    inputs:
+      komut:
+        description: "analyze | try"
+        default: analyze
+      cumleler:
+        description: "try için cümle kimlikleri (virgülle)"
+        default: ""
+      yollar:
+        description: "try için yollar: v2-cumle,v2-kararli,turbo25,flash25,v3"
+        default: "v2-cumle,v2-kararli,turbo25"
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ses motorunu belirle
+        id: eng
+        run: echo "e=el-$(jq -r .elevenlabs.voice_id data/voice-config.json)" >> "$GITHUB_OUTPUT"
+      - name: Yayındaki Hüdhüd seslerini geri yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: public/voice
+          key: voice-${{ steps.eng.outputs.e }}-none
+          restore-keys: voice-${{ steps.eng.outputs.e }}-
+      - name: Araçlar
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q numpy praat-parselmouth edge-tts==7.3.1
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q webrtcvad-wheels librosa scipy && pip install -q --no-deps resemblyzer
+      - name: Laboratuvar
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          KOMUT: ${{ inputs.komut }}
+          CUMLELER: ${{ inputs.cumleler }}
+          YOLLAR: ${{ inputs.yollar }}
+        run: python scripts/voice-lab.py "$KOMUT" "$CUMLELER" "$YOLLAR"
