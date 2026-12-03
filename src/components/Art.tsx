@@ -1,4 +1,59 @@
 // Uygulamanın kendi çizimleri: Hüdhüd kuşu ve kedi yavrusu.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { BirdHandle } from '../hudhud3d/stage';
+
+// ---- 3B Hüdhüd: three.js ayrı parça olarak yüklenir; WebGL yoksa aşağıdaki 2B çizim gösterilir ----
+type Stage = typeof import('../hudhud3d/stage');
+let stage: Stage | null = null;
+let mode3d: 'wait' | 'live' | 'svg' = 'wait';
+const stageReady: Promise<Stage | null> = import('../hudhud3d/stage')
+  .then((m) => {
+    stage = m.available() ? m : null;
+    mode3d = stage ? 'live' : 'svg';
+    return stage;
+  })
+  .catch(() => {
+    mode3d = 'svg';
+    return null;
+  });
+
+/**
+ * Hüdhüd. 3B çizilebiliyorsa kanat çırpan, uçarak gelen, konuşurken gagasını ve tepeliğini oynatan
+ * canlı kuş; yoksa 2B çizim. fly: ekrana uçarak gelsin / dokununca havalansın; flying: havada kalsın.
+ */
+export function Hudhud({ size = 110, talking = false, flip = false, fly, flying = false }: { size?: number; talking?: boolean; flip?: boolean; fly?: boolean; flying?: boolean }) {
+  const host = useRef<HTMLSpanElement>(null);
+  const bird = useRef<BirdHandle | null>(null);
+  const [mode, setMode] = useState(mode3d);
+  const canFly = fly ?? size >= 100;
+
+  useEffect(() => {
+    let dead = false;
+    const start = (st: Stage | null) => {
+      if (dead) return;
+      bird.current = st ? st.createBird(host.current!, { size, fly: canFly, flip }) : null;
+      setMode(bird.current ? 'live' : 'svg');
+      bird.current?.set({ talking, flying });
+    };
+    if (stage) start(stage);
+    else stageReady.then(start);
+    return () => {
+      dead = true;
+      bird.current?.dispose();
+      bird.current = null;
+    };
+  }, [size, flip, canFly]);
+
+  useEffect(() => {
+    bird.current?.set({ talking, flying });
+  }, [talking, flying, mode]);
+
+  return (
+    <span class={`hh3d ${mode}`} ref={host} style={{ width: `${size}px`, height: `${size * 0.9}px` }} onPointerDown={() => bird.current?.poke()}>
+      <HudhudSvg size={size} talking={talking} flip={flip} />
+    </span>
+  );
+}
 
 // Tepelik tüyü: ucu siyah, altında beyaz bant olan uzun, ince bir tüy.
 function CrestFeather({ angle, len }: { angle: number; len: number }) {
@@ -13,7 +68,8 @@ function CrestFeather({ angle, len }: { angle: number; len: number }) {
   );
 }
 
-export function Hudhud({ size = 110, talking = false, flip = false }: { size?: number; talking?: boolean; flip?: boolean }) {
+/** 2B Hüdhüd çizimi (3B çizilemeyen cihazlarda). */
+export function HudhudSvg({ size = 110, talking = false, flip = false }: { size?: number; talking?: boolean; flip?: boolean }) {
   const crest: [number, number][] = [
     [-80, 28], [-60, 35], [-40, 40], [-20, 43], [0, 42], [20, 37], [40, 30],
   ];

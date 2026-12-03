@@ -43,6 +43,7 @@ body {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   font-size: 18px;
   overscroll-behavior: none;
+  overflow-x: clip; /* uçan Hüdhüd'ün tuvali ekranı yana kaydırmasın */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -209,6 +210,39 @@ select {
   border: 10px solid transparent;
   border-right-color: #fff;
   border-left: 0;
+}
+.hh3d {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+.hh3d > .hudhud {
+  display: block;
+}
+/* 3B kuş yüklenirken 2B çizim görünmesin; gecikirse yine de gösterilsin */
+.hh3d.wait > .hudhud {
+  opacity: 0;
+  animation: hhShow 0.3s 1.2s forwards;
+}
+.hh3d.live > .hudhud {
+  display: none;
+}
+.hh3d.svg > .hudhud {
+  opacity: 1;
+  display: block;
+}
+@keyframes hhShow {
+  to {
+    opacity: 1;
+  }
+}
+.hh3d-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.hh3d.svg > .hh3d-canvas {
+  display: none;
 }
 .hudhud {
   overflow: visible;

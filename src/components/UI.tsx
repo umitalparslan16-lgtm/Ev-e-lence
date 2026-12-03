@@ -74,6 +74,7 @@ export function Celebrate({
   onDone: () => void;
   again?: () => void;
 }) {
+  const { speaking } = useBubble();
   useEffect(() => {
     sfx.star();
     (async () => {
@@ -90,7 +91,7 @@ export function Celebrate({
           ))}
         </div>
         <div class="big-star">{icon}</div>
-        <Hudhud size={150} talking />
+        <Hudhud size={150} talking={speaking} flying={speaking} />
         <p class="rest-text">{lineText(line)}</p>
         {again && (
           <button class="btn primary big" onClick={again}>
