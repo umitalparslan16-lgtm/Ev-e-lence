@@ -81,13 +81,13 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
   Poly Pizza ikisinin modellerini tek tek sunan arşiv.
 - Lisans: Kenney CC0. Quaternius: oyunlarda ücretsiz, atıf gerekmez; modelleri ayrı varlık olarak satmak
   ya da dağıtmak yasak (oyunun içinde kullanmak serbest).
-- Bulut ortamı "Varsayılan"a (kuruluş geneli) izin eklendi: `poly.pizza`, `static.poly.pizza`, `kenney.nl`,
-  `quaternius.com`, `drive.google.com`, `drive.usercontent.google.com`.
+- Bulut ortamı "Varsayılan"da (kuruluş geneli) izinli adresler: `quaternius.com`, `drive.google.com`,
+  `drive.usercontent.google.com`. Poly Pizza ve Kenney izinleri işe yaramadığı için kullanıcının isteğiyle kaldırıldı.
 - Durum:
   - quaternius.com sayfaları açılıyor; indirmeler Google Drive klasörlerinde. Drive klasör listesi okunuyor ama
     sunucudan isimsiz indirme "Quota exceeded" veriyor.
   - Poly Pizza (Cloudflare robot kontrolü) ve Kenney (403) robotları engelliyor. **Bu korumaları aşmaya çalışma**
-    (tarayıcı kılığına girmek vb. yasak).
+    (tarayıcı kılığına girmek vb. yasak). Kenney modelleri de kullanıcının yükleme yoluyla alınır.
   - Google Drive bağlayıcısı dosyayı görüyor ama içeriği sohbete base64 olarak döktüğü için büyük modellere uygun değil.
 - Çalışan yol: kullanıcı modeli kendi tarayıcısından indirir, GitHub'da depoya yükler
   (Add file → Upload files, dosya başına en çok 25 MB), örneğin `model-kaynak/` klasörüne. Biz oradan alırız.
