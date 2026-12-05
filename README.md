@@ -17,8 +17,9 @@ Bir sayfanın son parçası bitince "sayfa bitti" kutlaması yapılır. Duraklar
 | 3–6 | 3 (1/4 … 4/4) | 2:6–8 · 2:9–11 · 2:12–13 · 2:14–16 |
 | 7–10 | 4 (1/4 … 4/4) | 2:17–19 · 2:20 · 2:21–22 · 2:23–24 |
 
-Her durakta üç bölüm vardır; her biri bir ⭐ verir. 3 ⭐ toplanınca ebeveyn okuma kayıtlarını dinleyip onaylar,
-onaydan sonra sonraki durak açılır:
+Her durakta üç bölüm vardır. Dinle ve Oyna birer ⭐ verir; en zor bölüm olan Oku toplam 3 ⭐ (en uzun
+okumalarda 4 ⭐) verir ve yıldızlar ayetler okundukça parça parça gelir. Bitmiş bölümü tekrar etmek günde bir ⭐ daha
+kazandırır. Üç görev bitince ebeveyn okuma kayıtlarını dinleyip onaylar, onaydan sonra sonraki durak açılır:
 
 - **🎧 Dinle**: Husarî'nin öğretici (muallim) kıraati; okunan kelime sarı, okunmuş kelimeler yeşil renkle ilerler
   (kelime zamanlaması yalnız Husarî kaydında var; Minşâvî seçiliyse ayet renklenir). Yavaş hız seçeneği,
