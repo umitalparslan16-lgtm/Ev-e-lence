@@ -2,6 +2,24 @@ import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf, pageByNo, doneLine } from './data';
 import { listRecKeys } from './recorder';
 
+/** Oku bölümünün yıldızı: okumanın tamamı 3 yıldız, en uzun okumalarda (bu kadar kelime ve üstü) 4. */
+const LONG_READ_WORDS = 36;
+export function readTarget(no: number) {
+  const words = ayahsOf(pageByNo(no)).reduce((n, a) => n + a.words.length, 0);
+  return words >= LONG_READ_WORDS ? 4 : 3;
+}
+/**
+ * Okunan ayet sayısına göre o ana kadar hak edilen okuma yıldızı. Yıldızlar okurken parça parça gelir
+ * (ör. 5 ayette 1., 3. ve 5. ayetten sonra), sonuncusu hep son ayette.
+ */
+function readDue(has: (key: string) => boolean, no: number) {
+  const keys = ayahsOf(pageByNo(no)).map((a) => a.key);
+  const c = keys.filter(has).length;
+  const t = readTarget(no);
+  if (!c) return 0;
+  return c >= keys.length ? t : Math.min(t - 1, Math.round((c * t) / keys.length));
+}
+
 export type Section = 'listen' | 'read' | 'play';
 export const SECTIONS: Section[] = ['listen', 'read', 'play'];
 
@@ -30,7 +48,8 @@ export type State = {
   totalStars: number;
   totalGold: number;
   approved: string[]; // altın yıldız verilen (ebeveynin onayladığı) ayetler
-  ayahStars: string[]; // okunup ilk kez kaydedildiği için yıldız verilmiş ayetler (Oku: her ayete 1 yıldız)
+  ayahStars: string[]; // ilk kez okunup kaydedilmiş ayetler (okuma yıldızları bunlara göre verilir)
+  readStars: Record<number, number>; // durak başına kazanılmış okuma yıldızı (en çok readTarget)
   recSynced: boolean; // eski kayıtların ayet yıldızları verildi mi (bir kez; sıfırlamadan sonra yeniden verilmez)
   redo: string[]; // ebeveynin "tekrar okusun" dediği ayetler
   unlocked: number; // açılmış en büyük durak (bir kez açılan bir daha kilitlenmez)
@@ -45,7 +64,7 @@ const KEY = 'hudhud-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
 
 const fresh = (): State => ({
-  v: 4,
+  v: 5,
   childName: '',
   setupDone: false,
   prog: {},
@@ -55,6 +74,7 @@ const fresh = (): State => ({
   totalGold: 0,
   approved: [],
   ayahStars: [],
+  readStars: {},
   recSynced: true,
   redo: [],
   unlocked: 1,
@@ -87,23 +107,33 @@ function load(): State {
         s.unlocked = m;
         s.v = 3;
       }
-      // v4: Oku bölümünde her ayete bir yıldız. Okuması biten duraklarda o bölüm için 1 yıldız
-      // almıştı; ayet sayısına tamamlansın (eksik kalanlar) ve ayetler yıldızlı sayılsın.
+      // v5: Oku bölümü 3 yıldız (en uzun okumalarda 4); okurken parça parça verilir.
+      // Okuması bitmiş duraklarda o bölüm için 1 yıldız almıştı: eksiği eklensin.
       if (s.v < 4) {
         const got = new Set<string>(s.ayahStars ?? []);
+        s.readStars = {};
         for (const p of PAGES) {
           if (!s.prog?.[p.no]?.read) continue;
-          const keys = ayahsOf(p).map((a) => a.key);
-          const extra = keys.filter((k) => !got.has(k)).length - 1;
-          keys.forEach((k) => got.add(k));
-          if (extra > 0) {
-            s.seeds = (s.seeds ?? 0) + extra;
-            s.totalStars = (s.totalStars ?? 0) + extra;
-          }
+          ayahsOf(p).forEach((a) => got.add(a.key));
+          const t = readTarget(p.no);
+          s.seeds = (s.seeds ?? 0) + t - 1;
+          s.totalStars = (s.totalStars ?? 0) + t - 1;
+          s.readStars[p.no] = t;
         }
         s.ayahStars = [...got];
         s.recSynced = false; // yarım kalan duraklardaki kayıtlı ayetler: açılışta syncAyahStars
-        s.v = 4;
+        s.v = 5;
+      }
+      // v4'te kısa bir süre her ayete ayrı yıldız verildi. Verilenler geri alınmaz; durağın okuma
+      // yıldızı dolduysa o duraktan artık okuma yıldızı gelmez.
+      if (s.v < 5) {
+        const got = new Set<string>(s.ayahStars ?? []);
+        s.readStars = {};
+        for (const p of PAGES) {
+          const c = ayahsOf(p).filter((a) => got.has(a.key)).length;
+          if (c) s.readStars[p.no] = Math.min(readTarget(p.no), c);
+        }
+        s.v = 5;
       }
       const f = fresh();
       return { ...f, ...s, settings: { ...f.settings, ...s.settings } };
@@ -232,21 +262,33 @@ function repeatStar(tag: string): AwardResult {
   return { kind: 'repeat', pageDone: false };
 }
 
-/**
- * Oku: bir ayet kaydedildi. Okuma en zor iş olduğu için her ayete ayrı yıldız:
- * ilk kayıtta kalıcı 1 yıldız, sonra tekrar okuyunca günde ayet başına 1 yıldız.
- */
-export function awardAyah(key: string): AwardResult {
-  if (!getState().ayahStars.includes(key)) {
-    update((d) => {
-      d.ayahStars.push(key);
-      d.seeds += 1;
-      d.totalStars += 1;
-    });
-    return { kind: 'new', pageDone: false };
-  }
-  return repeatStar(`ayah:${key}`);
+/** Durağın okuma yıldızlarından hak edilip verilmemiş olanları ver (taslak durum üzerinde). */
+function payReadStars(d: State, no: number) {
+  const got = new Set(d.ayahStars);
+  const gain = readDue((k) => got.has(k), no) - (d.readStars[no] ?? 0);
+  if (gain <= 0) return 0;
+  d.readStars[no] = (d.readStars[no] ?? 0) + gain;
+  d.seeds += gain;
+  d.totalStars += gain;
+  return gain;
 }
+
+/**
+ * Oku: bir ayet ilk kez kaydedildi. Okuma yıldızları (3, uzun okumada 4) okurken parça parça gelir.
+ * gain: bu kayıtla kazanılan yıldız (çoğu zaman 0 ya da 1).
+ */
+export function awardAyah(no: number, key: string): AwardResult & { gain: number } {
+  if (getState().ayahStars.includes(key)) return { kind: 'none', pageDone: false, gain: 0 };
+  let gain = 0;
+  update((d) => {
+    d.ayahStars.push(key);
+    gain = payReadStars(d, no);
+  });
+  return { kind: gain ? 'new' : 'none', pageDone: false, gain };
+}
+
+/** Okuması bitmiş durağın bütün ayetleri yeniden okundu: günde bir kez 1 yıldız. */
+export const repeatRead = (no: number) => repeatStar(`${no}:read`);
 
 /** Durağın bütün ayetleri okundu: Oku bölümü tamam (yıldızları ayet ayet verildi). Durak bitti mi? */
 export function completeRead(no: number): boolean {
@@ -256,19 +298,19 @@ export function completeRead(no: number): boolean {
   return starsOf(getState(), no) === 3;
 }
 
-/** Bu cihazda kaydı olup henüz yıldızı verilmemiş ayetlere yıldızını ver (yeni kurala geçişte bir kez işe yarar). */
+/** Bu cihazda kaydı olan ama yıldız hesabına girmemiş ayetleri say, hak edilen okuma yıldızlarını ver (geçişte bir kez). */
 export async function syncAyahStars() {
   if (getState().recSynced) return 0;
   const all = new Set(PAGES.flatMap((p) => ayahsOf(p).map((a) => a.key)));
   const recs = (await listRecKeys('rec:')).map((k) => k.slice(4)).filter((k) => all.has(k));
   const missing = [...new Set(recs)].filter((k) => !getState().ayahStars.includes(k));
+  let gain = 0;
   update((d) => {
     d.recSynced = true;
     d.ayahStars.push(...missing);
-    d.seeds += missing.length;
-    d.totalStars += missing.length;
+    for (const p of PAGES) gain += payReadStars(d, p.no);
   });
-  return missing.length;
+  return gain;
 }
 
 export function markHeard(no: number, key: string) {

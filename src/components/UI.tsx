@@ -90,7 +90,7 @@ export function Celebrate({
             <i style={{ '--i': i } as any} />
           ))}
         </div>
-        <div class="big-star">{icon}</div>
+        <div class={`big-star ${[...icon].length > 1 ? 'many' : ''}`}>{icon}</div>
         <Hudhud size={150} talking={speaking} flying={speaking} />
         <p class="rest-text">{lineText(line)}</p>
         {again && (

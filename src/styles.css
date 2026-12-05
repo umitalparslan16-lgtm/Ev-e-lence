@@ -1434,17 +1434,10 @@ select {
 }
 
 /* ---------- Oku: her ayete bir yıldız ---------- */
-.dot {
-  position: relative;
-}
-.dot.star::after {
-  content: '⭐';
-  position: absolute;
-  top: -7px;
-  right: -5px;
-  font-family: system-ui, sans-serif;
-  font-size: 0.8rem;
-  line-height: 1;
+/* Kutlamada birden çok yıldız (ör. tek ayetlik durakta ⭐⭐⭐) */
+.big-star.many {
+  font-size: 3.4rem;
+  letter-spacing: 4px;
 }
 .star-pop {
   position: absolute;

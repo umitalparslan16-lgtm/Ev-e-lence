@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pageByNo, ayahsOf, arNum, type AyahItem } from '../lib/data';
-import { useStore, update, awardAyah, completeRead, progOf, getState, type AwardResult, doneLineFor, clearRedo } from '../lib/store';
+import { useStore, update, awardAyah, completeRead, repeatRead, progOf, getState, type AwardResult, doneLineFor, clearRedo } from '../lib/store';
 import { sfx, stopAll, playWord, wordEl } from '../lib/audio';
 import { Recorder, saveRec, loadRec, recKey, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
 import { say, setBubble } from '../lib/voice';
@@ -24,9 +24,10 @@ export function Read({ page }: { page: number }) {
   const [mode, setMode] = useState<'idle' | 'model' | 'mine'>('idle');
   const [word, setWord] = useState<WordPos>(NO_WORD);
   const [tap, setTap] = useState(-1); // dokunulan kelime
-  const [win, setWin] = useState<AwardResult | null>(null);
-  const [pop, setPop] = useState(0); // "+1 ⭐" uçuşu (her yıldızda yeniden başlar)
+  const [win, setWin] = useState<(AwardResult & { gain: number }) | null>(null);
+  const [pop, setPop] = useState({ n: 0, gain: 0 }); // "+1 ⭐" uçuşu (her yıldızda yeniden başlar)
   const rec = useRef(new Recorder());
+  const session = useRef(new Set<string>()); // bu girişte okunan ayetler (tekrar yıldızı için)
   const cur = ayahs[idx];
   useWakeLock(recording);
 
@@ -114,20 +115,34 @@ export function Read({ page }: { page: number }) {
     clearRedo(cur.key);
     const nd = new Set(done).add(cur.key);
     setDone(nd);
+    session.current.add(cur.key);
 
-    // Her ayet ayrı yıldız: ilk okuyuşta kalıcı, tekrar okuyunca günde bir
-    const r = awardAyah(cur.key);
-    if (r.kind === 'none') sfx.correct();
-    else {
+    // Okuma yıldızları (3, uzun okumada 4) okurken parça parça gelir
+    const r = awardAyah(page, cur.key);
+    const star = (gain: number) => {
       sfx.star();
-      setPop((n) => n + 1);
-    }
+      setPop((p) => ({ n: p.n + 1, gain }));
+    };
     // Durağın bütün ayetleri okundu: Oku bölümü tamam
     if (ayahs.every((a) => nd.has(a.key)) && !progOf(getState(), page).read) {
-      return setWin({ kind: 'new', pageDone: completeRead(page) });
+      session.current.clear();
+      if (r.gain) star(r.gain);
+      else sfx.correct();
+      return setWin({ kind: 'new', pageDone: completeRead(page), gain: r.gain });
     }
-    if (r.kind === 'new') return say('okuYildiz');
-    if (r.kind === 'repeat') return say('tekrar');
+    if (r.gain) {
+      star(r.gain);
+      return say('okuYildiz');
+    }
+    // Okuması bitmiş durağı baştan sona yeniden okudu: günde bir yıldız
+    if (progOf(getState(), page).read && ayahs.every((a) => session.current.has(a.key))) {
+      session.current.clear();
+      if (repeatRead(page).kind === 'repeat') {
+        star(1);
+        return say('tekrar');
+      }
+    }
+    sfx.correct();
     await say('okuKayit');
   }
 
@@ -144,7 +159,7 @@ export function Read({ page }: { page: number }) {
       <div class="dots" dir="rtl">
         {ayahs.map((a, i) => (
           <button
-            class={`dot ${done.has(a.key) ? 'done' : ''} ${s.ayahStars.includes(a.key) ? 'star' : ''} ${s.approved.includes(a.key) ? 'ok' : ''} ${s.redo.includes(a.key) ? 'redo' : ''} ${i === idx ? 'cur' : ''}`}
+            class={`dot ${done.has(a.key) ? 'done' : ''} ${s.approved.includes(a.key) ? 'ok' : ''} ${s.redo.includes(a.key) ? 'redo' : ''} ${i === idx ? 'cur' : ''}`}
             onClick={() => {
               stopPlayback();
               setIdx(i);
@@ -193,9 +208,9 @@ export function Read({ page }: { page: number }) {
         </button>
         <button class={`btn round huge mic ${recording ? 'on' : ''}`} onClick={toggleRec} aria-label={recording ? 'Kaydı bitir' : 'Kaydet'}>
           {recording ? '⏹️' : '🎙️'}
-          {pop > 0 && (
-            <span class="star-pop" key={pop} aria-hidden="true">
-              +1 ⭐
+          {pop.n > 0 && (
+            <span class="star-pop" key={pop.n} aria-hidden="true">
+              +{pop.gain} ⭐
             </span>
           )}
           {recording && (
@@ -227,7 +242,14 @@ export function Read({ page }: { page: number }) {
         </button>
       </div>
 
-      {win && <Celebrate line="okuBitti" extra={win.pageDone ? doneLineFor(page) : undefined} onDone={() => setWin(null)} />}
+      {win && (
+        <Celebrate
+          line="okuBitti"
+          icon={'⭐'.repeat(Math.max(1, win.gain))}
+          extra={win.pageDone ? doneLineFor(page) : undefined}
+          onDone={() => setWin(null)}
+        />
+      )}
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf } from '../lib/data';
-import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getState, waitingApproval, clearNews, type State } from '../lib/store';
+import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getState, waitingApproval, clearNews, readTarget, type State } from '../lib/store';
 import { say, setBubble, lineText, type LineId } from '../lib/voice';
 import { Hudhud } from '../components/Art';
 import { Guide, Stars, TopBar, Screen, Celebrate } from '../components/UI';
@@ -191,8 +191,7 @@ export function Station({ page }: { page: number }) {
   const s = useStore();
   const p = progOf(s, page);
   const info = PAGES.find((x) => x.no === page)!;
-  const ayahs = ayahsOf(info);
-  const redo = ayahs.some((a) => s.redo.includes(a.key));
+  const redo = ayahsOf(info).some((a) => s.redo.includes(a.key));
   useEffect(() => {
     const st = getState();
     if (redo) say('tekrarOku');
@@ -208,10 +207,10 @@ export function Station({ page }: { page: number }) {
         {key === 'read' && redo && <small class="tile-redo"> 🔁 tekrar</small>}
       </span>
       {key === 'read' ? (
-        // Okuma en zor iş: her ayete bir yıldız
-        <span class="tile-star many" aria-label={`${ayahs.filter((a) => s.ayahStars.includes(a.key)).length} / ${ayahs.length} yıldız`}>
-          {ayahs.map((a) => (
-            <i class={s.ayahStars.includes(a.key) ? 'on' : ''}>{s.ayahStars.includes(a.key) ? '⭐' : '☆'}</i>
+        // Okuma en zor iş: 3 yıldız (en uzun okumalarda 4)
+        <span class="tile-star many" aria-label={`${s.readStars[page] ?? 0} / ${readTarget(page)} yıldız`}>
+          {Array.from({ length: readTarget(page) }, (_, i) => (
+            <i class={i < (s.readStars[page] ?? 0) ? 'on' : ''}>{i < (s.readStars[page] ?? 0) ? '⭐' : '☆'}</i>
           ))}
         </span>
       ) : (
