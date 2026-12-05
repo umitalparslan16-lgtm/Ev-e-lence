@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pageByNo, ayahsOf, arNum, type AyahItem } from '../lib/data';
-import { useStore, update, award, progOf, getState, type AwardResult, doneLineFor, clearRedo } from '../lib/store';
+import { useStore, update, awardAyah, completeRead, progOf, getState, type AwardResult, doneLineFor, clearRedo } from '../lib/store';
 import { sfx, stopAll, playWord, wordEl } from '../lib/audio';
 import { Recorder, saveRec, loadRec, recKey, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
 import { say, setBubble } from '../lib/voice';
@@ -25,8 +25,8 @@ export function Read({ page }: { page: number }) {
   const [word, setWord] = useState<WordPos>(NO_WORD);
   const [tap, setTap] = useState(-1); // dokunulan kelime
   const [win, setWin] = useState<AwardResult | null>(null);
+  const [pop, setPop] = useState(0); // "+1 ⭐" uçuşu (her yıldızda yeniden başlar)
   const rec = useRef(new Recorder());
-  const session = useRef(new Set<string>());
   const cur = ayahs[idx];
   useWakeLock(recording);
 
@@ -112,20 +112,22 @@ export function Read({ page }: { page: number }) {
     if (!blob) return;
     await saveRec(recKey(cur.key), blob);
     clearRedo(cur.key);
-    sfx.correct();
     const nd = new Set(done).add(cur.key);
     setDone(nd);
-    session.current.add(cur.key);
 
-    const all = ayahs.every((a) => nd.has(a.key));
-    const firstTime = all && !progOf(getState(), page).read;
-    const again = ayahs.every((a) => session.current.has(a.key));
-    if (firstTime || again) {
-      const r = award(page, 'read');
-      session.current.clear();
-      if (r.kind === 'new') return setWin(r);
-      if (r.kind === 'repeat') return say('tekrar');
+    // Her ayet ayrı yıldız: ilk okuyuşta kalıcı, tekrar okuyunca günde bir
+    const r = awardAyah(cur.key);
+    if (r.kind === 'none') sfx.correct();
+    else {
+      sfx.star();
+      setPop((n) => n + 1);
     }
+    // Durağın bütün ayetleri okundu: Oku bölümü tamam
+    if (ayahs.every((a) => nd.has(a.key)) && !progOf(getState(), page).read) {
+      return setWin({ kind: 'new', pageDone: completeRead(page) });
+    }
+    if (r.kind === 'new') return say('okuYildiz');
+    if (r.kind === 'repeat') return say('tekrar');
     await say('okuKayit');
   }
 
@@ -142,7 +144,7 @@ export function Read({ page }: { page: number }) {
       <div class="dots" dir="rtl">
         {ayahs.map((a, i) => (
           <button
-            class={`dot ${done.has(a.key) ? 'done' : ''} ${s.approved.includes(a.key) ? 'ok' : ''} ${s.redo.includes(a.key) ? 'redo' : ''} ${i === idx ? 'cur' : ''}`}
+            class={`dot ${done.has(a.key) ? 'done' : ''} ${s.ayahStars.includes(a.key) ? 'star' : ''} ${s.approved.includes(a.key) ? 'ok' : ''} ${s.redo.includes(a.key) ? 'redo' : ''} ${i === idx ? 'cur' : ''}`}
             onClick={() => {
               stopPlayback();
               setIdx(i);
@@ -191,6 +193,11 @@ export function Read({ page }: { page: number }) {
         </button>
         <button class={`btn round huge mic ${recording ? 'on' : ''}`} onClick={toggleRec} aria-label={recording ? 'Kaydı bitir' : 'Kaydet'}>
           {recording ? '⏹️' : '🎙️'}
+          {pop > 0 && (
+            <span class="star-pop" key={pop} aria-hidden="true">
+              +1 ⭐
+            </span>
+          )}
           {recording && (
             <span class={`rec-secs ${recLimit(cur) - secs <= 20 ? 'ending' : ''}`}>
               {recLimit(cur) - secs <= 20 ? `⏳ ${recLimit(cur) - secs}` : mmss(secs)}

@@ -1,11 +1,12 @@
 {
   "hosgeldin": "Esselâmü aleyküm {ad}! Ben Hüdhüd. Bugün birlikte Kur'an okuyalım mı?",
   "durakSec": "Hangi durağa gidelim? Parlayan durağa dokun!",
-  "durak": "Bu durakta üç yıldız var. Dinle, oku, oyna!",
+  "durak": "Bu durakta üç görev var: dinle, oku, oyna! Okuduğun her ayete bir yıldız!",
   "dinleBasla": "Önce güzelce dinleyelim. Renklenen kelimeyi gözünle takip et.",
   "dinleBitti": "Maşallah {ad}! Sayfanın hepsini dinledin. Bir yıldız kazandın!",
   "okuBasla": "Şimdi sıra sende! Kırmızı düğmeye dokun ve ayeti oku.",
   "okuKayit": "Ne güzel okudun! Hadi bir sonraki ayete geçelim.",
+  "okuYildiz": "Ne güzel okudun! Bu ayet için bir yıldız kazandın. Hadi sıradakine geçelim.",
   "okuBitti": "Bârekallah {ad}! Bütün ayetleri okudun. Bir yıldız daha!",
   "oynaBasla": "Haydi oynayalım! Dikkatlice bak.",
   "seddeSoru": "Şeddeli kelimeyi bul!",

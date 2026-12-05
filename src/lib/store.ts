@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf, pageByNo, doneLine } from './data';
+import { listRecKeys } from './recorder';
 
 export type Section = 'listen' | 'read' | 'play';
 export const SECTIONS: Section[] = ['listen', 'read', 'play'];
@@ -29,6 +30,8 @@ export type State = {
   totalStars: number;
   totalGold: number;
   approved: string[]; // altın yıldız verilen (ebeveynin onayladığı) ayetler
+  ayahStars: string[]; // okunup ilk kez kaydedildiği için yıldız verilmiş ayetler (Oku: her ayete 1 yıldız)
+  recSynced: boolean; // eski kayıtların ayet yıldızları verildi mi (bir kez; sıfırlamadan sonra yeniden verilmez)
   redo: string[]; // ebeveynin "tekrar okusun" dediği ayetler
   unlocked: number; // açılmış en büyük durak (bir kez açılan bir daha kilitlenmez)
   news: number; // onayla yeni açılan durak: ana ekranda müjdelenecek (0 = yok)
@@ -42,7 +45,7 @@ const KEY = 'hudhud-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
 
 const fresh = (): State => ({
-  v: 3,
+  v: 4,
   childName: '',
   setupDone: false,
   prog: {},
@@ -51,6 +54,8 @@ const fresh = (): State => ({
   totalStars: 0,
   totalGold: 0,
   approved: [],
+  ayahStars: [],
+  recSynced: true,
   redo: [],
   unlocked: 1,
   news: 0,
@@ -81,6 +86,24 @@ function load(): State {
         else if (p.no > 1) break;
         s.unlocked = m;
         s.v = 3;
+      }
+      // v4: Oku bölümünde her ayete bir yıldız. Okuması biten duraklarda o bölüm için 1 yıldız
+      // almıştı; ayet sayısına tamamlansın (eksik kalanlar) ve ayetler yıldızlı sayılsın.
+      if (s.v < 4) {
+        const got = new Set<string>(s.ayahStars ?? []);
+        for (const p of PAGES) {
+          if (!s.prog?.[p.no]?.read) continue;
+          const keys = ayahsOf(p).map((a) => a.key);
+          const extra = keys.filter((k) => !got.has(k)).length - 1;
+          keys.forEach((k) => got.add(k));
+          if (extra > 0) {
+            s.seeds = (s.seeds ?? 0) + extra;
+            s.totalStars = (s.totalStars ?? 0) + extra;
+          }
+        }
+        s.ayahStars = [...got];
+        s.recSynced = false; // yarım kalan duraklardaki kayıtlı ayetler: açılışta syncAyahStars
+        s.v = 4;
       }
       const f = fresh();
       return { ...f, ...s, settings: { ...f.settings, ...s.settings } };
@@ -182,7 +205,7 @@ export function doneLineFor(no: number) {
 
 export type AwardResult = { kind: 'new' | 'repeat' | 'none'; pageDone: boolean };
 
-/** Bir bölüm bitince yıldız ver. İlk sefer: kalıcı yıldız + 1 tohum. Tekrar: günde bölüm başına 1 tohum. */
+/** Dinle/Oyna bölümü bitince yıldız ver. İlk sefer: kalıcı yıldız + 1 tohum. Tekrar: günde bölüm başına 1 tohum. */
 export function award(no: number, sec: Section): AwardResult {
   const s = getState();
   const p = progOf(s, no);
@@ -195,16 +218,57 @@ export function award(no: number, sec: Section): AwardResult {
     bumpUnlocked(false);
     return { kind: 'new', pageDone: starsOf(getState(), no) === 3 };
   }
-  const tag = `${no}:${sec}`;
+  return repeatStar(`${no}:${sec}`);
+}
+
+/** Aynı iş gün içinde tekrar yapılınca bir kez 1 tohum. */
+function repeatStar(tag: string): AwardResult {
   rollDay();
-  if (!getState().day.repeats.includes(tag)) {
+  if (getState().day.repeats.includes(tag)) return { kind: 'none', pageDone: false };
+  update((d) => {
+    d.day.repeats.push(tag);
+    d.seeds += 1;
+  });
+  return { kind: 'repeat', pageDone: false };
+}
+
+/**
+ * Oku: bir ayet kaydedildi. Okuma en zor iş olduğu için her ayete ayrı yıldız:
+ * ilk kayıtta kalıcı 1 yıldız, sonra tekrar okuyunca günde ayet başına 1 yıldız.
+ */
+export function awardAyah(key: string): AwardResult {
+  if (!getState().ayahStars.includes(key)) {
     update((d) => {
-      d.day.repeats.push(tag);
+      d.ayahStars.push(key);
       d.seeds += 1;
+      d.totalStars += 1;
     });
-    return { kind: 'repeat', pageDone: false };
+    return { kind: 'new', pageDone: false };
   }
-  return { kind: 'none', pageDone: false };
+  return repeatStar(`ayah:${key}`);
+}
+
+/** Durağın bütün ayetleri okundu: Oku bölümü tamam (yıldızları ayet ayet verildi). Durak bitti mi? */
+export function completeRead(no: number): boolean {
+  if (progOf(getState(), no).read) return false;
+  update((d) => void (d.prog[no] = { ...progOf(d, no), read: true }));
+  bumpUnlocked(false);
+  return starsOf(getState(), no) === 3;
+}
+
+/** Bu cihazda kaydı olup henüz yıldızı verilmemiş ayetlere yıldızını ver (yeni kurala geçişte bir kez işe yarar). */
+export async function syncAyahStars() {
+  if (getState().recSynced) return 0;
+  const all = new Set(PAGES.flatMap((p) => ayahsOf(p).map((a) => a.key)));
+  const recs = (await listRecKeys('rec:')).map((k) => k.slice(4)).filter((k) => all.has(k));
+  const missing = [...new Set(recs)].filter((k) => !getState().ayahStars.includes(k));
+  update((d) => {
+    d.recSynced = true;
+    d.ayahStars.push(...missing);
+    d.seeds += missing.length;
+    d.totalStars += missing.length;
+  });
+  return missing.length;
 }
 
 export function markHeard(no: number, key: string) {

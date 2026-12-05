@@ -191,7 +191,8 @@ export function Station({ page }: { page: number }) {
   const s = useStore();
   const p = progOf(s, page);
   const info = PAGES.find((x) => x.no === page)!;
-  const redo = ayahsOf(info).some((a) => s.redo.includes(a.key));
+  const ayahs = ayahsOf(info);
+  const redo = ayahs.some((a) => s.redo.includes(a.key));
   useEffect(() => {
     const st = getState();
     if (redo) say('tekrarOku');
@@ -206,7 +207,16 @@ export function Station({ page }: { page: number }) {
         {label}
         {key === 'read' && redo && <small class="tile-redo"> 🔁 tekrar</small>}
       </span>
-      <span class="tile-star">{p[key] ? '⭐' : '☆'}</span>
+      {key === 'read' ? (
+        // Okuma en zor iş: her ayete bir yıldız
+        <span class="tile-star many" aria-label={`${ayahs.filter((a) => s.ayahStars.includes(a.key)).length} / ${ayahs.length} yıldız`}>
+          {ayahs.map((a) => (
+            <i class={s.ayahStars.includes(a.key) ? 'on' : ''}>{s.ayahStars.includes(a.key) ? '⭐' : '☆'}</i>
+          ))}
+        </span>
+      ) : (
+        <span class="tile-star">{p[key] ? '⭐' : '☆'}</span>
+      )}
     </button>
   );
   return (

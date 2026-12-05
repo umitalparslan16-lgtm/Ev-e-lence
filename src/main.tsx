@@ -1,8 +1,11 @@
 import { render } from 'preact';
 import { App } from './App';
+import { syncAyahStars } from './lib/store';
 import './styles.css';
 
 render(<App />, document.getElementById('app')!);
+// Yeni kurala geçiş: daha önce okunup kaydedilmiş ayetlere yıldızlarını bir kez ver
+syncAyahStars().catch(() => {});
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // Yeni sürüm yüklenince sayfayı bir kez yenile (eski sürümde takılı kalmasın)

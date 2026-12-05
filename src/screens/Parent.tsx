@@ -101,7 +101,7 @@ function Recordings() {
       {toast && <div class="unlock-toast">{toast}</div>}
       <p class="note">
         {s.settings.needApproval
-          ? 'Bir durağın üç yıldızı tamamlanınca okumasını buradan dinleyin. Her ayeti doğru bulursanız 🌟 Onayla deyin; durağın bütün ayetleri onaylanınca bir sonraki durak açılır. Düzeltilmesi gereken ayete 🔁 basın, o ayeti tekrar okuması istenir.'
+          ? 'Bir durağın üç görevi (dinle, oku, oyna) bitince okumasını buradan dinleyin. Her ayeti doğru bulursanız 🌟 Onayla deyin; durağın bütün ayetleri onaylanınca bir sonraki durak açılır. Düzeltilmesi gereken ayete 🔁 basın, o ayeti tekrar okuması istenir.'
           : 'Kızınızın ayet kayıtlarını dinleyin. Beğendiğinizde 🌟 verin; bahçede kedi için hediye alır. (Yeni durak için onay şartı Ayarlar\'da kapalı.)'}
       </p>
       {pending.length === 0 && s.settings.needApproval && <p class="muted">Şu an onay bekleyen durak yok. 👍</p>}
