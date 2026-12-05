@@ -25,7 +25,8 @@
     "reroll": {
       "cezimSoru": 1,
       "seddeSoru": 1,
-      "dogru2": 2
+      "dogru2": 2,
+      "okuBitti": 1
     }
   },
   "retry_budget": 30,
