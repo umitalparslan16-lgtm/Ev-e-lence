@@ -5,6 +5,7 @@ import { Recorder, loadRec, saveRec, deleteRec, recKey, voiceKey, listRecKeys, p
 import { LINES, lineText, say, trVoices, voiceInfo, type LineId } from '../lib/voice';
 import { sfx, stopAll } from '../lib/audio';
 import { TopBar, Screen } from '../components/UI';
+import { makeBackup, sendBackup, lastBackup, readBackup, restoreBackup, isProtected } from '../lib/backup';
 
 /** Basit ebeveyn kilidi: çarpma sorusu. */
 function Gate({ onOpen }: { onOpen: () => void }) {
@@ -322,6 +323,7 @@ function SettingsPanel() {
         />
         Yeni durak için ebeveyn onayı gereksin (okuma kayıtlarını Kayıtlar sekmesinden dinleyip onaylarsınız)
       </label>
+      <BackupPanel />
       <button
         class="btn danger"
         onClick={() => {
@@ -330,6 +332,106 @@ function SettingsPanel() {
       >
         İlerlemeyi sıfırla
       </button>
+    </div>
+  );
+}
+
+const fmtDate = (d: Date) =>
+  d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+/** Yedek: paylaşma menüsünden Drive'a gönderme ve Drive'daki dosyadan geri yükleme. */
+function BackupPanel() {
+  const s = useStore();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [ready, setReady] = useState<File | null>(null);
+  const [last, setLast] = useState(lastBackup());
+  const [safe, setSafe] = useState(false);
+  const pick = useRef<HTMLInputElement>(null);
+  useEffect(() => void isProtected().then(setSafe), []);
+
+  async function send(file: File) {
+    const r = await sendBackup(file);
+    if (r === 'needTap') {
+      setReady(file);
+      return setMsg('Yedek hazır. Göndermek için aşağıdaki düğmeye dokunun.');
+    }
+    setReady(null);
+    if (r === 'cancelled') return setMsg('Yedek gönderilmedi.');
+    setLast(lastBackup());
+    setMsg(r === 'shared' ? '✅ Yedek gönderildi.' : '✅ Yedek dosyası indirildi.');
+  }
+  async function backup() {
+    setBusy(true);
+    setMsg('Yedek hazırlanıyor…');
+    try {
+      await send(await makeBackup());
+    } catch {
+      setMsg('Yedek hazırlanamadı.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function restore(f: File) {
+    try {
+      const { info, data } = await readBackup(f);
+      const older = info.totalStars < s.totalStars || info.totalGold < s.totalGold;
+      const ok = confirm(
+        `Yedek tarihi: ${fmtDate(info.at)}\n` +
+          `Yedekte: ⭐ ${info.seeds} · 🌟 ${info.gold} · ${info.recs} ses kaydı\n` +
+          `Şu an: ⭐ ${s.seeds} · 🌟 ${s.gold}\n` +
+          (older ? '\n⚠️ Yedek, şu anki ilerlemeden eski. Yedekten sonra kazanılanlar kaybolur.\n' : '') +
+          '\nŞu anki ilerlemenin yerine bu yedek yüklensin mi?'
+      );
+      if (!ok) return;
+      setBusy(true);
+      setMsg('Yedek yükleniyor…');
+      await restoreBackup(data);
+      setMsg('✅ Yedek yüklendi.');
+      setTimeout(() => location.reload(), 800);
+    } catch (e) {
+      setMsg((e as Error)?.message || 'Yedek yüklenemedi.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div class="backup">
+      <h4>Yedek</h4>
+      <p class="muted">
+        Yıldızlar, bahçe ve bütün ses kayıtları tek bir dosyaya konur. "Drive'a yedekle"ye basınca açılan menüden Drive'ı seçin.
+        Geri yüklerken dosyayı Drive'dan seçmeniz yeterli.
+      </p>
+      <div class="backup-row">
+        <button class="btn primary" disabled={busy} onClick={backup}>
+          ☁️ Drive'a yedekle
+        </button>
+        <button class="btn" disabled={busy} onClick={() => pick.current?.click()}>
+          📂 Yedekten geri yükle
+        </button>
+      </div>
+      {ready && (
+        <button class="btn primary" onClick={() => send(ready)}>
+          📤 Yedeği gönder
+        </button>
+      )}
+      <input
+        ref={pick}
+        type="file"
+        accept=".txt,.json,text/plain,application/json"
+        hidden
+        onChange={(e) => {
+          const el = e.target as HTMLInputElement;
+          const f = el.files?.[0];
+          el.value = '';
+          if (f) restore(f);
+        }}
+      />
+      {msg && <p class="note backup-msg">{msg}</p>}
+      <p class="muted">
+        {last ? `Son yedek: ${fmtDate(last)}` : 'Henüz yedek alınmadı.'}
+        {safe && ' · 🔒 Veriler bu telefonda korumalı.'}
+      </p>
     </div>
   );
 }

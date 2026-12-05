@@ -44,6 +44,11 @@ telefonda akıcı olsun diye hareketsiz parçalar birleştirilir. WebGL yoksa es
 **Ebeveyn köşesi** (👪, çarpma sorusuyla açılır): kayıtları dinleme ve onaylama, Hüdhüd'ün cümlelerini kendi
 sesinizle kaydetme, kâri seçimi, günlük süre, yazı boyu, şedde/cezim renklendirme (yardım modu).
 
+**Yedek** (Ebeveyn köşesi › Ayarlar): "Drive'a yedekle" yıldızları, bahçeyi ve bütün ses kayıtlarını tek bir dosyaya
+koyar ve telefonun paylaşma menüsünü açar; oradan Drive seçilir. "Yedekten geri yükle" ile dosya Drive'dan seçilir;
+yüklemeden önce yedeğin tarihi ve yıldızları gösterilir, yedek şu anki ilerlemeden eskiyse uyarılır. Ayrıca uygulama,
+tarayıcının yer açarken verileri kendiliğinden silmemesini ister.
+
 ## Hüdhüd'ün sesi
 
 Hüdhüd'ün **tek bir sesi** vardır. Cümleler `data/hudhud-lines.json`, oyundaki harf sorusu
@@ -83,7 +88,11 @@ npm run data         # data/ → src/data/quran.json
 npm run fetch-audio  # sesleri public/audio/ içine indirir (internet gerekir)
 npm run dev
 npm run build        # dist/ + çevrimdışı çalışma için sw.js
+npm test             # otomatik testler (dist/ üzerinde; Playwright + Chromium gerekir)
 ```
+
+Otomatik testler (`tests/`) yayın sırasında GitHub Actions'ta ayrı bir işte çalışır; geçmezlerse yayın yapılmaz.
+Testler uygulamaya eklenmez, telefona yüklenmez.
 
 Ses dosyaları depoya konmaz; GitHub Actions derleme sırasında indirip uygulamaya gömer (`.github/workflows/pages.yml`).
 Gömülü dosya bulunamazsa uygulama aynı sesi internetteki kaynaktan çalar.

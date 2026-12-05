@@ -166,6 +166,14 @@ export function update(fn: (s: State) => void) {
   subs.forEach((f) => f());
 }
 
+/** Yedekten geri yükleme: ham durumu yazar ve sürüm geçişlerinden geçirerek yükler. */
+export function adoptState(raw: unknown) {
+  localStorage.setItem(KEY, JSON.stringify(raw));
+  state = load();
+  save();
+  subs.forEach((f) => f());
+}
+
 export function useStore(): State {
   const [, force] = useState(0);
   useEffect(() => {

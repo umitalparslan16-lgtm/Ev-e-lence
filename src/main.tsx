@@ -1,11 +1,14 @@
 import { render } from 'preact';
 import { App } from './App';
 import { syncAyahStars } from './lib/store';
+import { protectStorage } from './lib/backup';
 import './styles.css';
 
 render(<App />, document.getElementById('app')!);
 // Yeni kurala geçiş: daha önce okunup kaydedilmiş ayetlere yıldızlarını bir kez ver
 syncAyahStars().catch(() => {});
+// Tarayıcı yer açarken ilerlemeyi ve kayıtları kendiliğinden silmesin
+protectStorage();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // Yeni sürüm yüklenince sayfayı bir kez yenile (eski sürümde takılı kalmasın)

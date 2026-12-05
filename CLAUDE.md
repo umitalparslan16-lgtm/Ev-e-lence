@@ -64,16 +64,39 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
   doku yerine düz renk/vertex color tercih et; dış model eklenirse her biri küçültülmüş GLB olsun
   (aşağıya bak); animasyonu yalnız görünen nesnelerde çalıştır.
 
-## Test tarifi
+## Otomatik testler (kullanıcı 5 Aralık 2026'da istedi)
 
-1. `npm run build`.
-2. `dist/assets`, `dist/index.html`, `dist/sw.js` dosyalarını scratchpad içinde bir `site/` klasörüne kopyala;
-   orada `python3 -m http.server 8765` çalıştır (alt yol: `/Ev-e-lence/` yerine kök).
-3. Playwright (hazır kurulu Chromium) ile aç. WebGL için:
-   `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`;
-   mikrofon için: `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`.
-4. Durumu `localStorage['hudhud-v1']` üzerinden hazırla; haber kutusu tıklamaları engellemesin diye `news: 0` ver.
-5. Test ortamında ses çalmaz; konuşmaya bağlı hareketleri doğrudan `createBird(...).set({...})` ile dene.
+Kullanıcı her değişikliği kendisi takip edemeyeceğini söyledi; testler bu yüzden var. Uygulamaya girmezler,
+telefona yüklenmezler.
+
+- Yer: `tests/*.test.cjs` (Node'un kendi test aracı + Playwright). Ortak yardımcılar `tests/yardimci.cjs`
+  (dist/ için küçük sunucu, telefon boyutunda Chromium, sahte mikrofon, yazılımla WebGL, durum/kayıt hazırlama).
+- Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
+- Kapsam: ilk kurulum ve bütün ekranlar (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
+  durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`).
+- Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
+  dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
+  denendikten sonra yükselt.
+- Yayın akışında (`pages.yml`) testler `build`'den sonra ayrı `test` işinde çalışır; geçmezse `deploy` yapılmaz.
+  Ayrı iş olmasının sebebi: ses önbelleği yalnızca iş başarılı biterse kaydedilir, testler aynı işte olsaydı
+  test hatası yeni üretilmiş sesleri kaybettirip krediyi boşa harcatırdı.
+- **Her gönderimden sonra yayın sonucuna bak** (test kırıldıysa telefondaki sürüm güncellenmemiştir):
+  `gh api "repos/umitalparslan16-lgtm/Ev-e-lence/actions/runs?branch=ccr-fdbb5702-f2x808&per_page=1"`.
+- Yeni her özellik için `tests/` içine test ekle. Testi geçirmek için testi silme, atlama ya da gevşetme;
+  hatayı düzelt.
+- Elle deneme için: konuşmaya bağlı kuş hareketleri test ortamında ses çalmadığı için doğrudan
+  `createBird(...).set({...})` ile denenir.
+
+## Yedek (5 Aralık 2026)
+
+- Ebeveyn köşesi › Ayarlar › Yedek. `src/lib/backup.ts`.
+- "Drive'a yedekle": durum + bütün `rec:` ve `voice:` kayıtları tek dosyada (`Hudhud-yedek-YYYY-AA-GG.txt`, içi JSON;
+  Android paylaşma menüsü .json kabul etmediği için .txt). Paylaşma menüsü açılır, kullanıcı Drive'ı seçer;
+  paylaşma yoksa dosya indirilir.
+- "Yedekten geri yükle": dosya seçilir, tarih ve yıldızlar gösterilir, yedek eskiyse uyarılır, onaylanırsa
+  kayıtlar yazılır ve durum `adoptState()` ile sürüm geçişlerinden geçirilerek yüklenir.
+- Açılışta `navigator.storage.persist()` istenir (tarayıcı yer açarken verileri kendiliğinden silmesin).
+- Otomatik bulut yedeği (Firebase/Supabase) kullanıcının kararıyla **yapılmayacak** (hesap/sunucu ağırlığı).
 
 ## 3B model kütüphaneleri (5 Aralık 2026 durumu)
 
@@ -104,22 +127,44 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
   Taslak resimden 3B model için görselden-3B servisleri (Meshy, Tripo vb.) ya da bir sanatçı gerekir.
 - Kullanıcı Canva'yı tercih ediyor (kredisi daha çok).
 
-## Bekleyen karar: görünüş tarzı
+## Görünüş tarzı (eğilim: "hafif B", deneme sonrası kesinleşecek)
 
 5 Aralık 2026'da kullanıcıya üç örnek gösterildi: oyundaki şu anki Hüdhüd, **A) yumuşak/oyuncak**
-(Canva media `MAHc3oRlcAY`) ve **B) çizgi film** (Canva media `MAHc3t4LwJA`). Karar bekleniyor.
-Not: B tarzı telefonda gerçek zamanlı olarak ancak sadeleştirilerek yapılabilir; A tarzı telefonda rahat çalışır
-ve Quaternius modelleriyle uyumludur.
+(Canva media `MAHc3oRlcAY`) ve **B) çizgi film** (Canva media `MAHc3t4LwJA`).
+Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan yol:
+- B resmin birebiri telefonda olmaz (kürk telleri, gerçek ışık, alan derinliği pahalı). Taşınabilenler: sıcak ışık ve
+  renk tonu, büyük parlak gözler, kenar ışığı (tüylü his), önceden hesaplanmış yumuşak gölge, bulanık boyalı arka plan.
+- Önce ayrı bir sayfada küçük bir "hafif B" deneme sahnesi (ör. kedi + bahçe köşesi) ve ekranda akıcılık ölçer;
+  kullanıcı Redmi'de dener; akıcıysa B'ye yakın devam, değilse A'ya doğru sadeleştir.
+- Durağan resimler (kutlama, harita süsü, hikâye resimleri) tam B kalitesinde Canva'dan olabilir; telefonu yormaz.
+- B'ye yakın ana karakterler için özel model gerekir (Canva karakter çizimi → Meshy/Tripo gibi görselden-3B
+  servisi, çoğu ücretli → telefona uygun küçültme). Deneme sahnesinden sonraya.
 
-## Yapılacaklar ve gelecek vizyonu
+## Yol haritası (5 Aralık 2026'da kullanıcıyla konuşuldu)
 
-Kullanıcı açıkça istemeden bunlara başlama.
+Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demeden geçme.
 
-- 🔔 **Bulut yedeği (önemli, kullanıcıya hatırlat):** ilerleme ve kayıtlar yalnızca telefonda duruyor.
-  Firebase veya Supabase ile yedekleme düşünülüyor. Kullanıcı "daha sonra hatırlat" dedi.
-- Ses efektleri ve müzik (kedi miyavlaması, su sesi vb.).
-- Bahçe oyunlarını derinleştirmek.
-- Bahçede rahat dolaşım; evin ve ahırın içine girebilme.
-- Evin içini döşeme ve süsleme: bütün çiftliği çocuk kendisi tasarlar, hepsini yıldızla alır.
-- Elif'i giydirme (elbise, toka vb.).
-- Ana karakterler (Hüdhüd, Elif, Yusuf, kedi) için özel model: tarz kararından sonra.
+1. ✅ **Temel koruma:** Drive'a yedekle / geri yükle, kalıcı depolama isteği, otomatik testler (yapıldı).
+2. **Tekrar sistemi:** Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
+   sonraki turlarda daha sık çıkar. İçeriği uzatmak (Bakara 25'ten devam) **acil değil**; ihtiyaç oldukça yapılır.
+   Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
+3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
+   bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
+4. **Görsel sıçrama:** "hafif B" deneme sahnesi → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
+   (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
+5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):
+   - Resimli kitap gibi: her sahnede B kalitesinde Canva resmi, Hüdhüd anlatır.
+   - Adaylar: Hz. Süleyman ve Hüdhüd (Neml), Nuh'un gemisi, Yunus ve balık, Ashab-ı Kehf ve köpekleri,
+     bebek Musa'nın sepeti, Fil suresi.
+   - Belli duraklara gelince ya da yıldızla açılır; sonunda bir-iki kolay soru.
+   - **Peygamberler resimde gösterilmez** (gemi, deniz, hayvanlar, ışık, manzara üzerinden anlatılır).
+   - Metinler Kur'an'a sadık kalır, sağlam olmayan rivayetlerle süslenmez; her metni kullanıcı onaylar.
+   - Ses: hikâye başına ~1.000-1.500 karakter; istenirse ebeveynin kendi sesiyle kayıt özelliği hikâyelere açılır.
+6. **Büyük vizyon:** bahçede rahat dolaşım, ev ve ahırın içine girme, evi döşeyip süsleme (bütün çiftliği çocuk
+   yıldızla tasarlar), Elif'i giydirme (elbise, toka). Yıldız düzeni yeniden dengelenmeli (mevcut yıldızlar asla
+   azaltılmadan). Bahçede geçen süre günlük oturum süresine katılabilir.
+
+Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
+otomatik bulut yedeği, ayrı hata kaydı ekranı.
+
+İlke: **Oyun Kur'an'ın önüne geçmemeli.** Bahçe ne kadar güzelleşirse güzelleşsin, oraya giden yol okumadan geçer.
