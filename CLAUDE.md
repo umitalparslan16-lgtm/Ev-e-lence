@@ -78,14 +78,19 @@ telefona yüklenmezler.
 - Kapsam: ilk kurulum, bütün ekranlar ve uygulama simgeleri (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
   deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`),
-  bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`).
+  bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`),
+  oyun alanı: alma, yere koyma, taşıma/çevirme (ücretsiz, dolu yerde yer değiştirir), çocukların binmesi (`oyun`).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
   Derlenmiş dosyalara testten bakılacaksa `dist/` değil `SITE` kullan (yayında testler dosyaları `SITE_DIR`'den okur;
   6 Aralık 2026'da `dist/` yazan test yalnız bulutta kırıldı).
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
   denendikten sonra yükselt. 6 Aralık 2026'dan beri dolu bahçe her bölgeye bakarken ölçülür (tarla, kedi, dostlar,
-  gölet, bütün bahçe); o gün süsler + 4 dost ile en çok 148 çizim / 143 bin üçgen (bütün bahçe).
+  gölet, oyun alanı, bütün bahçe); o gün süsler + 4 dost ile en çok 148 çizim / 143 bin üçgen (bütün bahçe), oyun alanının
+  4 eşyası eklenince 151 çizim / 150 bin üçgen (bütün bahçe; oyun alanı görünüşü 28 çizim).
+- **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
+  0.05 sn ilerler. Çocuğun yürüyüp bir yere varmasını bekleyen testler gerçek saniyeyle değil oyunun saatiyle
+  (`world.time`) beklemeli (6 Aralık 2026'da sulama sesi testi yalnız bulutta, bu yüzden kırıldı).
 - Yayın akışında (`pages.yml`) testler `build`'den sonra ayrı `test` işinde çalışır; geçmezse `deploy` yapılmaz.
   Ayrı iş olmasının sebebi: ses önbelleği yalnızca iş başarılı biterse kaydedilir, testler aynı işte olsaydı
   test hatası yeni üretilmiş sesleri kaybettirip krediyi boşa harcatırdı.
@@ -244,6 +249,24 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        ağılda; kaplumbağa göletin çevresinde. Fiyatlar: süs 1-3 🌟, ikram 1 🌟, kaplumbağa 8, tavşan 10, civcivler 12, kuzu 15.
        İkram: kap yatağın önüne konur, kedi yatağından uzanıp yer (`World.ikram`). Ağılda dost varsa çocuklar ara sıra
        çitin yanına gidip seyreder. Testler: `tests/dukkan.test.cjs`.
+     - ✅ **2. adım (6 Aralık 2026): oyun alanı + 4 eşya.** Kullanıcı Redmi'de akıcılığı deneyecek; sonra 3. adım
+       (top havuzu, atlıkarınca, kum havuzu, oyun evi, yaylı at, tünel, küçük süsler, sesler).
+       - Yer: sol çitin dışında (`OA`, world.ts), salıncaklı ağacın yanındaki kapıdan (`KAPI_Z`) girilir. 3 sütun × 4 sıra,
+         2.8 m'lik 12 yer (`pedPos`, `OYUN_YER`). Renkli çit, arkada bayraklı ip. Gölge alanı sola genişletildi (`sc.left`).
+       - Durum: `oyun: { id, yer, yon }[]` (yer -1: alındı ama konmadı; sürüm değişmedi). `satinAl` eşyayı yer -1 ile ekler,
+         `yerlestir(id, yer)` koyar/taşır (dolu yere taşıyınca yer değiştirir, konmamış eşya dolu yere konmaz), `cevir(id)` 90°.
+       - Akış: Oyun sekmesi › eşya › pencere › Al › kamera oyun alanına gider, yerler parlar, Hüdhüd "Nereye koyalım?" der ›
+         yere dokununca eşya belirir, çocuklar sevinir, biri oynamaya gelir. Alınmış eşyaya basınca çocuk oynar ve
+         "✋ Yerini değiştir" / "↻ Çevir" düğmeleri çıkar. Konmamış eşyada "📍 koy" yazar. 3B yoksa ilk boş yere konur.
+       - Fiyatlar (⭐): trambolin 6, çift salıncak 6, tahterevalli 6, kaydırak 8. Salıncak/tahterevalli/trambolin simgeleri
+         küçük SVG (`IKON`, Garden.tsx), kaydırak 🛝.
+       - Modeller `src/garden3d/oyunAlani.ts` (`Esya` sınıfları). Çocuklar için ortak **binme** işi (`BinGorev`, kid.ts):
+         çocuk eşyanın `anchor`'ına bağlanır, eşya anchor'ı oynatır (kaydırakta yol: tırman → otur → kay), süre bitince
+         `inis` noktasına iner. Duruşlar: tutun, otur, tirman, kay, zipla. Salıncaklı ağaç da artık bu işle çalışır.
+         Tahterevalli iki kişilik: dokununca ikisi gelir, önce gelen öbürünü bekler (`bekle`).
+       - Yol: oyun alanında çocuklar eşyaların arasındaki yollardan (`OA_AX`, `OA_AZ`) yürür, içeri/dışarı kapıdan geçer
+         (`yol`, `alanYolu`, `bahceYolu`). Boş zamanda sık sık oyun alanına gidip oynarlar.
+       - Hüdhüd cümleleri: `oyunAlani` (boş oyun alanı sekmesi ilk açılınca), `nereyeKoyalim`, `oyunGeldi` (188 karakter).
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):

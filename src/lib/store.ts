@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf, pageByNo, doneLine } from './data';
 import { listRecKeys } from './recorder';
-import { urun, type Urun } from './katalog';
+import { urun, OYUN_YER, type Urun } from './katalog';
 
 /** Oku bölümünün yıldızı: okumanın tamamı 3 yıldız, en uzun okumalarda (bu kadar kelime ve üstü) 4. */
 const LONG_READ_WORDS = 36;
@@ -40,6 +40,9 @@ export type Settings = {
   kusSesi: boolean; // ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su (adı ilk ses kuşun ötüşü olduğu için böyle kaldı)
 };
 
+/** Oyun alanında bir eşya: yer 0..OYUN_YER-1 (-1: henüz konmadı), yon 0..3 (90°'lik dönüş). */
+export type OyunEsya = { id: string; yer: number; yon: number };
+
 export type State = {
   v: number; // veri sürümü
   childName: string;
@@ -61,6 +64,7 @@ export type State = {
   susler: string[]; // kedinin alınmış süsleri
   giyili: string[]; // kedinin şu an taktığı süsler (her yuvada en çok bir)
   dostlar: string[]; // bahçeye gelen yeni hayvanlar
+  oyun: OyunEsya[]; // oyun alanının eşyaları (yer -1: alındı, henüz yerine konmadı)
   settings: Settings;
   day: { date: string; seconds: number; repeats: string[]; breakShown: boolean };
 };
@@ -89,6 +93,7 @@ const fresh = (): State => ({
   susler: [],
   giyili: [],
   dostlar: [],
+  oyun: [],
   settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true },
   day: { date: today(), seconds: 0, repeats: [], breakShown: false },
 });
@@ -388,6 +393,7 @@ export function sahip(s: State, u: Urun) {
   if (u.bolum === 'oyuncak') return s.toys.includes(u.id);
   if (u.bolum === 'sus') return s.susler.includes(u.id);
   if (u.bolum === 'dost') return s.dostlar.includes(u.id);
+  if (u.bolum === 'oyun') return s.oyun.some((o) => o.id === u.id);
   return false;
 }
 
@@ -396,6 +402,7 @@ export function alinir(s: State, u: Urun, yer?: number): AlSonuc {
   if (sahip(s, u)) return 'var';
   if (u.bolum === 'ikram' && ikramVerildi) return 'doydu';
   if (u.bolum === 'bitki' && (yer === undefined || yer < 0 || s.garden.some((g) => g.slot === yer))) return 'yer';
+  if (u.bolum === 'oyun' && s.oyun.length >= OYUN_YER) return 'yer';
   if (s[u.para] < u.fiyat) return 'yetmez';
   return 'tamam';
 }
@@ -412,6 +419,7 @@ export function satinAl(id: string, yer?: number): AlSonuc {
     if (u.bolum === 'bitki') d.garden.push({ slot: yer!, kind: u.id });
     else if (u.bolum === 'oyuncak') d.toys.push(u.id);
     else if (u.bolum === 'dost') d.dostlar.push(u.id);
+    else if (u.bolum === 'oyun') d.oyun.push({ id: u.id, yer: -1, yon: 0 }); // yerini çocuk seçer: yerlestir()
     else if (u.bolum === 'sus') {
       d.susler.push(u.id);
       giyDraft(d, u.id); // yeni süs hemen takılsın
@@ -434,6 +442,32 @@ export function giy(id: string) {
   update((d) => {
     if (d.giyili.includes(id)) d.giyili = d.giyili.filter((g) => g !== id);
     else giyDraft(d, id);
+  });
+}
+
+/** Oyun alanında bir eşyayı bir yere koy ya da taşı (ücretsiz). Yerde başka eşya varsa ikisi yer değiştirir;
+ * henüz konmamış bir eşya yalnız boş yere konur. Olduysa true. */
+export function yerlestir(id: string, yer: number) {
+  const s = getState();
+  const a = s.oyun.find((o) => o.id === id);
+  if (!a || !Number.isInteger(yer) || yer < 0 || yer >= OYUN_YER || a.yer === yer) return false;
+  const b = s.oyun.find((o) => o.yer === yer);
+  if (b && a.yer < 0) return false;
+  update((d) => {
+    const da = d.oyun.find((o) => o.id === id)!;
+    const db = d.oyun.find((o) => o.yer === yer);
+    if (db) db.yer = da.yer;
+    da.yer = yer;
+  });
+  return true;
+}
+
+/** Oyun alanındaki bir eşyayı 90° çevir (ücretsiz). */
+export function cevir(id: string) {
+  if (!getState().oyun.some((o) => o.id === id && o.yer >= 0)) return;
+  update((d) => {
+    const a = d.oyun.find((o) => o.id === id)!;
+    a.yon = (a.yon + 1) % 4;
   });
 }
 

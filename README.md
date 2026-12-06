@@ -31,7 +31,10 @@ kazandırır. Üç görev bitince ebeveyn okuma kayıtlarını dinleyip onaylar,
 Yıldızlar bahçede çiçek/ağaç ekmeye harcanır. Ebeveynin onayladığı her ayet kaydı bir 🌟 altın yıldız verir;
 altın yıldızlar canlılar içindir: kedi yavrusuna hediye ve süs (taç, tasma, gözlük…; kedi takar, istenince
 değiştirilir), uygulama her açıldığında bir kez ikram (süt ya da balık) ve bahçeye gelen yeni dostlar (kaplumbağa,
-tavşan, tavuk ile civcivleri, kuzu; bilerek pahalı). Bahçedeki dükkânın sekmeleri: 🌱 Tohum, 🐱 Kedicik, 🐰 Dostlar.
+tavşan, tavuk ile civcivleri, kuzu; bilerek pahalı). Bahçedeki dükkânın sekmeleri: 🌱 Tohum, 🐱 Kedicik, 🐰 Dostlar,
+🛝 Oyun. Oyun alanı bahçenin solunda, salıncaklı ağacın yanındaki kapıdan girilen çitli alandır: kaydırak, çift
+salıncak, tahterevalli ve trambolin ⭐ ile alınır, çocuk parlayan 12 yerden birine koyar; yerini değiştirmek ve
+çevirmek ücretsizdir. Eşyaya dokununca Elif ya da Yusuf gelip oynar (tahterevalliye ikisi birlikte).
 Her satın alma önce bir pencerede sorulur; yıldız yetmiyorsa pencere kaç yıldız daha biriktirilmesi gerektiğini
 gösterir. Bütün ürünler ve fiyatlar `src/lib/katalog.ts` içindedir. Bahçede geçen süre günlük süreye sayılmaz.
 

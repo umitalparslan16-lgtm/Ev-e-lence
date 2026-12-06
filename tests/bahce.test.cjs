@@ -67,9 +67,15 @@ test('dolu bahçe de telefon bütçesinde kalır', async () => {
     susler: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
     giyili: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
     dostlar: ['kaplumbaga', 'tavsan', 'civciv', 'kuzu'],
+    oyun: [
+      { id: 'kaydirak', yer: 0, yon: 0 },
+      { id: 'salincak', yer: 4, yon: 1 },
+      { id: 'tahterevalli', yer: 6, yon: 0 },
+      { id: 'trambolin', yer: 11, yon: 0 },
+    ],
   });
-  // her bölgeye bakarken ölç (hayvanlar ve süsler hangi açıdan bakılırsa bakılsın bütçede kalmalı)
-  for (const yer of ['field', 'cat', 'dost', 'pond', 'all']) {
+  // her bölgeye bakarken ölç (hayvanlar, süsler ve oyun alanı hangi açıdan bakılırsa bakılsın bütçede kalmalı)
+  for (const yer of ['field', 'cat', 'dost', 'pond', 'oyun', 'all']) {
     await page.$eval('.g3d', (e, yer) => e.world.focus(yer, true), yer);
     await page.waitForTimeout(400);
     const s = await stats(page);

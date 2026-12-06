@@ -1,19 +1,26 @@
 // Bahçedeki çocuklar: Elif ve Yusuf. Basit "görev sırası" ile hareket ederler:
-// yürü, sula, sevin, el salla, salıncakta sallan, bekle.
+// yürü, sula, sevin, el salla, bin (salıncak, kaydırak, tahterevalli, trambolin), bekle.
 import * as THREE from 'three';
 import { mat, mesh, sph, cyl, box, C, wateringCan, freeze } from './models';
 
 export type KidLook = { girl: boolean; shirt: number; pants: number; hair: number; accent: number };
 
-type Task =
+/** Bir oyun eşyasına binince duruş: tutun (salıncak ipleri), otur (tutamağa tutunur), tirman (merdiven),
+ * kay (kaydıraktan kayarken kollar havada), zipla (trambolin). */
+export type Poz = 'tutun' | 'otur' | 'tirman' | 'kay' | 'zipla';
+
+/** Bir şeye binme: çocuk anchor'a bağlanır (anchor hareket ettikçe o da gider), süre bitince inis noktasına iner. */
+export type BinGorev = { t: 'bin'; anchor: THREE.Object3D; at: THREE.Vector3; ry: number; poz: Poz; dur: number; inis: THREE.Vector3; inisRy: number };
+
+export type Task =
   | { t: 'walk'; to: THREE.Vector3 }
   | { t: 'water'; at: THREE.Vector3; dur: number }
   | { t: 'cheer'; dur: number }
   | { t: 'wave'; dur: number }
   | { t: 'idle'; dur: number }
   | { t: 'face'; at: THREE.Vector3 }
-  | { t: 'swing' }
-  | { t: 'sit'; at: THREE.Vector3; look: THREE.Vector3; dur: number };
+  | { t: 'sit'; at: THREE.Vector3; look: THREE.Vector3; dur: number }
+  | BinGorev;
 
 export class Kid {
   group = new THREE.Group();
@@ -28,7 +35,18 @@ export class Kid {
   private tt = 0; // görevdeki süre
   private walkPhase = 0;
   private cur: Task | undefined; // şu anki görev (yeni göreve geçişi anlamak için)
-  onSwing = false;
+  /** Bindiği şey (salıncağın oturağı, kaydırak, tahterevalli…); binmemişse null. */
+  binik: THREE.Object3D | null = null;
+  private binGorev: BinGorev | null = null;
+  private zemin: THREE.Object3D | null = null; // inince döneceği yer (sahne)
+  /** Binişteki duruş: eşya (ör. kaydırak) yolun neresindeyse onu değiştirir. */
+  binPoz: Poz = 'otur';
+  /** Bindiğinden beri geçen süre (eşyalar hareketlerini buna göre yapar). */
+  binT = 0;
+  /** Şu anki işleri boş zamanda kendi seçtiyse true (dışarıdan iş verilince false). */
+  bos = false;
+  /** Eşya bekletiyor: biniş süresi işlemez (tahterevallide öbür çocuk gelene kadar). Her kare yeniden istenir. */
+  bekle = false;
   /** Sulamaya başlayınca (su sesi için). */
   onSula?: () => void;
   /** Sulama sırasında damla üretmek için (sahne bağlar). */
@@ -120,22 +138,43 @@ export class Kid {
   /** Yapılacakları sıraya ekle (clear: önce mevcutları sil). */
   plan(tasks: Task[], clear = false) {
     if (clear) {
+      this.in();
       this.tasks = [];
       this.tt = 0;
     }
+    this.bos = false;
     this.tasks.push(...tasks);
+  }
+
+  /** Bu iş hâlâ sırada mı (oyun eşyasının yerini ayırmak için). */
+  sirada(t: Task) {
+    return this.tasks.includes(t);
+  }
+
+  /** Bindiği şeyden in (iniş noktasına). */
+  in() {
+    const g = this.binGorev;
+    if (!this.binik || !g) return;
+    (this.zemin ?? this.group.parent)?.add(this.group);
+    this.group.position.copy(g.inis);
+    this.group.rotation.set(0, g.inisRy, 0);
+    this.root.position.y = 0;
+    this.binik = null;
+    this.binGorev = null;
+  }
+
+  /** Zıplarken ne kadar yukarıda (trambolin minderi buna göre çöker). */
+  get yukseklik() {
+    return this.root.position.y;
   }
 
   /** Mevcut işini bırakıp hemen sevinsin. */
   react(kind: 'cheer' | 'wave') {
     const cur = this.tasks[0];
     const front: Task = kind === 'cheer' ? { t: 'cheer', dur: 1.6 } : { t: 'wave', dur: 1.8 };
-    if (cur && cur.t === 'swing') {
-      // salıncaktayken sadece el sallar/sevinir, inmez
-      this.tasks.unshift(front);
-    } else {
-      this.tasks.unshift(front);
-    }
+    // bir şeye binmişken sadece el sallar/sevinir, inmez (bin işi sırada kalır, tt'si sıfırlanmaz)
+    if (cur?.t === 'bin' && this.binik) this.binTT = this.tt;
+    this.tasks.unshift(front);
     this.tt = 0;
   }
 
@@ -163,8 +202,13 @@ export class Kid {
     this.head.rotation.z = lerp(this.head.rotation.z, o.head ?? 0);
   }
 
+  private binTT = 0; // binişin, araya giren sevinmeden önceki süresi
+
   update(dt: number, time: number, idle: () => Task[]) {
-    if (!this.tasks.length) this.plan(idle());
+    if (!this.tasks.length) {
+      this.tasks.push(...idle());
+      this.bos = true;
+    }
     const task = this.tasks[0];
     this.tt += dt;
     const done = () => {
@@ -173,9 +217,25 @@ export class Kid {
     };
     this.can.visible = task?.t === 'water';
     if (task !== this.cur) {
+      const once = this.cur;
       this.cur = task;
       if (task?.t === 'water') this.onSula?.();
+      if (task?.t === 'bin') {
+        if (this.binGorev === task) {
+          this.tt = this.binTT; // sevinip el salladıktan sonra binişe kaldığı yerden devam
+        } else {
+          this.in();
+          this.zemin = this.group.parent;
+          task.anchor.add(this.group);
+          this.group.position.copy(task.at);
+          this.group.rotation.set(0, task.ry, 0);
+          this.binik = task.anchor;
+          this.binGorev = task;
+          this.binPoz = task.poz;
+        }
+      } else if (this.binik && once?.t === 'bin' && !this.tasks.includes(once)) this.in();
     }
+    if (this.binik && !(this.binGorev && this.tasks.includes(this.binGorev))) this.in(); // biniş işi silindiyse in
     switch (task?.t) {
       case 'walk': {
         const pos = this.group.position;
@@ -211,12 +271,14 @@ export class Kid {
       }
       case 'cheer': {
         const j = Math.abs(Math.sin(this.tt * 7.5));
-        this.pose({ aL: 0, aR: 0, aLz: 2.6 + Math.sin(this.tt * 15) * 0.2, aRz: -2.6 - Math.sin(this.tt * 15) * 0.2, y: this.onSwing ? 0 : j * 0.28, lL: -j * 0.3, lR: -j * 0.3 }, dt);
+        const oturuyor = !!this.binik && this.binPoz !== 'zipla';
+        this.pose({ aL: 0, aR: 0, aLz: 2.6 + Math.sin(this.tt * 15) * 0.2, aRz: -2.6 - Math.sin(this.tt * 15) * 0.2, y: this.binik ? 0 : j * 0.28, lL: oturuyor ? -1.45 : -j * 0.3, lR: oturuyor ? -1.45 : -j * 0.3 }, dt);
         if (this.tt > task.dur) done();
         break;
       }
       case 'wave': {
-        this.pose({ aRz: -2.7 + Math.sin(this.tt * 12) * 0.35, aL: 0, head: Math.sin(this.tt * 3) * 0.12, lL: this.onSwing ? -1.4 : 0, lR: this.onSwing ? -1.4 : 0 }, dt);
+        const oturuyor = !!this.binik && this.binPoz !== 'zipla';
+        this.pose({ aRz: -2.7 + Math.sin(this.tt * 12) * 0.35, aL: 0, head: Math.sin(this.tt * 3) * 0.12, lL: oturuyor ? -1.4 : 0, lR: oturuyor ? -1.4 : 0 }, dt);
         if (this.tt > task.dur) done();
         break;
       }
@@ -240,10 +302,40 @@ export class Kid {
         if (this.tt > task.dur) done();
         break;
       }
-      case 'swing': {
-        // oturma pozu, iplere tutunur; salıncak sahne tarafından sallanır
-        this.pose({ lL: -1.45, lR: -1.45, aL: -2.6, aR: -2.6, aLz: 0.25, aRz: -0.25, head: Math.sin(time * 1.6) * 0.05 }, dt);
-        if (this.tt > 14) done();
+      case 'bin': {
+        // eşya (salıncak, kaydırak…) anchor'ı kendisi hareket ettirir; burada yalnız duruş
+        if (this.bekle) {
+          this.tt -= dt;
+          this.bekle = false;
+        }
+        this.binT = this.tt;
+        const head = Math.sin(time * 1.6) * 0.05;
+        switch (this.binPoz) {
+          case 'tutun': // salıncak: oturur, iplere tutunur
+            this.pose({ lL: -1.45, lR: -1.45, aL: -2.6, aR: -2.6, aLz: 0.25, aRz: -0.25, head }, dt);
+            break;
+          case 'otur': // tahterevalli: oturur, öndeki tutamağa tutunur
+            this.pose({ lL: -1.1, lR: -1.1, aL: -1.15, aR: -1.15, aLz: 0.2, aRz: -0.2, head }, dt);
+            break;
+          case 'kay': // kayarken kollar havada
+            this.pose({ lL: -1.45, lR: -1.45, aL: 0, aR: 0, aLz: 2.5, aRz: -2.5, head: 0 }, dt);
+            break;
+          case 'tirman': {
+            const s = Math.sin(time * 9);
+            this.pose({ lL: -0.7 + s * 0.55, lR: -0.7 - s * 0.55, aL: -2.5 + s * 0.45, aR: -2.5 - s * 0.45, head: 0 }, dt);
+            break;
+          }
+          case 'zipla': {
+            const u = (this.tt % 0.8) / 0.8;
+            const h = Math.sin(u * Math.PI);
+            this.pose({ lL: -h * 0.5, lR: -h * 0.5, aL: 0, aR: 0, aLz: 0.3 + h * 2.2, aRz: -0.3 - h * 2.2, y: h * 0.55, head: Math.sin(time * 4) * 0.08 }, dt);
+            break;
+          }
+        }
+        if (this.tt > task.dur) {
+          done();
+          this.in();
+        }
         break;
       }
     }

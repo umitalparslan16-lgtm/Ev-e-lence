@@ -1331,11 +1331,11 @@ select {
   right: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .g3d-nav button {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: #ffffffd9;
@@ -1524,6 +1524,37 @@ select {
   background: #e3f7ec;
   border-color: var(--green);
   color: var(--ink);
+}
+.dk-sekmeler .dk-sekme {
+  font-size: 0.86rem;
+}
+/* Oyun alanı: yer seçme ipucu, taşı/çevir düğmeleri */
+.oyun-yer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.oyun-yer-ico {
+  font-size: 1.6rem;
+  vertical-align: middle;
+}
+.oyun-araclar {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+.oyun-araclar .btn {
+  font-size: 1.05rem;
+  padding: 12px 16px;
+}
+.shop-ico svg,
+.al-ico svg,
+.oyun-yer-ico svg {
+  display: inline-block;
+  vertical-align: middle;
 }
 .dk-baslik {
   margin: 10px 4px 2px;

@@ -3,7 +3,7 @@
 // Satın alma yalnızca store.ts › satinAl() ile yapılır.
 
 export type Para = 'seeds' | 'gold';
-export type Bolum = 'bitki' | 'oyuncak' | 'sus' | 'ikram' | 'dost';
+export type Bolum = 'bitki' | 'oyuncak' | 'sus' | 'ikram' | 'dost' | 'oyun';
 /** Kedinin süslerinin takıldığı yer: her yerde aynı anda bir süs. */
 export type Yuva = 'bas' | 'yuz' | 'boyun' | 'sirt' | 'ayak';
 
@@ -21,6 +21,10 @@ const bitki = (ico: string, ad: string, fiyat: number): Urun => ({ id: ico, ico,
 const oyuncak = (ico: string, ad: string, fiyat: number): Urun => ({ id: ico, ico, ad, para: 'gold', fiyat, bolum: 'oyuncak' });
 const sus = (id: string, ico: string, ad: string, fiyat: number, yuva: Yuva): Urun => ({ id, ico, ad, para: 'gold', fiyat, bolum: 'sus', yuva });
 const dost = (id: string, ico: string, ad: string, fiyat: number): Urun => ({ id, ico, ad, para: 'gold', fiyat, bolum: 'dost' });
+const oyun = (id: string, ico: string, ad: string, fiyat: number): Urun => ({ id, ico, ad, para: 'seeds', fiyat, bolum: 'oyun' });
+
+/** Oyun alanındaki yer sayısı (3 sütun × 4 sıra). */
+export const OYUN_YER = 12;
 
 export const URUNLER: Urun[] = [
   bitki('🌷', 'Lale', 1),
@@ -62,6 +66,12 @@ export const URUNLER: Urun[] = [
   dost('tavsan', '🐰', 'Tavşan', 10),
   dost('civciv', '🐥', 'Tavuk ve civcivler', 12),
   dost('kuzu', '🐑', 'Kuzu', 15),
+
+  // Oyun alanı (⭐): alınınca çocuk parlayan bir yere koyar; yeri değiştirilir, çevrilir, satılmaz.
+  oyun('trambolin', '🤸', 'Trambolin', 6),
+  oyun('salincak', '🎠', 'Çift salıncak', 6),
+  oyun('tahterevalli', '⚖️', 'Tahterevalli', 6),
+  oyun('kaydirak', '🛝', 'Kaydırak', 8),
 ];
 
 const BY_ID = new Map(URUNLER.map((u) => [u.id, u]));
