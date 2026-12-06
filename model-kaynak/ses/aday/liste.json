@@ -1,0 +1,50 @@
+{
+ "dogal-1.mp3": {
+  "tarif": "Hoopoe bird call: exactly three quick hollow 'hoop-hoop-hoop' notes in rapid succession, isolated bird sound on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "dogal-2.mp3": {
+  "tarif": "Hoopoe bird call: exactly three quick hollow 'hoop-hoop-hoop' notes in rapid succession, isolated bird sound on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "ince-1.mp3": {
+  "tarif": "High-pitched hoopoe bird call: exactly three quick thin bright 'pu-pu-pu' notes in rapid succession, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "ince-2.mp3": {
+  "tarif": "High-pitched hoopoe bird call: exactly three quick thin bright 'pu-pu-pu' notes in rapid succession, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "keskin-1.mp3": {
+  "tarif": "Sharp crisp hoopoe bird call: exactly three short clear punchy 'hup-hup-hup' notes, fast, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "keskin-2.mp3": {
+  "tarif": "Sharp crisp hoopoe bird call: exactly three short clear punchy 'hup-hup-hup' notes, fast, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "tatli-1.mp3": {
+  "tarif": "Sweet soft hoopoe bird call: exactly three quick gentle rounded 'oop-oop-oop' notes, slightly higher pitch, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ },
+ "tatli-2.mp3": {
+  "tarif": "Sweet soft hoopoe bird call: exactly three quick gentle rounded 'oop-oop-oop' notes, slightly higher pitch, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.0,
+  "etki": 0.6
+ }
+}
