@@ -1,0 +1,34 @@
+{
+  "_aciklama": "Ses efekti denemeleri (ElevenLabs). Bu dosya değişince .github/workflows/ses-efektleri.yml çalışır, scripts/gen-sfx.py yalnız henüz üretilmemiş denemeleri üretir ve model-kaynak/ses/aday/ içine kaydeder. Bir ses ya düz tarif (sure: duration_seconds, deneme: deneme_sayisi) ya da {tarif, sure, deneme}. Kuşun ötüşü scripts/kus-sesi.py ile, diğerleri scripts/ses-temizle.py ile temizlenip src/assets/ses/ içine konur.",
+  "model_id": "eleven_text_to_sound_v3",
+  "duration_seconds": 2.0,
+  "prompt_influence": 0.6,
+  "deneme_sayisi": 2,
+  "sesler": {
+    "dogal": "Hoopoe bird call: exactly three quick hollow 'hoop-hoop-hoop' notes in rapid succession, isolated bird sound on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+    "ince": "High-pitched hoopoe bird call: exactly three quick thin bright 'pu-pu-pu' notes in rapid succession, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+    "keskin": "Sharp crisp hoopoe bird call: exactly three short clear punchy 'hup-hup-hup' notes, fast, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+    "tatli": "Sweet soft hoopoe bird call: exactly three quick gentle rounded 'oop-oop-oop' notes, slightly higher pitch, isolated on a completely silent background, studio-clean, no ambience, no hum, no hiss",
+    "kanat": {
+      "tarif": "Close-up sound of a small bird quickly flapping its wings as it takes off: a short soft feathery flutter, a quick burst of wing beats, no bird call, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+      "sure": 1.2
+    },
+    "miyav": {
+      "tarif": "A single short cute meow from a small kitten, sweet, soft and high-pitched, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+      "sure": 1.0,
+      "deneme": 3
+    },
+    "mirr": {
+      "tarif": "A happy little kitten greeting: a cute chirpy trill 'mrrp' followed by a short soft contented purr, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+      "sure": 1.6
+    },
+    "su": {
+      "tarif": "A small watering can gently pouring water onto garden soil and leaves: a soft natural trickle and light patter, close up, no birds, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+      "sure": 2.5
+    },
+    "sicrama": {
+      "tarif": "A single small gentle water splash: a pebble plopping into a calm garden pond, soft and natural, close up, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+      "sure": 1.0
+    }
+  }
+}

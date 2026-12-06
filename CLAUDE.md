@@ -200,7 +200,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
      - Ayar: Ebeveyn köşesi › Ayarlar › "Hüdhüd'ün kuş sesi" (`settings.kusSesi`, varsayılan açık).
      - Test: `tests/kus-sesi.test.cjs` (`openApp(env, { init })` ile her `play()` kaydedilir).
      - Nasıl üretildi: ElevenLabs ses efekti (`eleven_text_to_sound_v3`, deneme başına ~18 kredi). MCP'deki dosyaları buradan
-       indirmek otomatik izin denetimine takıldı; çalışan yol `data/kus-sesi.json` değişince `.github/workflows/kus-sesi.yml`
+       indirmek otomatik izin denetimine takıldı; çalışan yol `data/ses-efektleri.json` değişince `.github/workflows/ses-efektleri.yml`
        → `scripts/gen-sfx.py`, gizli anahtarla üretip `model-kaynak/ses/aday/` içine kaydeder. `scripts/kus-sesi.py` ötüşün
        perde eğrisini ve zarfını ölçüp kuşu yeniden kurar (gürültü hiç alınmaz). Seçilen kaynak `ince-2.mp3`, perde ×1.
        Sevilmeyenler: kodla yapılmış sevimli "hüd-hüd" (2. örnek); "ince" tarifi perdeyi değiştirmedi.
