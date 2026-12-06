@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { Hudhud } from './Art';
+import { HudhudResim } from './HudhudResim';
 import { useBubble, say, lineText, type LineId } from '../lib/voice';
 import { useStore, go, pendingStops, type Route } from '../lib/store';
 import { sfx, stopAll } from '../lib/audio';
@@ -11,7 +11,7 @@ export function Guide({ line, onTap }: { line?: LineId; onTap?: () => void }) {
   return (
     <div class="guide">
       <button class="guide-bird" onClick={() => (onTap ? onTap() : line && say(line))} aria-label="Hüdhüd'ü dinle">
-        <Hudhud size={120} talking={speaking} />
+        <HudhudResim size={120} talking={speaking} />
       </button>
       {bubble && <div class="bubble">{bubble}</div>}
     </div>
@@ -91,7 +91,7 @@ export function Celebrate({
           ))}
         </div>
         <div class={`big-star ${[...icon].length > 1 ? 'many' : ''}`}>{icon}</div>
-        <Hudhud size={150} talking={speaking} flying={speaking} />
+        <HudhudResim size={150} talking={speaking} flying={speaking} />
         <p class="rest-text">{lineText(line)}</p>
         {again && (
           <button class="btn primary big" onClick={again}>

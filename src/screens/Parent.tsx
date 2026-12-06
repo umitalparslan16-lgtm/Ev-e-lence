@@ -453,7 +453,7 @@ function About() {
       <h4>Denemeler</h4>
       <p class="note">Yeni görünüşler önce burada denenir; onaylanmadan oyuna geçmez.</p>
       <a class="btn deneme-link" href="./deneme.html">
-        🧪 Yeni Hüdhüd denemesi
+        🧪 Hüdhüd ve akıcılık denemesi
       </a>
       <p class="note">Sürüm: {__BUILD__}</p>
     </div>

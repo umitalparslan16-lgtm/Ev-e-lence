@@ -10,6 +10,8 @@ after(async () => env.close());
 test('ilk açılış: ad girilir, ana ekran gelir', async () => {
   const page = await openApp(env);
   await page.waitForSelector('.setup input');
+  // Ad kutusu düz bir form alanı olmalı (bahçedeki "tarla" stiliyle karışmamalı; 6 Aralık 2026'da karışıyordu)
+  assert.equal(await page.$eval('.setup .field', (e) => getComputedStyle(e).display), 'flex');
   await page.fill('.setup input', 'Deneme');
   await page.click('.setup .btn.primary');
   await page.waitForSelector('.splash');

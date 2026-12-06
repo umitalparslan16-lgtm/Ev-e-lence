@@ -49,9 +49,12 @@ koyar ve telefonun paylaşma menüsünü açar; oradan Drive seçilir. "Yedekten
 yüklemeden önce yedeğin tarihi ve yıldızları gösterilir, yedek şu anki ilerlemeden eskiyse uyarılır. Ayrıca uygulama,
 tarayıcının yer açarken verileri kendiliğinden silmemesini ister.
 
-**Denemeler** (Ebeveyn köşesi › Hakkında): yeni görünüşler önce ayrı bir sayfada (`deneme.html`) denenir; şu anki ve
-yeni Hüdhüd yan yana durur, ekranda akıcılık ölçer vardır. Ebeveyn onaylamadan oyuna geçmez. Yeni Hüdhüd, Canva'da
-çizilmiş resimlerden hazırlanan karelerle (`src/assets/hudhud/`, `scripts/hudhud-kareler.py`) çizgi film gibi hareket eder.
+**Hüdhüd**, Canva'da çizilmiş resimlerden hazırlanan karelerle (`src/components/HudhudResim.tsx`, `src/assets/hudhud/`,
+`scripts/hudhud-kareler.py`) çizgi film gibi hareket eder: nefes alır, göz kırpar, konuşurken gagasını oynatır, uçarak
+gelir, kutlamada kanat çırpar. 3B çizim kullanmaz, telefonu az yorar.
+
+**Denemeler** (Ebeveyn köşesi › Hakkında): yeni görünüşler önce ayrı bir sayfada (`deneme.html`) denenir; ekranda
+akıcılık ölçer (kare/sn) vardır. Ebeveyn onaylamadan oyuna geçmez.
 
 ## Hüdhüd'ün sesi
 

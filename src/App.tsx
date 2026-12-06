@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, useRoute, update, getState, rollDay } from './lib/store';
 import { say } from './lib/voice';
-import { Hudhud } from './components/Art';
+import { HudhudResim } from './components/HudhudResim';
 import { Home, Setup, Station } from './screens/Home';
 import { Listen } from './screens/Listen';
 import { Read } from './screens/Read';
@@ -48,7 +48,7 @@ export function App() {
           say('hosgeldin');
         }}
       >
-        <Hudhud size={230} />
+        <HudhudResim size={230} />
         <h1>{s.childName}</h1>
         <button class="btn primary big">Dokun, başlayalım ▶️</button>
       </div>
@@ -68,7 +68,7 @@ export function App() {
         <div class="overlay" onClick={() => setRest(false)}>
           <div class="celebrate">
             <div class="big-star">🌙</div>
-            <Hudhud size={120} />
+            <HudhudResim size={120} />
             <p class="rest-text">Bugün çok güzel çalıştın!</p>
             <button class="btn primary big">Tamam</button>
           </div>

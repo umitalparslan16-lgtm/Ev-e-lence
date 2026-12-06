@@ -2,14 +2,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf } from '../lib/data';
 import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getState, waitingApproval, clearNews, readTarget, type State } from '../lib/store';
 import { say, setBubble, lineText, type LineId } from '../lib/voice';
-import { Hudhud } from '../components/Art';
+import { HudhudResim } from '../components/HudhudResim';
 import { Guide, Stars, TopBar, Screen, Celebrate } from '../components/UI';
 
 export function Setup() {
   const [name, setName] = useState('');
   return (
     <Screen class="setup">
-      <Hudhud size={200} />
+      <HudhudResim size={200} />
       <h1>Hüdhüd ile Kur'an</h1>
       <p class="note">Ebeveyn için: Hüdhüd çocuğunuzu adıyla karşılayacak. Ad ve kayıtlar yalnızca bu telefonda saklanır.</p>
       <label class="field">
@@ -176,7 +176,7 @@ function MapView({ cur }: { cur: number }) {
               <span class="stop-label">{page.title}</span>
               {page.no === cur && (
                 <span class="stop-bird">
-                  <Hudhud size={74} />
+                  <HudhudResim size={74} />
                 </span>
               )}
             </button>

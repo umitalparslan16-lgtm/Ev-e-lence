@@ -1,8 +1,8 @@
-// Deneme sayfası (deneme.html): yeni Hüdhüd (Canva çiziminden, resimli) şu anki 3B kuşla yan yana.
-// Ebeveyn telefonda açıp hem görünüşe hem akıcılığa bakar. Çocuğun oyununa dokunmaz.
+// Deneme sayfası (deneme.html): yeni görünüşler oyuna geçmeden önce burada denenir. Ebeveyn telefonda açıp hem
+// görünüşe hem akıcılığa (kare/sn ölçer) bakar. Çocuğun oyununa dokunmaz.
+// 6 Aralık 2026: resimli Hüdhüd burada denendi (60 kare/sn), onaylandı ve oyuna geçti.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Hudhud } from './components/Art';
 import { HudhudResim } from './components/HudhudResim';
 import { registerSW } from './lib/sw';
 import './styles.css';
@@ -69,19 +69,19 @@ function Deneme() {
       <div class="dn-card">
         <div class="dn-pair">
           <div>
-            <Hudhud size={150} talking={talking} flying={flying} />
-            <span class="dn-label">Şu anki</span>
+            <HudhudResim size={74} talking={talking} flying={flying} />
+            <span class="dn-label">Haritada</span>
           </div>
           <div>
-            <HudhudResim size={150} talking={talking} flying={flying} flip />
-            <span class="dn-label new">Yeni</span>
+            <HudhudResim size={120} talking={talking} flying={flying} flip />
+            <span class="dn-label">Rehber boyu</span>
           </div>
         </div>
       </div>
 
       <div class="dn-card dn-big">
         <HudhudResim size={260} talking={talking} flying={flying} />
-        <span class="dn-label new">Yeni Hüdhüd yakından</span>
+        <span class="dn-label new">Hüdhüd yakından</span>
       </div>
 
       <div class="dn-row">

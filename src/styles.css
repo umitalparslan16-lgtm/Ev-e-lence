@@ -211,39 +211,6 @@ select {
   border-right-color: #fff;
   border-left: 0;
 }
-.hh3d {
-  position: relative;
-  display: inline-block;
-  vertical-align: middle;
-}
-.hh3d > .hudhud {
-  display: block;
-}
-/* 3B kuş yüklenirken 2B çizim görünmesin; gecikirse yine de gösterilsin */
-.hh3d.wait > .hudhud {
-  opacity: 0;
-  animation: hhShow 0.3s 1.2s forwards;
-}
-.hh3d.live > .hudhud {
-  display: none;
-}
-.hh3d.svg > .hudhud {
-  opacity: 1;
-  display: block;
-}
-@keyframes hhShow {
-  to {
-    opacity: 1;
-  }
-}
-.hh3d-canvas {
-  position: absolute;
-  pointer-events: none;
-  z-index: 3;
-}
-.hh3d.svg > .hh3d-canvas {
-  display: none;
-}
 /* Resimli Hüdhüd (HudhudResim.tsx): kareler üst üste, yalnız biri görünür; hareketler yalnız transform */
 .hh2d {
   position: relative;
@@ -323,59 +290,6 @@ select {
   .hh2d-b,
   .hh2d-b.talk {
     animation: none;
-  }
-}
-.hudhud {
-  overflow: visible;
-  filter: drop-shadow(0 3px 3px rgba(80, 40, 10, 0.12));
-}
-.hudhud .hh-body {
-  animation: bob 2.4s ease-in-out infinite;
-  transform-origin: 90px 130px;
-}
-.hudhud .hh-crest {
-  transform-origin: 56px 44px;
-  animation: crestIdle 5s ease-in-out infinite;
-}
-.hudhud.talking .hh-crest {
-  animation: crest 0.45s ease-in-out infinite alternate;
-}
-.hudhud.talking .hh-body {
-  animation: bob 0.6s ease-in-out infinite;
-}
-.hudhud .hh-sparkles {
-  opacity: 0;
-}
-.hudhud.talking .hh-sparkles {
-  animation: sparkle 0.9s ease-in-out infinite alternate;
-}
-@keyframes sparkle {
-  from {
-    opacity: 0.2;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes crestIdle {
-  0%,
-  80%,
-  100% {
-    transform: none;
-  }
-  88% {
-    transform: scale(1.08) rotate(-4deg);
-  }
-}
-@keyframes bob {
-  50% {
-    transform: translateY(-3px) rotate(-2deg);
-  }
-}
-@keyframes crest {
-  to {
-    transform: rotate(-8deg) scale(1.06);
   }
 }
 @keyframes pop {
@@ -1050,7 +964,8 @@ select {
   padding: 0 30px;
   position: relative;
 }
-.field {
+/* 2B bahçedeki tarla (ayarlardaki .field kutularıyla karışmasın) */
+.field-wrap > .field {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;

@@ -1,5 +1,5 @@
-// Deneme sayfası (deneme.html): yeni, resimli Hüdhüd (Canva çiziminden) şu anki 3B kuşla yan yana, akıcılık ölçerle.
-// Oyundaki kuş, ebeveyn onaylayana kadar eski görünüşte kalmalı.
+// Resimli Hüdhüd (Canva çiziminden) ve deneme sayfası (deneme.html, akıcılık ölçerli).
+// 6 Aralık 2026: ebeveyn resimli kuşu onayladı; oyundaki bütün kuşlar resimli, 3B Hüdhüd kaldırıldı.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, openApp, start, openParent } = require('./yardimci.cjs');
@@ -16,10 +16,10 @@ const waitFrame = (page, re, label) =>
     .waitForFunction((src) => [...document.querySelectorAll('.hh2d-b')].some((e) => new RegExp(src).test(e.dataset.f)), re.source, { timeout: 6000 })
     .catch(() => assert.fail(label));
 
-test('deneme sayfası: eski ve yeni kuş çizilir, kareler yüklenir, konuşur, uçar', async () => {
+test('deneme sayfası: resimli kuşlar çizilir, kareler yüklenir, konuşur, uçar', async () => {
   const page = await openApp(env, { sayfa: 'deneme.html' });
-  await page.waitForSelector('.hh3d.live', { timeout: 20000 });
-  assert.deepEqual(await looks(page), ['klasik', 'resim', 'resim']);
+  await page.waitForSelector('.hh2d img');
+  assert.deepEqual(await looks(page), ['resim', 'resim', 'resim']);
 
   // Bütün kareler yüklenmiş olmalı (kırık resim yok)
   await page.waitForFunction(() => [...document.querySelectorAll('.hh2d img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10000 });
@@ -60,24 +60,26 @@ test('deneme sayfası: eski ve yeni kuş çizilir, kareler yüklenir, konuşur, 
   // Kuşa dokununca havalanıp geri konar; hata olmamalı
   await page.click('.dn-big .hh2d', { force: true });
   await waitFrame(page, /^uc[12]$/, 'dokununca havalanmalı');
-  await page.waitForFunction(() => document.querySelectorAll('.hh2d-b')[1].dataset.f.match(/^(dur|kirp)$/), null, { timeout: 6000 });
-  assert.ok((await frames(page)).length === 2);
+  await page.waitForFunction(() => document.querySelector('.dn-big .hh2d-b').dataset.f.match(/^(dur|kirp)$/), null, { timeout: 6000 });
+  assert.equal((await frames(page)).length, 3);
   assert.deepEqual(page.errors, []);
 });
 
-test('oyundaki Hüdhüd eski görünüşte kalır; deneme sayfası Ebeveyn köşesinden açılır', async () => {
+test('oyundaki Hüdhüd resimli kuştur (3B çizim yok); deneme sayfası Ebeveyn köşesinden açılır', async () => {
   const page = await openApp(env, { state: { v: 5, childName: 'Test', setupDone: true, recSynced: true } });
+  await page.waitForSelector('.splash .hh2d img');
   await start(page);
-  await page.waitForSelector('.hh3d');
+  await page.waitForSelector('.stop-bird .hh2d');
   const inGame = await looks(page);
   assert.ok(inGame.length > 0);
-  assert.ok(inGame.every((l) => l === 'klasik'), `oyunda yeni görünüş olmamalı: ${inGame}`);
+  assert.ok(inGame.every((l) => l === 'resim'), `oyunda yalnız resimli kuş olmalı: ${inGame}`);
+  // Telefon yorulmasın: ana ekranda hiç WebGL tuvali açılmaz (eski 3B kuş her ekranda bir tane açıyordu)
+  assert.equal(await page.$$eval('canvas', (c) => c.length), 0);
 
   await openParent(page);
   await page.click('.tab >> nth=3');
   await Promise.all([page.waitForURL(/deneme\.html$/), page.click('.deneme-link')]);
   await page.waitForSelector('.hh2d img');
-  await page.waitForSelector('.hh3d.live', { timeout: 20000 });
   // Geri dönüş bağlantısı uygulamaya götürür
   await Promise.all([page.waitForURL((u) => !/deneme/.test(u.pathname)), page.click('.deneme .topbar a')]);
   await page.waitForSelector('.stop, .splash');
