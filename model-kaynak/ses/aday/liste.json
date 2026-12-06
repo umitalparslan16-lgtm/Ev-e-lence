@@ -46,5 +46,71 @@
   "model": "eleven_text_to_sound_v3",
   "sure": 2.0,
   "etki": 0.6
+ },
+ "kanat-1.mp3": {
+  "tarif": "Close-up sound of a small bird quickly flapping its wings as it takes off: a short soft feathery flutter, a quick burst of wing beats, no bird call, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
+ },
+ "kanat-2.mp3": {
+  "tarif": "Close-up sound of a small bird quickly flapping its wings as it takes off: a short soft feathery flutter, a quick burst of wing beats, no bird call, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
+ },
+ "miyav-1.mp3": {
+  "tarif": "A single short cute meow from a small kitten, sweet, soft and high-pitched, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.0,
+  "etki": 0.6
+ },
+ "miyav-2.mp3": {
+  "tarif": "A single short cute meow from a small kitten, sweet, soft and high-pitched, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.0,
+  "etki": 0.6
+ },
+ "miyav-3.mp3": {
+  "tarif": "A single short cute meow from a small kitten, sweet, soft and high-pitched, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.0,
+  "etki": 0.6
+ },
+ "mirr-1.mp3": {
+  "tarif": "A happy little kitten greeting: a cute chirpy trill 'mrrp' followed by a short soft contented purr, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.6,
+  "etki": 0.6
+ },
+ "mirr-2.mp3": {
+  "tarif": "A happy little kitten greeting: a cute chirpy trill 'mrrp' followed by a short soft contented purr, close-mic, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.6,
+  "etki": 0.6
+ },
+ "su-1.mp3": {
+  "tarif": "A small watering can gently pouring water onto garden soil and leaves: a soft natural trickle and light patter, close up, no birds, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.5,
+  "etki": 0.6
+ },
+ "su-2.mp3": {
+  "tarif": "A small watering can gently pouring water onto garden soil and leaves: a soft natural trickle and light patter, close up, no birds, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 2.5,
+  "etki": 0.6
+ },
+ "sicrama-1.mp3": {
+  "tarif": "A single small gentle water splash: a pebble plopping into a calm garden pond, soft and natural, close up, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.0,
+  "etki": 0.6
+ },
+ "sicrama-2.mp3": {
+  "tarif": "A single small gentle water splash: a pebble plopping into a calm garden pond, soft and natural, close up, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.0,
+  "etki": 0.6
  }
 }
