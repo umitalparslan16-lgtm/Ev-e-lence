@@ -62,8 +62,11 @@ async function setup() {
   };
 }
 
-/** Uygulamayı açar. state verilirse localStorage'a, recs (anahtar listesi) verilirse IndexedDB'ye yazar. */
-async function openApp(env, { state, recs = [] } = {}) {
+/**
+ * Uygulamayı açar. state verilirse localStorage'a, recs (anahtar listesi) verilirse IndexedDB'ye yazar.
+ * sayfa: index.html yerine açılacak sayfa (ör. 'deneme.html').
+ */
+async function openApp(env, { state, recs = [], sayfa = '' } = {}) {
   const ctx = await env.browser.newContext({
     viewport: { width: 393, height: 873 },
     isMobile: true,
@@ -83,7 +86,7 @@ async function openApp(env, { state, recs = [] } = {}) {
     // Ses dosyası bulunamaması (geliştirme makinesinde kıraat sesleri yok) hata sayılmaz
     if (m.type() === 'error' && !/Failed to load resource|net::ERR_|NotSupportedError|play\(\)/.test(m.text())) page.errors.push(m.text());
   });
-  await page.goto(env.url);
+  await page.goto(env.url + sayfa);
   if (state || recs.length) {
     await page.evaluate(
       async ([state, recs]) => {

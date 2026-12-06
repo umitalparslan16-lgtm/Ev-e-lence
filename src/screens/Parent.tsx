@@ -450,6 +450,11 @@ function About() {
         <li>Kelime zamanlaması: quran-align, Collin Fair (CC BY 4.0).</li>
         <li>Yazı tipi: Scheherazade New, SIL (OFL).</li>
       </ul>
+      <h4>Denemeler</h4>
+      <p class="note">Yeni görünüşler önce burada denenir; onaylanmadan oyuna geçmez.</p>
+      <a class="btn deneme-link" href="./deneme.html">
+        🧪 Yeni Hüdhüd denemesi
+      </a>
       <p class="note">Sürüm: {__BUILD__}</p>
     </div>
   );

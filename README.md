@@ -49,6 +49,9 @@ koyar ve telefonun paylaşma menüsünü açar; oradan Drive seçilir. "Yedekten
 yüklemeden önce yedeğin tarihi ve yıldızları gösterilir, yedek şu anki ilerlemeden eskiyse uyarılır. Ayrıca uygulama,
 tarayıcının yer açarken verileri kendiliğinden silmemesini ister.
 
+**Denemeler** (Ebeveyn köşesi › Hakkında): yeni görünüşler önce ayrı bir sayfada (`deneme.html`) denenir; şu anki ve
+yeni Hüdhüd yan yana durur, ekranda akıcılık ölçer vardır. Ebeveyn onaylamadan oyuna geçmez.
+
 ## Hüdhüd'ün sesi
 
 Hüdhüd'ün **tek bir sesi** vardır. Cümleler `data/hudhud-lines.json`, oyundaki harf sorusu

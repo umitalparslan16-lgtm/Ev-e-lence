@@ -1,6 +1,6 @@
 // Uygulamanın kendi çizimleri: Hüdhüd kuşu ve kedi yavrusu.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { BirdHandle } from '../hudhud3d/stage';
+import type { BirdHandle, Look } from '../hudhud3d/stage';
 
 // ---- 3B Hüdhüd: three.js ayrı parça olarak yüklenir; WebGL yoksa aşağıdaki 2B çizim gösterilir ----
 type Stage = typeof import('../hudhud3d/stage');
@@ -21,7 +21,21 @@ const stageReady: Promise<Stage | null> = import('../hudhud3d/stage')
  * Hüdhüd. 3B çizilebiliyorsa kanat çırpan, uçarak gelen, konuşurken gagasını ve tepeliğini oynatan
  * canlı kuş; yoksa 2B çizim. fly: ekrana uçarak gelsin / dokununca havalansın; flying: havada kalsın.
  */
-export function Hudhud({ size = 110, talking = false, flip = false, fly, flying = false }: { size?: number; talking?: boolean; flip?: boolean; fly?: boolean; flying?: boolean }) {
+export function Hudhud({
+  size = 110,
+  talking = false,
+  flip = false,
+  fly,
+  flying = false,
+  look,
+}: {
+  size?: number;
+  talking?: boolean;
+  flip?: boolean;
+  fly?: boolean;
+  flying?: boolean;
+  look?: Look;
+}) {
   const host = useRef<HTMLSpanElement>(null);
   const bird = useRef<BirdHandle | null>(null);
   const [mode, setMode] = useState(mode3d);
@@ -31,7 +45,7 @@ export function Hudhud({ size = 110, talking = false, flip = false, fly, flying 
     let dead = false;
     const start = (st: Stage | null) => {
       if (dead) return;
-      bird.current = st ? st.createBird(host.current!, { size, fly: canFly, flip }) : null;
+      bird.current = st ? st.createBird(host.current!, { size, fly: canFly, flip, look }) : null;
       setMode(bird.current ? 'live' : 'svg');
       bird.current?.set({ talking, flying });
     };
@@ -42,14 +56,14 @@ export function Hudhud({ size = 110, talking = false, flip = false, fly, flying 
       bird.current?.dispose();
       bird.current = null;
     };
-  }, [size, flip, canFly]);
+  }, [size, flip, canFly, look]);
 
   useEffect(() => {
     bird.current?.set({ talking, flying });
   }, [talking, flying, mode]);
 
   return (
-    <span class={`hh3d ${mode}`} ref={host} style={{ width: `${size}px`, height: `${size * 0.9}px` }} onPointerDown={() => bird.current?.poke()}>
+    <span class={`hh3d ${mode}`} data-look={look ?? 'klasik'} ref={host} style={{ width: `${size}px`, height: `${size * 0.9}px` }} onPointerDown={() => bird.current?.poke()}>
       <HudhudSvg size={size} talking={talking} flip={flip} />
     </span>
   );

@@ -1214,6 +1214,11 @@ select {
   margin-bottom: 6px;
   line-height: 1.4;
 }
+.about .deneme-link {
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

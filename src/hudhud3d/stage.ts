@@ -1,12 +1,14 @@
 // Hüdhüd'ün 3B sahnesi. Tek bir WebGL çizicisi bütün Hüdhüd'leri sırayla çizer ve her birini
 // kendi küçük tuvaline kopyalar (ekranda aynı anda birden çok Hüdhüd olabilir, tek WebGL bağlamı yeter).
 import * as THREE from 'three';
-import { buildHoopoe, HEIGHT, poseWings, shadowBlob, type Rig } from './model';
+import { buildHoopoe, HEIGHT, poseWings, shadowBlob, REST_CREST, type Look, type Rig } from './model';
+export type { Look } from './model';
 
 export type BirdOpts = {
   size: number; // yerleşimdeki kutunun genişliği (px); yükseklik 0.9 katı
   fly: boolean; // ekrana uçarak gelsin, dokununca havalansın
   flip?: boolean; // sola baksın
+  look?: Look; // görünüm (varsayılan: oyundaki klasik Hüdhüd)
 };
 export type BirdHandle = {
   set: (o: { talking?: boolean; flying?: boolean }) => void;
@@ -109,6 +111,7 @@ class Bird {
   private flapPh = 0;
   private flapAmp = 0;
   private crest = 0.25;
+  private restCrest = 0.25;
   private jaw = 0;
   private headYaw = -0.5;
   private headPitch = 0;
@@ -124,7 +127,9 @@ class Bird {
   private tuck = 0;
 
   constructor(private host: HTMLElement, private o: BirdOpts) {
-    this.rig = buildHoopoe();
+    this.rig = buildHoopoe(o.look);
+    this.restCrest = REST_CREST[o.look ?? 'klasik'];
+    this.crest = this.restCrest;
     this.ctx = this.canvas.getContext('2d')!;
     this.canvas.className = 'hh3d-canvas';
     const e = o.fly ? { l: 0.75, r: 0.75, t: 0.7, b: 0.1 } : { l: 0.3, r: 0.3, t: 0.35, b: 0.08 };
@@ -238,7 +243,7 @@ class Bird {
     let wantSpread = 0;
     let wantFlap = 0;
     let flapSpeed = 0;
-    let wantCrest = this.talking ? 0.85 : 0.25;
+    let wantCrest = this.talking ? 0.85 : this.restCrest;
     let wantPitch = 0;
     let wantTuck = 0;
     let hover = 0;
