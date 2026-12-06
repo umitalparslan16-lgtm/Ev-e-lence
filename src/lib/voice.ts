@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getState } from './store';
 import { loadRec, voiceKey } from './recorder';
-import { main, wordEl, konusma, otusSus } from './audio';
+import { main, wordEl, konusma, kusSus } from './audio';
 import linesJson from '../../data/hudhud-lines.json';
 
 // Hüdhüd'ün sabit cümleleri: data/hudhud-lines.json. {ad} = çocuğun adı.
@@ -135,7 +135,7 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
   wordEl.pause();
   bubble = text;
   speaking = konusma.on = true;
-  otusSus();
+  kusSus();
   emit();
   try {
     const rec = id ? await loadRec(voiceKey(id)) : undefined;
@@ -160,6 +160,15 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
       emit();
     }
   }
+}
+
+/** Hüdhüd'ü tamamen sustur: çalan cümle de, başlamak üzere olan cümle de iptal (balon metni kalır).
+ * Kutlama açılırken kullanılır: önce sevinç sesi, sonra kutlama cümlesi. */
+export function hush() {
+  token++;
+  quiet();
+  speaking = konusma.on = false;
+  emit();
 }
 
 /** Hüdhüd'ü sustur (balon metni kalır). */

@@ -2,10 +2,10 @@
 // Kareler scripts/hudhud-kareler.py ile hazırlanır (src/assets/hudhud/). 3B çizim yok; hareketler CSS dönüşümleri
 // ve kare değiştirmeyle yapılır, bu yüzden telefonu çok az yorar.
 // Özellikleri 3B Hüdhüd'le aynıdır: size, talking, flip, fly (uçarak gelsin / dokununca havalansın), flying.
-// Kuş sesi (otus, src/lib/audio.ts): uçarak gelip konunca, dokununca ve kutlamadan inince öter; ne zaman susacağına
-// otus() kendisi karar verir (konuşma, kıraat, kayıt, ayar).
+// Sesler (src/lib/audio.ts › efekt): uçarak gelip konunca öter; dokununca öter, havalanırsa kanadı pırpırlanır.
+// Kutlamadaki neşeli seri Celebrate'te (UI.tsx). Ne zaman susacağına efekt() kendisi karar verir (konuşma, kıraat, kayıt, ayar).
 import { useEffect, useRef } from 'preact/hooks';
-import { otus } from '../lib/audio';
+import { otus, efekt } from '../lib/audio';
 import durUrl from '../assets/hudhud/dur.webp';
 import konusUrl from '../assets/hudhud/konus.webp';
 import kirpUrl from '../assets/hudhud/kirp.webp';
@@ -209,7 +209,7 @@ class Kus {
     for (const a of this.anims.filter((a) => (a.effect as KeyframeEffect)?.target === this.g)) a.cancel();
     this.busy = true;
     this.anim(this.g, [{ transform: 'translateY(-38%)' }, { transform: 'translateY(0)' }], { duration: 520, easing: 'ease-in' }).finished.then(
-      () => this.landed(true),
+      () => this.landed(),
       () => {}
     );
   }
@@ -233,6 +233,7 @@ class Kus {
     if (this.busy || this.flying) return;
     otus();
     if (!this.o.fly) return this.hop();
+    efekt('kanat');
     this.busy = true;
     this.startFlap();
     const d = this.o.flip ? -1 : 1;

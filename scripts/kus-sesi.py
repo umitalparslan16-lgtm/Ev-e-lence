@@ -13,6 +13,10 @@ Oyundaki ses (kullanıcı 6 Aralık 2026'da 1. örneği, "doğal"ı seçti):
   ffmpeg -i otus.wav -af volume=-5dB -ac 1 -ar 44100 -b:a 64k src/assets/ses/hudhud-otus.mp3
   (Ötüş -16 LUFS: Hüdhüd'ün konuşmasıyla aynı yükseklikte; kullanıcı kısığı az buldu.)
 
+Kutlamadaki neşeli seri (iki üçlü, ikincisi biraz daha tiz; ötüşler biraz daha sık):
+  python3 scripts/kus-sesi.py model-kaynak/ses/aday/ince-2.mp3 neseli.wav --bosluk 0.01 --aralik 0.15 --seri 2 --yuksel 1.07
+  ffmpeg -i neseli.wav -af volume=-5.3dB -ac 1 -ar 44100 -b:a 64k src/assets/ses/hudhud-neseli.mp3
+
 Gerekenler: pip install numpy scipy; ffmpeg
 """
 import argparse
@@ -90,6 +94,9 @@ def main():
     ap.add_argument('--keskin', action='store_true', help='daha keskin: sert başlangıç, biraz parlak tını')
     ap.add_argument('--nota', type=int, default=3)
     ap.add_argument('--bosluk', type=float, default=0.15, help='ilk ötüşten önceki sessizlik (sn)')
+    ap.add_argument('--seri', type=int, default=1, help='kaç üçlü (seri) art arda')
+    ap.add_argument('--seri-ara', type=float, default=0.12, help='seriler arası ek sessizlik (sn)')
+    ap.add_argument('--yuksel', type=float, default=1.0, help='her yeni seride perde çarpanı (1.07 = daha heyecanlı)')
     a = ap.parse_args()
 
     y = load(a.girdi)
@@ -99,8 +106,9 @@ def main():
         raise SystemExit(f'{a.girdi}: {a.nota} ötüş bulunamadı ({len(segs)})')
     harm = (1.0, 0.10, 0.04) if a.keskin else (1.0, 0.012, 0.004)
     pad = int(FS * 0.012)
-    out = np.zeros(int(FS * (a.bosluk + a.aralik * a.nota + 0.35)))
-    for i, (s, e) in enumerate(segs):
+    donem = a.aralik * a.nota + a.seri_ara  # bir serinin süresi
+    out = np.zeros(int(FS * (a.bosluk + donem * a.seri + 0.35)))
+    for k, (i, (s, e)) in ((k, x) for k in range(a.seri) for x in enumerate(segs)):
         s, e = max(0, s - pad), min(len(y), e + pad)
         # bir sonraki ötüşe binmesin (son ötüş tam boy kalır)
         if i < len(segs) - 1:
@@ -113,14 +121,14 @@ def main():
         fn = uniform_filter1d(fn, int(FS * 0.004))
         if a.keskin:
             en = en ** 1.5  # başlangıç ve bitiş daha dik
-        part = synth(fn, en, a.perde, harm)
+        part = synth(fn, en, a.perde * a.yuksel ** k, harm)
         # kenarlarda yumuşak geçiş: tık sesi olmasın; kesilen kuyruk yavaşça sönsün
         r, rr = int(FS * 0.004), int(FS * 0.015)
         part[:r] *= np.linspace(0, 1, r)
         part[-rr:] *= np.linspace(1, 0, rr) ** 2
         # üç ötüş aynı güçte duyulsun (asıl kayıtta ilki çok zayıf olabiliyor)
         part /= np.abs(part).max()
-        at = int(FS * (a.bosluk + i * a.aralik))
+        at = int(FS * (a.bosluk + k * donem + i * a.aralik))
         out[at:at + len(part)] += part
     out = out / np.abs(out).max() * 0.89
     # sondaki sessizliği at (son ötüş bitince 30 ms kalsın)

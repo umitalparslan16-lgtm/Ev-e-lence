@@ -1,6 +1,12 @@
 import { getState } from './store';
 import { Recorder, blobCaliyor } from './recorder';
 import otusUrl from '../assets/ses/hudhud-otus.mp3';
+import neseliUrl from '../assets/ses/hudhud-neseli.mp3';
+import kanatUrl from '../assets/ses/kanat.mp3';
+import miyavUrl from '../assets/ses/miyav.mp3';
+import mirrUrl from '../assets/ses/mirr.mp3';
+import suUrl from '../assets/ses/su.mp3';
+import sicramaUrl from '../assets/ses/sicrama.mp3';
 
 // Ses çalma: önce uygulamaya gömülü dosya, yoksa internetteki kaynak.
 export type AudioKind = 'husary' | 'minshawy' | 'wbw';
@@ -50,7 +56,7 @@ main.preload = 'auto';
 
 /** Bir dosyayı baştan sona çalar; bitince ya da durdurulunca çözülür (true = sonuna kadar çaldı). */
 export function playThrough(el: HTMLAudioElement, urls: string[], rate = 1): Promise<boolean> {
-  otusSus();
+  efektSus();
   return new Promise(async (resolve) => {
     let done = false;
     const finish = (full: boolean) => {
@@ -77,7 +83,7 @@ export function playThrough(el: HTMLAudioElement, urls: string[], rate = 1): Pro
 }
 
 export function stopAll() {
-  otusSus();
+  efektSus();
   main.pause();
   wordEl.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -119,27 +125,66 @@ export const sfx = {
   pop: () => tone([880], 0.08, 'triangle', 0.08),
 };
 
-// ---- Hüdhüd'ün kuş sesi (3 kısa ötüş, ~0.6 sn; scripts/kus-sesi.py) ----
-// Kuş gelince, dokununca ve kutlamadan inince öter. Hüdhüd konuşurken, kıraat/kelime/kayıt çalarken ve
-// mikrofon kaydı sürerken ASLA ötmez. Konuşmayla aynı yükseklikte (-16 LUFS); Ayarlar'dan kapatılabilir.
+// ---- Ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su (src/assets/ses/) ----
+// Hepsi tek ayarla açılıp kapanır (settings.kusSesi, Ebeveyn köşesi › Ayarlar › Ses efektleri). Kıraat, kelime,
+// çocuğun kaydı çalarken ve mikrofon kaydı sürerken HİÇBİRİ çalmaz. Hüdhüd'ün kendi sesleri (KUS) Hüdhüd konuşurken
+// de çalmaz; bahçe sesleri (kedi, su) konuşmanın altında kalabilir (dosyada konuşmadan alçak).
+// Dosyalar: scripts/kus-sesi.py (ötüş, neşeli seri), scripts/ses-temizle.py (diğerleri; ElevenLabs denemelerinden).
+export type Efekt = 'otus' | 'neseli' | 'kanat' | 'miyav' | 'mirr' | 'su' | 'sicrama';
+const DOSYA: Record<Efekt, string> = { otus: otusUrl, neseli: neseliUrl, kanat: kanatUrl, miyav: miyavUrl, mirr: mirrUrl, su: suUrl, sicrama: sicramaUrl };
+const KUS: Efekt[] = ['otus', 'neseli', 'kanat'];
+/** Aynı ses en erken bu kadar sonra yeniden çalar (ms): üst üste binmesin, art arda dokununca kulak yormasın. */
+const ARA: Record<Efekt, number> = { otus: 1500, neseli: 1500, kanat: 700, miyav: 900, mirr: 1500, su: 1500, sicrama: 300 };
+
 /** Hüdhüd şu an konuşuyor mu (voice.ts yazar; döngüsel içe aktarma olmasın diye burada). */
 export const konusma = { on: false };
-let otusEl: HTMLAudioElement | null = null;
-let otusSon = -1e9;
+const calar: Partial<Record<Efekt, HTMLAudioElement>> = {};
+const son: Partial<Record<Efekt, number>> = {};
+const kesildi: Partial<Record<Efekt, number>> = {}; // bir ses susturuldukça artar
 
-export function otus() {
-  if (getState().settings.kusSesi === false) return;
-  if (konusma.on || Recorder.aktif || blobCaliyor()) return;
-  if (!main.paused || !wordEl.paused) return;
-  if ('speechSynthesis' in window && speechSynthesis.speaking) return;
+/** Bir efekti çalar (izin varsa). Bitince ya da hiç çalmadıysa true; başka bir ses için susturulduysa false döner. */
+export function efekt(ad: Efekt): Promise<boolean> {
+  if (getState().settings.kusSesi === false) return Promise.resolve(true);
+  if (Recorder.aktif || blobCaliyor() || !main.paused || !wordEl.paused) return Promise.resolve(true);
+  if (KUS.includes(ad) && (konusma.on || ('speechSynthesis' in window && speechSynthesis.speaking))) return Promise.resolve(true);
   const t = performance.now();
-  if (t - otusSon < 1500) return; // üst üste binmesin
-  otusSon = t;
-  otusEl ??= new Audio(otusUrl);
-  otusEl.currentTime = 0;
-  otusEl.play().catch(() => {});
+  if (t - (son[ad] ?? -1e9) < ARA[ad]) return Promise.resolve(true);
+  son[ad] = t;
+  const a = (calar[ad] ??= new Audio(DOSYA[ad]));
+  a.currentTime = 0;
+  const no = kesildi[ad] ?? 0;
+  return new Promise((resolve) => {
+    let bitti = false;
+    const sonra = () => {
+      if (bitti) return;
+      bitti = true;
+      a.removeEventListener('pause', sonra);
+      clearTimeout(zaman);
+      resolve(no === (kesildi[ad] ?? 0));
+    };
+    a.addEventListener('pause', sonra); // kendiliğinden bitince de 'pause' gelir
+    const zaman = window.setTimeout(sonra, 3000); // takılırsa bekletme
+    a.play().catch(sonra);
+  });
 }
 
-export function otusSus() {
-  otusEl?.pause();
+/** Hüdhüd'ün ötüşü (gelince, dokununca). */
+export const otus = () => void efekt('otus');
+
+/** Çalıyorsa susturur; bekleyen efekt() false döner (ardından gelecek cümle söylenmesin). */
+const sustur = (ad: Efekt) => {
+  const a = calar[ad];
+  if (!a || a.paused) return;
+  kesildi[ad] = (kesildi[ad] ?? 0) + 1;
+  a.pause();
+};
+
+/** Hüdhüd'ün sesleri sussun (Hüdhüd konuşmaya başlarken). */
+export function kusSus() {
+  KUS.forEach(sustur);
+}
+
+/** Bütün efektler sussun (kıraat, kelime, kayıt başlarken; ekrandan çıkarken). */
+export function efektSus() {
+  (Object.keys(calar) as Efekt[]).forEach(sustur);
 }

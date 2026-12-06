@@ -325,7 +325,7 @@ function SettingsPanel() {
       </label>
       <label class="check">
         <input type="checkbox" checked={s.settings.kusSesi} onChange={(e) => set((st) => void (st.kusSesi = (e.target as HTMLInputElement).checked))} />
-        Hüdhüd'ün kuş sesi (gelince ve dokununca kısık sesle öter; konuşurken, kıraatte ve kayıtta ötmez)
+        Ses efektleri: Hüdhüd'ün ötüşü ve kanatları, kedi, su (kıraatte ve kayıtta hiç çalmaz)
       </label>
       <BackupPanel />
       <button

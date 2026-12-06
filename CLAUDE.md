@@ -74,7 +74,7 @@ telefona yüklenmezler.
 - Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
 - Kapsam: ilk kurulum, bütün ekranlar ve uygulama simgeleri (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
-  deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), Hüdhüd'ün kuş sesi ve ne zaman susacağı (`kus-sesi`).
+  deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
@@ -187,24 +187,37 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
-   - ✅ **Hüdhüd'ün kuş sesi** (6 Aralık 2026, oyunda; kullanıcı telefonda denedi, "güzel olmuş"). Kullanıcı 4 örnekten **1'i ("doğal", ~600 Hz) seçti**: 3 kısa
-     ötüş, aralık 0.17 sn, uğultu/cızırtı yok. Dosya `src/assets/ses/hudhud-otus.mp3` (~5 KB, 0.6 sn, -16 LUFS: konuşmayla
-     aynı yükseklikte; ilk hâli -22'ydi, kullanıcı "çok kısık" dedi). Yeniden yapmak: `scripts/kus-sesi.py` başındaki iki komut.
-     - Ne zaman öter: kuş uçarak gelip konunca, dokununca ve kutlamadan (uçarken) inince (`HudhudResim` → `otus()`).
-     - **Dokunma (kullanıcının isteği):** kuşa dokununca yalnız öter (cümle söylemez); konuşma balonu düğmedir, dokununca
-       balonda o an yazan cümleyi söyler (`balonuSoyle`, `voice.ts`: en son söylenen cümle ya da yazısı tutan cümle; sesi olmayan
-       yazıda bir şey çalmaz). Oyna ekranında balona dokununca soru tekrarlanır (`Guide` › `onTap`).
-     - **Asla ötmez:** Hüdhüd konuşurken (`konusma.on`, `voice.ts` yazar), kıraat/kelime çalarken (`main`, `wordEl`),
-       çocuğun kaydı çalarken (`blobCaliyor`), mikrofon kaydı sürerken (`Recorder.aktif`). Konuşma, kıraat ve kayıt başlarken
-       çalan ötüş susturulur (`otusSus`; `sayRaw`, `playThrough`, `stopAll`). Arka arkaya en az 1.5 sn arayla.
-     - Ayar: Ebeveyn köşesi › Ayarlar › "Hüdhüd'ün kuş sesi" (`settings.kusSesi`, varsayılan açık).
-     - Test: `tests/kus-sesi.test.cjs` (`openApp(env, { init })` ile her `play()` kaydedilir).
-     - Nasıl üretildi: ElevenLabs ses efekti (`eleven_text_to_sound_v3`, deneme başına ~18 kredi). MCP'deki dosyaları buradan
-       indirmek otomatik izin denetimine takıldı; çalışan yol `data/ses-efektleri.json` değişince `.github/workflows/ses-efektleri.yml`
-       → `scripts/gen-sfx.py`, gizli anahtarla üretip `model-kaynak/ses/aday/` içine kaydeder. `scripts/kus-sesi.py` ötüşün
-       perde eğrisini ve zarfını ölçüp kuşu yeniden kurar (gürültü hiç alınmaz). Seçilen kaynak `ince-2.mp3`, perde ×1.
-       Sevilmeyenler: kodla yapılmış sevimli "hüd-hüd" (2. örnek); "ince" tarifi perdeyi değiştirmedi.
-     - Sırada (istenirse): kutlamada neşeli seri + kanat pırpırı; kedi miyavlaması, su sesi.
+   - ✅ **Ses efektleri** (6 Aralık 2026, oyunda). Kullanıcı: "olabildiğince gerçekçi, güzel ve canlı; hepsi tek ayarla".
+     Altyapı `src/lib/audio.ts` › `efekt(ad)`; dosyalar `src/assets/ses/` (toplam ~75 KB). Hepsi tek ayar: Ebeveyn köşesi ›
+     Ayarlar › "Ses efektleri" (`settings.kusSesi`; adı ilk efekt kuşun ötüşü olduğu için böyle kaldı, varsayılan açık).
+     | Ses | Ne zaman | Dosya, yükseklik |
+     |---|---|---|
+     | Hüdhüd'ün ötüşü | uçarak gelip konunca, dokununca | `hudhud-otus.mp3` (3 ötüş, -16 LUFS = konuşmayla aynı) |
+     | Kanat pırpırı | dokununca havalanırken, kutlamada | `kanat.mp3` (-21) |
+     | Neşeli seri | kutlama açılınca (Hüdhüd havalanır, sevinir, **sonra** konuşur) | `hudhud-neseli.mp3` (2 üçlü, ikincisi ×1.07, -16) |
+     | Kedi miyavlaması | bahçede kediye dokununca (sonra Hüdhüd "kedi" der) | `miyav.mp3` (-17) |
+     | Kedinin sevinci (mrrp) | hediye alınınca (sonra "oyuncak") | `mirr.mp3` (-17) |
+     | Sulama | çocuk sulamaya başlayınca (`Kid.onSula`; 2B bahçede ekince) | `su.mp3` (-21, konuşmanın altında kalır) |
+     | Gölete sıçrama | gölete dokununca (+ halka ve 💦) | `sicrama.mp3` (-20) |
+     - **Kullanıcının seçimleri:** ötüş için 4 örnekten **1 ("doğal", ~600 Hz)**; ilk hâli -22 LUFS'tu, "çok kısık" dedi.
+       Kuşa dokununca yalnız öter (cümle söylemez); konuşma balonu düğmedir, dokununca balonda o an yazan cümleyi söyler
+       (`balonuSoyle`, `voice.ts`; sesi olmayan yazıda bir şey çalmaz). Oyna ekranında balona dokununca soru tekrarlanır.
+     - **Asla çalmaz:** kıraat/kelime çalarken (`main`, `wordEl`), çocuğun kaydı çalarken (`blobCaliyor`), mikrofon kaydı
+       sürerken (`Recorder.aktif`). Hüdhüd'ün kendi sesleri (ötüş, kanat, neşeli) Hüdhüd konuşurken de çalmaz (`konusma.on`).
+       Susturma: `kusSus` (Hüdhüd konuşmaya başlarken), `efektSus` (`playThrough`, `stopAll`). Her sesin en kısa tekrar
+       aralığı `ARA`. `efekt()` bitince true döner; susturulduysa false (ardından gelecek cümle söylenmez).
+     - Kutlama (`Celebrate`, `UI.tsx`): `hush()` önceki/başlamak üzere olan cümleyi iptal eder (ör. açılış selamı),
+       0.5 sn sonra neşeli seri + kanat, sonra cümle; Hüdhüd cümle bitene kadar havada kalır.
+     - Test: `tests/ses-efektleri.test.cjs` (`openApp(env, { init })` ile her `play()` ve balon değişimi kaydedilir; bu makinedeki
+       `public/voice/` eski yer tutucular, bazı cümlelerin dosyası yok, bu yüzden konuşma balondan anlaşılır).
+       Bahçede kedi/gölet ekran dışında kalabilir: test bahçedeki 🐱/🦆 düğmeleriyle kamerayı götürür (`screenOf('pond')`).
+     - **Üretim:** ElevenLabs ses efekti (`eleven_text_to_sound_v3`, saniyesi ~10 kredi). `data/ses-efektleri.json` değişince
+       `.github/workflows/ses-efektleri.yml` → `scripts/gen-sfx.py` gizli anahtarla üretip `model-kaynak/ses/aday/` içine
+       kaydeder (MCP'deki dosyaları buradan indirmek otomatik izin denetimine takıldı). Var olan deneme yeniden üretilmez.
+       Ötüş: `scripts/kus-sesi.py` perde eğrisini ve zarfını ölçüp kuşu yeniden kurar (gürültü hiç alınmaz; kaynak `ince-2`).
+       Diğerleri: `scripts/ses-temizle.py` (kes, 60-80 Hz altını süz, sessizliği at, yumuşak kenar, LUFS + tepe sınırlayıcı);
+       komutlar betiklerin başında. Seçim spektrograma ve ölçüme bakarak yapıldı (gürültü tabanı en düşük, tek olay, tıksız).
+     - İleride istenirse: hafif müzik, ördek vaklaması, kelebek/kuş ortam sesleri.
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):

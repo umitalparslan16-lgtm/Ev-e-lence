@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { HudhudResim } from './HudhudResim';
-import { useBubble, say, lineText, balonuSoyle, type LineId } from '../lib/voice';
+import { useBubble, say, hush, lineText, balonuSoyle, type LineId } from '../lib/voice';
 import { useStore, go, pendingStops, type Route } from '../lib/store';
-import { sfx, stopAll } from '../lib/audio';
+import { sfx, stopAll, efekt } from '../lib/audio';
 
 /** Hüdhüd ve konuşma balonu. Kuşa dokununca öter (HudhudResim); balona dokununca balondaki cümleyi söyler
  * (oyunda onTap: soruyu tekrarlar). */
@@ -80,12 +80,23 @@ export function Celebrate({
   again?: () => void;
 }) {
   const { speaking } = useBubble();
+  // Hüdhüd sevinir: hemen havalanır, yıldız sesinden sonra kanat pırpırıyla neşeli ötüş serisi, sonra konuşur.
+  // Konuşma bitene kadar havada kalır (inip yeniden kalkmasın diye sevinc konuşma sonuna kadar sürer).
+  const [sevinc, setSevinc] = useState(true);
   useEffect(() => {
+    let canli = true;
+    hush(); // önceki cümle (ör. açılış selamı) kesilsin: sevinç sesi konuşmanın üstüne binmez
     sfx.star();
     (async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      if (!canli) return;
+      await Promise.all([efekt('neseli'), efekt('kanat')]);
+      if (!canli) return;
       await say(line);
-      if (extra) await say(extra);
+      if (canli && extra) await say(extra);
+      if (canli) setSevinc(false);
     })();
+    return () => void (canli = false);
   }, []);
   return (
     <div class="overlay">
@@ -96,7 +107,7 @@ export function Celebrate({
           ))}
         </div>
         <div class={`big-star ${[...icon].length > 1 ? 'many' : ''}`}>{icon}</div>
-        <HudhudResim size={150} talking={speaking} flying={speaking} />
+        <HudhudResim size={150} talking={speaking} flying={speaking || sevinc} />
         <p class="rest-text">{lineText(line)}</p>
         {again && (
           <button class="btn primary big" onClick={again}>

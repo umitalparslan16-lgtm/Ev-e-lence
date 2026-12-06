@@ -36,7 +36,7 @@ export type Settings = {
   fontScale: number;
   readyVoice: boolean; // hazır (Emel) sesi kullan
   needApproval: boolean; // yeni durak için ebeveynin kayıtları onaylaması gereksin
-  kusSesi: boolean; // Hüdhüd gelince/dokununca kuş gibi öter
+  kusSesi: boolean; // ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su (adı ilk ses kuşun ötüşü olduğu için böyle kaldı)
 };
 
 export type State = {

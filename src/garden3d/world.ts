@@ -11,6 +11,7 @@ import * as M from './models';
 import * as P from './props';
 import { freeze } from './models';
 import { Kid } from './kid';
+import { efekt } from '../lib/audio';
 
 export type GardenView = { garden: { slot: number; kind: string }[]; slots: number; toys: string[]; sel: string | null };
 export type GardenEvents = {
@@ -111,6 +112,8 @@ export class World {
   private toys = new Map<string, THREE.Group>();
   private ducks: THREE.Group[] = [];
   private ripples: THREE.Mesh[] = [];
+  private tapRp!: THREE.Mesh; // göle dokununca yayılan halka (yalnız o an görünür)
+  private tapRpT = -10;
   private flies: ReturnType<typeof M.butterfly>[] = [];
   private birds: THREE.Group[] = [];
   private clouds: THREE.Group[] = [];
@@ -353,7 +356,11 @@ export class World {
     // Gölet: dalgacıklar ve ördekler
     const pd = P.bigPond(POND_R);
     pd.group.position.copy(POND);
+    pd.water.userData.tap = { type: 'pond' };
     s.add(pd.group);
+    this.tapRp = P.ripple();
+    this.tapRp.visible = false;
+    sc0.add(this.tapRp);
     for (let i = 0; i < 3; i++) {
       const rp = P.ripple();
       rp.userData.phase = i / 3;
@@ -423,6 +430,7 @@ export class World {
     yusuf.group.position.set(3.4, 0, 1.8);
     for (const k of [elif, yusuf]) {
       k.drip = (p) => this.addDrop(p);
+      k.onSula = () => void efekt('su');
       sc0.add(k.group);
     }
     this.kids = [elif, yusuf];
@@ -998,6 +1006,12 @@ export class World {
       this.cat.group.getWorldPosition(p);
       this.heart(p.setY(p.y + 1), '💕');
       this.ev.cat();
+    } else if (tap.type === 'pond') {
+      // gölete dokununca: küçük sıçrama sesi, halka ve damlalar
+      efekt('sicrama');
+      this.tapRpT = this.time;
+      this.tapRp.position.set(first.point.x, 0.07, first.point.z);
+      this.floatText(first.point.clone().setY(0.35), '💦', 'sp');
     } else if (tap.type === 'plot' && tap.slot !== undefined) {
       if (this.plants.has(tap.slot)) this.tapPlant(tap.slot);
       else this.ev.plot(tap.slot);
@@ -1122,6 +1136,14 @@ export class World {
       dk.position.set(POND.x + Math.cos(a) * r, 0.08 + Math.sin(t * 3 + i) * 0.015, POND.z + Math.sin(a) * r);
       dk.rotation.y = -a;
     });
+    {
+      const ph = (t - this.tapRpT) / 1.1;
+      this.tapRp.visible = ph < 1;
+      if (ph < 1) {
+        this.tapRp.scale.setScalar(0.08 + ph * 0.7);
+        (this.tapRp.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - ph);
+      }
+    }
     for (const rp of this.ripples) {
       const ph = (t * 0.33 + (rp.userData.phase as number)) % 1;
       const at = rp.userData.at as THREE.Vector2;
@@ -1168,9 +1190,10 @@ export class World {
   }
 
   /** Bir parselin / çocuğun ekrandaki yeri (testler için). */
-  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat', slot = 0) {
+  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond', slot = 0) {
     const p = new THREE.Vector3();
     if (what === 'plot') p.copy(this.plotPos(slot)).setY(0.2);
+    else if (what === 'pond') p.set(POND.x - 0.3, 0.05, POND.z + 0.25); // ördeklerin yolundan uzak bir nokta
     else if (what === 'cat') this.cat.group.getWorldPosition(p).setY(p.y + 0.3);
     else this.kids.find((k) => k.name === what)!.group.getWorldPosition(p).setY(p.y + 0.6);
     const r = this.renderer.domElement.getBoundingClientRect();

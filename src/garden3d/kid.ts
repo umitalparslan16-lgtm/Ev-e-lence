@@ -27,7 +27,10 @@ export class Kid {
   private tasks: Task[] = [];
   private tt = 0; // görevdeki süre
   private walkPhase = 0;
+  private cur: Task | undefined; // şu anki görev (yeni göreve geçişi anlamak için)
   onSwing = false;
+  /** Sulamaya başlayınca (su sesi için). */
+  onSula?: () => void;
   /** Sulama sırasında damla üretmek için (sahne bağlar). */
   drip?: (from: THREE.Vector3) => void;
 
@@ -169,6 +172,10 @@ export class Kid {
       this.tt = 0;
     };
     this.can.visible = task?.t === 'water';
+    if (task !== this.cur) {
+      this.cur = task;
+      if (task?.t === 'water') this.onSula?.();
+    }
     switch (task?.t) {
       case 'walk': {
         const pos = this.group.position;

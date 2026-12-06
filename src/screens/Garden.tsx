@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { World, GardenView, Focus } from '../garden3d/world';
 import { useStore, update } from '../lib/store';
 import { say } from '../lib/voice';
-import { sfx } from '../lib/audio';
+import { sfx, efekt } from '../lib/audio';
 import { Kitten } from '../components/Art';
 import { FarmScene } from '../components/Farm';
 import { Guide, TopBar, Screen } from '../components/UI';
@@ -105,9 +105,14 @@ export function Garden() {
   const [is3d, setIs3d] = useState(true);
   const slots = Math.max(9, Math.ceil((s.garden.length + 3) / 3) * 3);
 
+  const canli = useRef(true); // bahçeden çıkınca geciken cümleler söylenmesin
   useEffect(() => {
     say(s.gold > 0 ? 'altin' : 'bahce');
+    return () => void (canli.current = false);
   }, []);
+  /** Önce efekt (kedi sesi vb.), bitince Hüdhüd konuşur. */
+  const sesSonra = (ad: Parameters<typeof efekt>[0], line: Parameters<typeof say>[0], bekle = 0) =>
+    setTimeout(() => canli.current && efekt(ad).then((ok) => void (ok && canli.current && say(line))), bekle);
 
   const cost = (k: string) => PLANTS.find((p) => p.kind === k)!.cost;
 
@@ -119,7 +124,10 @@ export function Garden() {
       d.garden.push({ slot, kind: sel });
     });
     sfx.pop();
-    if (!is3d) say('ekildi'); // 3B'de çocuk sulamaya gelince Hüdhüd onu söyler
+    if (!is3d) {
+      efekt('su'); // 3B'de su sesi çocuk sulamaya başlayınca gelir
+      say('ekildi'); // 3B'de çocuk sulamaya gelince Hüdhüd onu söyler
+    }
     if (s.seeds - cost(sel) < cost(sel)) setSel(null);
   }
 
@@ -132,8 +140,7 @@ export function Garden() {
     });
     sfx.star();
     if (is3d) {
-      sfx.correct();
-      say('oyuncak');
+      sesSonra('mirr', 'oyuncak', 700); // kedi hediyesine sevinir, sonra Hüdhüd konuşur
       // hediyenin bahçede belirdiğini görsün
       document.querySelector('.g3d')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else pet();
@@ -141,8 +148,7 @@ export function Garden() {
 
   function pet() {
     setHappy(true);
-    sfx.correct();
-    say('kedi');
+    sesSonra('miyav', 'kedi');
     setTimeout(() => setHappy(false), 1800);
   }
 
