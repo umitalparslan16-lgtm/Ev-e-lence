@@ -50,7 +50,8 @@ yüklemeden önce yedeğin tarihi ve yıldızları gösterilir, yedek şu anki i
 tarayıcının yer açarken verileri kendiliğinden silmemesini ister.
 
 **Denemeler** (Ebeveyn köşesi › Hakkında): yeni görünüşler önce ayrı bir sayfada (`deneme.html`) denenir; şu anki ve
-yeni Hüdhüd yan yana durur, ekranda akıcılık ölçer vardır. Ebeveyn onaylamadan oyuna geçmez.
+yeni Hüdhüd yan yana durur, ekranda akıcılık ölçer vardır. Ebeveyn onaylamadan oyuna geçmez. Yeni Hüdhüd, Canva'da
+çizilmiş resimlerden hazırlanan karelerle (`src/assets/hudhud/`, `scripts/hudhud-kareler.py`) çizgi film gibi hareket eder.
 
 ## Hüdhüd'ün sesi
 

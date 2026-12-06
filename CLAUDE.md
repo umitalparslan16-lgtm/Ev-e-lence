@@ -74,7 +74,7 @@ telefona yüklenmezler.
 - Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
 - Kapsam: ilk kurulum ve bütün ekranlar (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
-  deneme sayfası + oyundaki kuşun değişmediği (`deneme`). `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar.
+  deneme sayfası, resimli kuşun kareleri/hareketleri + oyundaki kuşun değişmediği (`deneme`). `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar.
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
   denendikten sonra yükselt.
@@ -138,26 +138,32 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
 - Önce ayrı bir sayfada küçük bir "hafif B" deneme sahnesi (ör. kedi + bahçe köşesi) ve ekranda akıcılık ölçer;
   kullanıcı Redmi'de dener; akıcıysa B'ye yakın devam, değilse A'ya doğru sadeleştir.
 - Durağan resimler (kutlama, harita süsü, hikâye resimleri) tam B kalitesinde Canva'dan olabilir; telefonu yormaz.
-- **Deneme sayfası (6 Aralık 2026):** `deneme.html` (`src/deneme.tsx`, `src/deneme.css`; Vite'ta ikinci giriş).
-  Ebeveyn köşesi › Hakkında › "🧪 Yeni Hüdhüd denemesi". Eski (`klasik`) ve yeni (`film`) Hüdhüd yan yana,
-  büyük yeni kuş, Konuş/Uç düğmeleri, sağ üstte akıcılık ölçer (kare/sn; 3 sn sonra "en düşük" tutulur).
-  Adres: https://umitalparslan16-lgtm.github.io/Ev-e-lence/deneme.html
-- **`film` görünüşü** (`src/hudhud3d/model.ts`, `Look = 'klasik' | 'film'`): `LOOK` tablosu (baş 0.228, gövde 0.292,
-  13 tüylü dolgun tepelik, büyük göz + göz bebeği + iki parıltı), sıcak `PAL.film`, `MeshPhysicalMaterial` sheen
-  (tüylü his) + `withRim` kenar ışığı (`onBeforeCompile`), yumuşak bantlı kanat dokusu, `wingOut` (dolgun gövde
-  kanadın içinden görünmesin). Üçgen sayısı klasikle hemen aynı (~17.4 bin → ~18 bin). Canva tasarım sayfası
-  (ön/yan/arka): media `MAHc9PF2Ars`.
-- **Oyundaki kuş `klasik` kalır**; kullanıcı Redmi'de deneyip "tamam" demeden `film` oyuna geçmez.
-  Geçiş tek yerden yapılır: `Art.tsx` → `Hudhud`'un varsayılan `look`'u. Test (`tests/deneme.test.cjs`) oyunda
+- **Kodla 3B "film" kuşu denendi, kullanıcı beğenmedi** (6 Aralık 2026: "göz değişik, renk tonlaması zayıf, eskisinden
+  farkı yok"); kodu silindi. Ders: kodla kurulan model Canva çiziminin kalitesine yaklaşamıyor.
+- **Karar: Hüdhüd = Canva çiziminin kendisi, 2B resimli karakter** (`src/components/HudhudResim.tsx`). Kullanıcı
+  tasarım sayfasını (`MAHc9PF2Ars`, 4 görünüş) çok beğendi, "aynısını istiyorum" dedi. Oyunda soldan 3. (çapraz duran) kuş.
+  - Kareler `src/assets/hudhud/*.webp` (dur, konus, kirp, uc1, uc2; toplam ~230 KB) ve `olcu.json` (uçuş karesinin
+    duruşa göre yeri). Hazırlayan: `scripts/hudhud-kareler.py` (pillow, numpy, scipy). Kaynak PNG'ler
+    `model-kaynak/hudhud/` (Canva, arka plansız; kullanıcı yükledi). Canva kimlikleri: duruş `MAHc9XQuyys`,
+    konuşma `MAHc9cOd0pU`, göz kırpma `MAHc9dt3uE0` (ikisi duruş sayfasının düzenlenmişi), uçuş `MAHc9Vuz2vU` / `MAHc9WuOtak`.
+  - Konuşma ve göz kırpma karelerinde gövde biraz farklı çizildiği için betik bunlardan **yalnız gaga / göz bölgesini**
+    alıp duruş resminin üstüne koyar (konuşurken gövde titremez).
+  - Hareketler: CSS nefes/sallanma, konuşurken gaga karesi 70-170 ms'de bir değişir + baş sallama, 2-5 sn'de bir göz
+    kırpma, ara sıra zıplama, uçarak gelme (10 sn'de bir), dokununca havalanıp tur, `flying` iken havada kanat çırpma
+    (iki kare, 105 ms). Hepsi `transform` + kare değiştirme; WebGL yok. Özellikleri `Hudhud` ile aynı
+    (size, talking, flip, fly, flying), geçişte yalnız bileşen adı değişir.
+  - Canva tam boy dosyayı buradan indirtmiyor (media.canva.com kapalı, yalnız 200 px önizleme). Çalışan yol: kullanıcı
+    indirip GitHub'da `model-kaynak/...` klasörüne yükler (bağlantı: `github.com/<depo>/upload/<dal>/<klasör>`;
+    en alttaki "Commit changes" düğmesini hatırlat).
+  - Canva'da tutarlı kare üretmek için: referans olarak sayfanın kendisini ver, "aynı resim, hiçbir şey değişmesin,
+    yalnızca ..." diye iste; düzen korunuyor. Uçuş için tek kuşu ayrı istemek gerekti (kanatlar komşu kuşlara taşıyordu).
+- **Deneme sayfası:** `deneme.html` (`src/deneme.tsx`, `src/deneme.css`; Vite'ta ikinci giriş). Ebeveyn köşesi ›
+  Hakkında › "🧪 Yeni Hüdhüd denemesi". Şu anki 3B kuş ve resimli yeni kuş yan yana, büyük yeni kuş, Konuş/Uç düğmeleri,
+  akıcılık ölçer (kare/sn, 3 sn sonra "en düşük"). Adres: https://umitalparslan16-lgtm.github.io/Ev-e-lence/deneme.html
+- **Oyundaki kuş şimdilik 3B klasik kalır**; kullanıcı deneyip "tamam" demeden resimli kuş oyuna geçmez. Geçiş:
+  `<Hudhud>` kullanılan yerler (`UI.tsx`, `App.tsx`, `Home.tsx`) → `<HudhudResim>`; sonra `src/hudhud3d/` ve 3B Hüdhüd
+  parçası kaldırılabilir (bahçe kendi three.js'ini kullanır). Test (`tests/deneme.test.cjs`) oyunda yalnız
   `data-look="klasik"` olduğunu denetler; geçişte bu test bilerek güncellenir.
-- **Karar (6 Aralık 2026):** kullanıcı kodla kurulan 3B `film` kuşunu **beğenmedi** ("göz değişik, renk tonlaması zayıf,
-  eskisinden farkı yok"). İstediği: Canva tasarım sayfasındaki çizimin **aynısı**. Yeni yol: Hüdhüd **2B resim
-  karelerinden** oluşan, çizgi film gibi hareket eden bir karakter olacak (nefes, zıplama, göz kırpma, konuşurken gaga,
-  uçarken kanat çırpma; başını 3B çeviremez, sağa/sola bakar). WebGL'den hafiftir. Kareler (Canva, arka plansız):
-  duruş `MAHc9XQuyys` (beğenilen sayfanın kendisi; 4 görünüş, oyunda soldan 3. çapraz duran kuş), konuşma
-  `MAHc9cOd0pU`, göz kırpma `MAHc9dt3uE0` (ikisi de aynı sayfanın düzenlenmişi, hizalı), uçuş kanat yukarı
-  `MAHc9Vuz2vU`, kanat aşağı `MAHc9WuOtak` (tek kuş, kare). Canva tam boy dosyayı buradan indirtmiyor
-  (media.canva.com kapalı, yalnız küçük önizleme); kullanıcı indirip `model-kaynak/hudhud/` klasörüne yükleyecek.
 - B'ye yakın ana karakterler için özel model gerekir (Canva karakter çizimi → Meshy/Tripo gibi görselden-3B
   servisi, çoğu ücretli → telefona uygun küçültme). Deneme sahnesinden sonraya.
 
@@ -171,7 +177,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
-4. **Görsel sıçrama:** "hafif B" deneme sahnesi (Hüdhüd için deneme sayfası hazır, kullanıcının Redmi denemesi bekleniyor) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
+4. **Görsel sıçrama:** Hüdhüd için Canva çiziminden resimli kuş hazır (deneme sayfasında, kullanıcının onayı bekleniyor) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):
    - Resimli kitap gibi: her sahnede B kalitesinde Canva resmi, Hüdhüd anlatır.

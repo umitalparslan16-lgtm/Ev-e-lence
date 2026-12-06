@@ -244,6 +244,87 @@ select {
 .hh3d.svg > .hh3d-canvas {
   display: none;
 }
+/* Resimli Hüdhüd (HudhudResim.tsx): kareler üst üste, yalnız biri görünür; hareketler yalnız transform */
+.hh2d {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  touch-action: manipulation;
+}
+.hh2d-s {
+  position: absolute;
+  bottom: -4px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(90, 55, 25, 0.28), rgba(90, 55, 25, 0));
+  pointer-events: none;
+}
+.hh2d-g {
+  position: absolute;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  will-change: transform;
+  pointer-events: none;
+}
+.hh2d-b,
+.hh2d-f {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+.hh2d-b {
+  animation: hh2dNefes 5.6s ease-in-out infinite;
+}
+.hh2d-b.talk {
+  animation: hh2dKonus 0.9s ease-in-out infinite;
+}
+.hh2d-f img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  -webkit-user-drag: none;
+}
+.hh2d-b[data-f='dur'] .k-dur,
+.hh2d-b[data-f='konus'] .k-konus,
+.hh2d-b[data-f='kirp'] .k-kirp,
+.hh2d-b[data-f='uc1'] .k-uc1,
+.hh2d-b[data-f='uc2'] .k-uc2 {
+  visibility: visible;
+}
+@keyframes hh2dNefes {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0) scale(1, 1);
+  }
+  25% {
+    transform: rotate(0.8deg) scale(1.01, 1.022);
+  }
+  75% {
+    transform: rotate(-0.8deg) scale(1.01, 1.022);
+  }
+}
+@keyframes hh2dKonus {
+  0%,
+  100% {
+    transform: rotate(0) translateY(0);
+  }
+  35% {
+    transform: rotate(-2.2deg) translateY(-1.2%);
+  }
+  70% {
+    transform: rotate(1.4deg) translateY(0.4%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hh2d-b,
+  .hh2d-b.talk {
+    animation: none;
+  }
+}
 .hudhud {
   overflow: visible;
   filter: drop-shadow(0 3px 3px rgba(80, 40, 10, 0.12));

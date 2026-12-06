@@ -21,103 +21,44 @@ function paint(g: THREE.BufferGeometry, f: (p: THREE.Vector3) => THREE.Color) {
   return g;
 }
 
-/**
- * Görünüm: 'klasik' oyundaki bugünkü Hüdhüd; 'film' çizgi film tarzına yakın (büyük parlak gözler, biraz
- * büyük baş, gür tepelik, kadife parlaklık ve sıcak kenar ışığı). İkisi aynı iskeleti ve hareketleri kullanır.
- */
-export type Look = 'klasik' | 'film';
-
-type Pal = Record<'cinnamon' | 'cinnamonD' | 'peach' | 'cream' | 'pink' | 'black' | 'white', THREE.Color>;
-const PAL: Record<Look, Pal> = {
-  klasik: {
-    cinnamon: col(0xe48a48),
-    cinnamonD: col(0xc8692f),
-    peach: col(0xf6b27a),
-    cream: col(0xfbe0c4),
-    pink: col(0xf3c3a6),
-    black: col(0x1c1512),
-    white: col(0xfbf4e6),
-  },
-  film: {
-    cinnamon: col(0xec8c48),
-    cinnamonD: col(0xd0702f),
-    peach: col(0xf9bf86),
-    cream: col(0xfde5c8),
-    pink: col(0xf6c4a2),
-    black: col(0x1a1310),
-    white: col(0xfdf7ec),
-  },
+const C = {
+  cinnamon: col(0xe48a48),
+  cinnamonD: col(0xc8692f),
+  peach: col(0xf6b27a),
+  cream: col(0xfbe0c4),
+  pink: col(0xf3c3a6),
+  black: col(0x1c1512),
+  white: col(0xfbf4e6),
 };
-const C = PAL.klasik;
-
-/** Görünüme göre ölçüler. klasik değerleri bugünkü kuşun aynısıdır. */
-const LOOK = {
-  klasik: {
-    headR: 0.2,
-    neck: 0.148,
-    body: 0.28,
-    crest: [0.16, 0.21, 0.26, 0.3, 0.32, 0.33, 0.32, 0.3, 0.27, 0.23, 0.18],
-    crestW: 0.014,
-    crestD: 0.062,
-    crestTip: 0.8,
-    crestBand: 0.67,
-    tailW: 0.085,
-    wingOut: 0,
-    beakU: [0.46, 0.045, 0.12, 0.75],
-    beakL: [0.41, 0.032, 0.1, 0.6],
-    eye: { dir: [0.72, 0.26, 0.62], inset: 0.028, ball: 0.052, iris: [0.036, 0.02, 0.04], pupil: [0.022, 0.012, 0.05], sh: [0.013, 0.012, 0.018, 0.048], sh2: [0.006, -0.014, -0.014, 0.048] },
-  },
-  film: {
-    headR: 0.228,
-    neck: 0.17,
-    body: 0.292,
-    crest: [0.19, 0.25, 0.3, 0.35, 0.385, 0.405, 0.415, 0.405, 0.385, 0.35, 0.31, 0.26, 0.2],
-    crestW: 0.019,
-    crestD: 0.084,
-    crestTip: 0.79,
-    crestBand: 0.71,
-    tailW: 0.092,
-    wingOut: 0.032, // gövde daha dolgun: kapalı kanat biraz dışarıda dursun (gövde kanadın içinden görünmesin)
-    beakU: [0.42, 0.05, 0.11, 0.78],
-    beakL: [0.375, 0.036, 0.09, 0.62],
-    eye: { dir: [0.64, 0.25, 0.73], inset: 0.047, ball: 0.07, iris: [0.054, 0.03, 0.046], pupil: [0.031, 0.016, 0.06], sh: [0.021, 0.019, 0.027, 0.064], sh2: [0.009, -0.022, -0.019, 0.064] },
-  },
-} as const;
-/** Dinlenirken tepeliğin ne kadar açık durduğu (0 yatık .. 1 yelpaze). */
-export const REST_CREST: Record<Look, number> = { klasik: 0.25, film: 0.5 };
 
 /** Uçları siyah, altında beyaz bant olan tepelik tüyü (y boyunca uzar). */
-function crestFeatherGeo(len: number, look: Look) {
-  const L = LOOK[look];
-  const P = PAL[look];
+function crestFeatherGeo(len: number) {
   const g = new THREE.SphereGeometry(1, 14, 10);
   g.translate(0, 1, 0);
-  g.scale(L.crestW, len / 2, L.crestD);
+  g.scale(0.014, len / 2, 0.062);
   return paint(g, (p) => {
     const t = p.y / len;
-    if (t > L.crestTip) return P.black.clone();
-    if (t > L.crestBand) return P.white.clone().lerp(P.black, smooth(L.crestTip - 0.03, L.crestTip, t));
-    return P.cinnamon.clone().lerp(P.peach, t * 1.2).lerp(P.white, smooth(L.crestBand - 0.07, L.crestBand, t));
+    if (t > 0.8) return C.black.clone();
+    if (t > 0.67) return C.white.clone().lerp(C.black, smooth(0.77, 0.8, t));
+    return C.cinnamon.clone().lerp(C.peach, t * 1.2).lerp(C.white, smooth(0.6, 0.67, t));
   });
 }
 
 /** Kuyruk tüyü (-z boyunca): siyah, ortasında beyaz bant. */
-function tailFeatherGeo(len: number, look: Look) {
-  const P = PAL[look];
+function tailFeatherGeo(len: number) {
   const g = new THREE.SphereGeometry(1, 12, 8);
   g.translate(0, 0, -1);
-  g.scale(LOOK[look].tailW, 0.024, len / 2);
+  g.scale(0.085, 0.024, len / 2);
   return paint(g, (p) => {
     const t = -p.z / len;
-    return Math.abs(t - 0.5) < 0.11 ? P.white.clone() : P.black.clone();
+    return Math.abs(t - 0.5) < 0.11 ? C.white.clone() : C.black.clone();
   });
 }
 
 /** Kanadın deseni: siyah zemin, enine beyaz bantlar, omuzda tarçın rengi. */
-const wingTex: Partial<Record<Look, THREE.CanvasTexture>> = {};
-function wingTexture(look: Look) {
-  if (wingTex[look]) return wingTex[look]!;
-  if (look === 'film') return (wingTex.film = filmWingTexture());
+let wingTex: THREE.CanvasTexture | null = null;
+function wingTexture() {
+  if (wingTex) return wingTex;
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 128;
@@ -153,53 +94,7 @@ function wingTexture(look: Look) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  wingTex.klasik = tex;
-  return tex;
-}
-
-/** Film görünümünün kanadı: yumuşak kenarlı, hafif kavisli bantlar; tüy uçlarına doğru ışık geçişi. */
-function filmWingTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const x = c.getContext('2d')!;
-  const bg = x.createLinearGradient(0, 0, 0, 128);
-  bg.addColorStop(0, '#2a201b');
-  bg.addColorStop(1, '#140e0b');
-  x.fillStyle = bg;
-  x.fillRect(0, 0, 256, 128);
-  // krem bantlar: yuvarlak uçlu, hafif kavisli, kenarları yumuşak
-  x.filter = 'blur(1.2px)';
-  x.strokeStyle = '#fbf1e0';
-  x.lineCap = 'round';
-  for (const u of [0.13, 0.28, 0.43, 0.58, 0.75]) {
-    x.lineWidth = u > 0.7 ? 15 : 12.5;
-    x.beginPath();
-    x.moveTo(u * 256 + 7, 4);
-    x.quadraticCurveTo(u * 256 + 3, 64, u * 256 - 6, 124);
-    x.stroke();
-  }
-  x.filter = 'none';
-  // tüy ayrımları: ince, yarı saydam
-  x.strokeStyle = 'rgba(0,0,0,0.28)';
-  x.lineWidth = 1.2;
-  for (let i = 0; i < 30; i++) {
-    x.beginPath();
-    x.moveTo(i * 9, 128);
-    x.lineTo(i * 9 + 4, 58);
-    x.stroke();
-  }
-  // omuz: gövdenin tarçın renginden bantlara yavaş geçiş (kanat gövdeye yapıştırılmış gibi durmasın)
-  const gr = x.createLinearGradient(0, 0, 76, 0);
-  gr.addColorStop(0, '#ec8c48');
-  gr.addColorStop(0.35, 'rgba(236,140,72,0.85)');
-  gr.addColorStop(0.7, 'rgba(208,112,47,0.35)');
-  gr.addColorStop(1, 'rgba(208,112,47,0)');
-  x.fillStyle = gr;
-  x.fillRect(0, 0, 76, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  wingTex = tex;
   return tex;
 }
 
@@ -286,6 +181,8 @@ const SP_C = SP_T1.clone().add(new THREE.Vector3(0, Math.cos(SP.a0), -Math.sin(S
 const SP_E1 = SP_C.clone().add(new THREE.Vector3(0, -Math.cos(SP.a1), Math.sin(SP.a1)).multiplyScalar(SP.Rc));
 const SP_ARC = SP.Rc * (SP.a1 - SP.a0);
 const SP_L = SP.len0 + SP_ARC + SP.len2;
+const HEAD_R = 0.2;
+const S_HEAD = SP_L - HEAD_R; // baş merkezi (omurga üzerinde)
 /** Omurga noktası ve yükselme açısı (yay uzunluğu s'de). */
 function spineAt(s: number, P: THREE.Vector3) {
   if (s <= SP.len0) {
@@ -305,33 +202,23 @@ const smax = (a: number, b: number, k: number) => {
   const h = Math.min(1, Math.max(0, 0.5 + (0.5 * (a - b)) / k));
   return b + (a - b) * h + k * h * (1 - h);
 };
+/** Kesit yarıçapı: elips gövde, ince boyun, yuvarlak baş; birleşim yerleri yumuşak. */
+function radiusAt(s: number) {
+  const body = 0.28 * Math.sqrt(Math.max(0, 1 - ((s - 0.44) / 0.44) ** 2));
+  const head = HEAD_R * Math.sqrt(Math.max(0, 1 - ((s - S_HEAD) / HEAD_R) ** 2));
+  const neck = 0.148 * smooth(0.45, 0.7, s) * (1 - smooth(S_HEAD, S_HEAD + 0.12, s));
+  return smax(smax(body, neck, 0.1), head, 0.07);
+}
 /** Boyun kemiğinin dönme noktası (baş buradan döner, boyun yumuşakça bükülür). */
 const NECK_S = 0.87;
 const NECK_PIVOT = new THREE.Vector3();
 spineAt(NECK_S, NECK_PIVOT);
+/** Baş merkezinin boyun kemiğine göre yeri. */
+const HEAD_C = new THREE.Vector3();
+spineAt(S_HEAD, HEAD_C);
+HEAD_C.sub(NECK_PIVOT);
 
-type Shape = { headR: number; headC: THREE.Vector3; radiusAt: (s: number) => number };
-/** Görünüme göre gövde biçimi: kesit yarıçapı (elips gövde, boyun, yuvarlak baş; birleşimler yumuşak) ve baş merkezi. */
-function makeShape(look: Look): Shape {
-  const L = LOOK[look];
-  const headR = L.headR;
-  const sHead = SP_L - headR; // baş merkezi (omurga üzerinde)
-  const radiusAt = (s: number) => {
-    const body = L.body * Math.sqrt(Math.max(0, 1 - ((s - 0.44) / 0.44) ** 2));
-    const head = headR * Math.sqrt(Math.max(0, 1 - ((s - sHead) / headR) ** 2));
-    const neck = L.neck * smooth(0.45, 0.7, s) * (1 - smooth(sHead, sHead + 0.12, s));
-    return smax(smax(body, neck, 0.1), head, 0.07);
-  };
-  // baş merkezinin boyun kemiğine göre yeri
-  const headC = new THREE.Vector3();
-  spineAt(sHead, headC);
-  headC.sub(NECK_PIVOT);
-  return { headR, headC, radiusAt };
-}
-
-function trunkGeo(shape: Shape, look: Look) {
-  const { radiusAt } = shape;
-  const pal = PAL[look];
+function trunkGeo() {
   const N = 84; // halka sayısı
   const M = 40; // halka başına köşe
   const pos: number[] = [];
@@ -343,7 +230,7 @@ function trunkGeo(shape: Shape, look: Look) {
   const c = new THREE.Color();
   const push = (x: THREE.Vector3, s: number, sinF: number, cosF: number) => {
     pos.push(x.x, x.y, x.z);
-    trunkColor(s, sinF, pal, c);
+    trunkColor(s, sinF, cosF, x, c);
     colr.push(c.r, c.g, c.b);
     const w = smooth(0.74, 0.97, s);
     sIdx.push(0, 1, 0, 0);
@@ -397,7 +284,7 @@ function trunkGeo(shape: Shape, look: Look) {
 }
 
 /** Tüy renkleri: baş-boyun-göğüs pembemsi tarçın, karın krem, sırtın arkası siyah-beyaz çizgili. */
-function trunkColor(s: number, sinF: number, C: Pal, out: THREE.Color) {
+function trunkColor(s: number, sinF: number, cosF: number, p: THREE.Vector3, out: THREE.Color) {
   const base = C.cinnamon.clone().lerp(C.pink, 0.18);
   // baş: tepesi daha turuncu, yüz ve gerdan açık
   const head = smooth(0.9, 1.05, s);
@@ -418,22 +305,21 @@ function trunkColor(s: number, sinF: number, C: Pal, out: THREE.Color) {
     const zebra = band > 0.25 ? C.white : C.black;
     base.lerp(zebra, rump);
   }
+  void cosF;
+  void p;
   return out.copy(base);
 }
 
-const geoCache: Partial<Record<Look, ReturnType<typeof buildGeos>>> = {};
-function buildGeos(look: Look) {
-  const L = LOOK[look];
-  const shape = makeShape(look);
-  const crest = L.crest.map((l) => crestFeatherGeo(l, look));
-  const tail = [0.5, 0.54, 0.56, 0.54, 0.5].map((l) => tailFeatherGeo(l, look));
+let geoCache: ReturnType<typeof buildGeos> | null = null;
+function buildGeos() {
+  const crest = [0.16, 0.21, 0.26, 0.3, 0.32, 0.33, 0.32, 0.3, 0.27, 0.23, 0.18].map((l) => crestFeatherGeo(l));
+  const tail = [0.5, 0.54, 0.56, 0.54, 0.5].map((l) => tailFeatherGeo(l));
   return {
-    shape,
-    trunk: trunkGeo(shape, look),
+    trunk: trunkGeo(),
     crest,
     tail,
-    beakU: beakGeo(L.beakU[0], L.beakU[1], L.beakU[2], L.beakU[3]),
-    beakL: beakGeo(L.beakL[0], L.beakL[1], L.beakL[2], L.beakL[3]),
+    beakU: beakGeo(0.46, 0.045, 0.12, 0.75),
+    beakL: beakGeo(0.41, 0.032, 0.1, 0.6),
     wingIn: wingGeo('inner'),
     wingOut: wingGeo('outer'),
     eye: new THREE.SphereGeometry(1, 20, 14),
@@ -442,54 +328,11 @@ function buildGeos(look: Look) {
   };
 }
 
-/**
- * Kenar ışığı: yüzey bakış yönüne yan döndükçe tüyün kendi renginde hafifçe parlar (ışığın tüylerin arasından
- * süzülmesi gibi). Tek bir çarpma; telefonu yormaz.
- */
-function withRim<T extends THREE.MeshStandardMaterial>(m: T, color: number, k: number, pow = 2.6): T {
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.rimColor = { value: new THREE.Color(color).multiplyScalar(k) };
-    sh.fragmentShader =
-      'uniform vec3 rimColor;\n' +
-      sh.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float rimF = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-        totalEmissiveRadiance += rimColor * diffuseColor.rgb * pow(rimF, ${pow.toFixed(2)});`
-      );
-  };
-  m.customProgramCacheKey = () => `rim-${color}-${k}-${pow}`;
-  return m;
-}
-
-const matCache: Partial<Record<Look, Record<string, THREE.Material>>> = {};
-function mats(look: Look) {
-  if (matCache[look]) return matCache[look]!;
-  const tex = wingTexture(look);
-  if (look === 'film') {
-    // kadife (sheen) parlaklık + sıcak kenar ışığı: tüylü, yumuşak görünüm
-    const fluffy = (side: THREE.Side) =>
-      withRim(
-        new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 1, sheenRoughness: 0.5, sheenColor: 0xffc999, side }),
-        0xffe2bf,
-        0.6
-      );
-    return (matCache.film = {
-      feather: fluffy(THREE.FrontSide),
-      featherSide: fluffy(THREE.DoubleSide),
-      beak: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 }),
-      wing: withRim(
-        new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.7, sheen: 0.6, sheenRoughness: 0.6, sheenColor: 0xfff0dd, side: THREE.DoubleSide }),
-        0xffffff,
-        0.35
-      ),
-      eye: new THREE.MeshStandardMaterial({ color: 0x140d0a, roughness: 0.04, metalness: 0.1 }),
-      iris: new THREE.MeshStandardMaterial({ color: 0x6e3b1c, roughness: 0.12 }),
-      shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-      leg: new THREE.MeshStandardMaterial({ color: 0x4d4446, roughness: 0.55 }),
-    });
-  }
-  return (matCache.klasik = {
+let matCache: Record<string, THREE.Material> | null = null;
+function mats() {
+  if (matCache) return matCache;
+  const tex = wingTexture();
+  matCache = {
     feather: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }),
     featherSide: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }),
     beak: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }),
@@ -498,7 +341,8 @@ function mats(look: Look) {
     iris: new THREE.MeshStandardMaterial({ color: 0x5a3220, roughness: 0.2 }),
     shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
     leg: new THREE.MeshStandardMaterial({ color: 0x4d4446, roughness: 0.55 }),
-  });
+  };
+  return matCache;
 }
 
 export type Rig = ReturnType<typeof buildHoopoe>;
@@ -508,11 +352,9 @@ export const HIP = 0.29;
 export const HEIGHT = 1.25;
 
 /** Bir Hüdhüd kur. Döndürülen parçalar stage.ts tarafından canlandırılır. */
-export function buildHoopoe(look: Look = 'klasik') {
-  const G = (geoCache[look] ??= buildGeos(look));
-  const M = mats(look);
-  const E = LOOK[look].eye;
-  const HEAD_R = G.shape.headR;
+export function buildHoopoe() {
+  const G = (geoCache ??= buildGeos());
+  const M = mats();
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => new THREE.Mesh(g, m);
 
   const root = new THREE.Group();
@@ -556,32 +398,32 @@ export function buildHoopoe(look: Look = 'klasik') {
   body.add(spineBone);
   body.bind(new THREE.Skeleton([spineBone, headG]));
   bodyG.add(body);
-  const hc = G.shape.headC;
+  const hc = HEAD_C;
   // gözler
   const eyes: THREE.Group[] = [];
   for (const sx of [-1, 1]) {
-    const dir = new THREE.Vector3(sx * E.dir[0], E.dir[1], E.dir[2]).normalize();
+    const dir = new THREE.Vector3(sx * 0.72, 0.26, 0.62).normalize();
     const e = new THREE.Group();
-    e.position.copy(hc).addScaledVector(dir, HEAD_R - E.inset);
+    e.position.copy(hc).addScaledVector(dir, HEAD_R - 0.028);
     e.lookAt(e.position.clone().add(dir));
     const ball = mesh(G.eye, M.eye);
-    ball.scale.setScalar(E.ball);
+    ball.scale.setScalar(0.052);
     e.add(ball);
     const iris = mesh(G.eye, M.iris);
-    iris.scale.set(E.iris[0], E.iris[0], E.iris[1]);
-    iris.position.z = E.iris[2];
+    iris.scale.set(0.036, 0.036, 0.02);
+    iris.position.z = 0.04;
     e.add(iris);
     const pupil = mesh(G.eye, M.eye);
-    pupil.scale.set(E.pupil[0], E.pupil[0], E.pupil[1]);
-    pupil.position.z = E.pupil[2];
+    pupil.scale.set(0.022, 0.022, 0.012);
+    pupil.position.z = 0.05;
     e.add(pupil);
     const sh = mesh(G.eye, M.shine);
-    sh.scale.setScalar(E.sh[0]);
-    sh.position.set(E.sh[1], E.sh[2], E.sh[3]);
+    sh.scale.setScalar(0.013);
+    sh.position.set(0.012, 0.018, 0.048);
     e.add(sh);
     const sh2 = mesh(G.eye, M.shine);
-    sh2.scale.setScalar(E.sh2[0]);
-    sh2.position.set(E.sh2[1], E.sh2[2], E.sh2[3]);
+    sh2.scale.setScalar(0.006);
+    sh2.position.set(-0.014, -0.014, 0.048);
     e.add(sh2);
     headG.add(e);
     eyes.push(e);
@@ -609,7 +451,7 @@ export function buildHoopoe(look: Look = 'klasik') {
   });
 
   // Kanatlar: omuz + dirsek
-  const wings: { shoulder: THREE.Group; holder: THREE.Group; elbow: THREE.Group; side: number; out: number }[] = [];
+  const wings: { shoulder: THREE.Group; holder: THREE.Group; elbow: THREE.Group; side: number }[] = [];
   for (const side of [1, -1]) {
     const shoulder = new THREE.Group();
     const inner = mesh(G.wingIn, M.wing);
@@ -621,7 +463,7 @@ export function buildHoopoe(look: Look = 'klasik') {
     holder.add(inner, elbow);
     shoulder.add(holder);
     bodyG.add(shoulder);
-    wings.push({ shoulder, holder, elbow, side, out: LOOK[look].wingOut });
+    wings.push({ shoulder, holder, elbow, side });
   }
 
   // Kuyruk
@@ -662,7 +504,7 @@ export function poseWings(R: Pick<Rig, 'wings'>, s: number, flap: number, fore: 
     if (w.side < 0) _q.set(_q.x, -_q.y, -_q.z, _q.w); // sağ kanat: aynası
     w.shoulder.quaternion.copy(_q);
     w.shoulder.position.lerpVectors(FOLD_POS, OPEN_POS, s);
-    w.shoulder.position.x = (w.shoulder.position.x + w.out * (1 - s)) * w.side;
+    w.shoulder.position.x *= w.side;
     w.elbow.rotation.z = lerp(0.22, fore, s);
     w.holder.scale.set(w.side * lerp(0.86, 1, s), 1, lerp(0.62, 1, s));
   }

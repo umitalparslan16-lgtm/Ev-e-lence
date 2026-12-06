@@ -1,8 +1,9 @@
-// Deneme sayfası (deneme.html): yeni Hüdhüd görünüşü ("hafif B", film tarzı) şu ankiyle yan yana.
+// Deneme sayfası (deneme.html): yeni Hüdhüd (Canva çiziminden, resimli) şu anki 3B kuşla yan yana.
 // Ebeveyn telefonda açıp hem görünüşe hem akıcılığa bakar. Çocuğun oyununa dokunmaz.
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hudhud } from './components/Art';
+import { HudhudResim } from './components/HudhudResim';
 import './styles.css';
 import './deneme.css';
 
@@ -49,29 +50,7 @@ const tone = (f: number | null) => (f === null ? '' : f >= 50 ? 'good' : f >= 30
 function Deneme() {
   const [talking, setTalking] = useState(false);
   const [flying, setFlying] = useState(false);
-  const [tris, setTris] = useState<{ klasik: number; film: number } | null>(null);
   const { fps, low, reset } = useFps();
-
-  // Çizim yükü: iki görünüşün üçgen sayısı (bilgi için; test de bunu okur)
-  useEffect(() => {
-    import('./hudhud3d/model')
-      .then((m) => {
-        const count = (look: 'klasik' | 'film') => {
-          let n = 0;
-          m.buildHoopoe(look).root.traverse((o: any) => {
-            const g = o.isMesh ? o.geometry : null;
-            if (g) n += (g.index ? g.index.count : g.attributes.position.count) / 3;
-          });
-          return Math.round(n);
-        };
-        const t = { klasik: count('klasik'), film: count('film') };
-        (window as any).__tris = t;
-        setTris(t);
-      })
-      .catch(() => {});
-  }, []);
-
-  const k = (n: number) => `${(n / 1000).toFixed(1).replace('.', ',')} bin`;
 
   return (
     <div class="screen deneme">
@@ -93,14 +72,14 @@ function Deneme() {
             <span class="dn-label">Şu anki</span>
           </div>
           <div>
-            <Hudhud size={150} talking={talking} flying={flying} look="film" flip />
+            <HudhudResim size={150} talking={talking} flying={flying} flip />
             <span class="dn-label new">Yeni</span>
           </div>
         </div>
       </div>
 
       <div class="dn-card dn-big">
-        <Hudhud size={260} talking={talking} flying={flying} look="film" />
+        <HudhudResim size={260} talking={talking} flying={flying} />
         <span class="dn-label new">Yeni Hüdhüd yakından</span>
       </div>
 
@@ -123,11 +102,6 @@ function Deneme() {
           bakın. (Sayıya dokununca en düşük değer sıfırlanır.)
         </p>
         <p>Kuşlara dokununca zıplar ya da havalanır.</p>
-        {tris && (
-          <p class="note">
-            Çizim yükü: şu anki {k(tris.klasik)}, yeni {k(tris.film)} üçgen.
-          </p>
-        )}
       </div>
     </div>
   );
