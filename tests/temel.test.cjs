@@ -64,3 +64,31 @@ test('bütün ekranlar hatasız açılır ve ilerleme yeniden açınca korunur',
   assert.equal(s.unlocked, 2);
   assert.deepEqual(page.errors, []);
 });
+
+// Ana ekran simgesi ve telefonun açılış kapağı (6 Aralık 2026: Canva çizimindeki Hüdhüd; scripts/simge.py)
+test('uygulama simgeleri: manifestteki her simge açılır, boyutu doğru, telefon için maskeli simge var', async () => {
+  const page = await openApp(env);
+  const icons = await page.evaluate(async () => {
+    const href = document.querySelector('link[rel=manifest]').href;
+    const m = await (await fetch(href)).json();
+    const out = [];
+    for (const i of m.icons) {
+      const r = await fetch(new URL(i.src, href));
+      const blob = await r.blob();
+      const b = await createImageBitmap(blob);
+      out.push({ src: i.src, sizes: i.sizes, purpose: i.purpose || 'any', ok: r.ok, size: `${b.width}x${b.height}`, kb: blob.size / 1024 });
+    }
+    const fav = await fetch(document.querySelector('link[rel=icon]').href);
+    return { icons: out, favicon: fav.ok && (await fav.blob()).type };
+  });
+  for (const i of icons.icons) {
+    assert.ok(i.ok, `${i.src} açılmalı`);
+    assert.equal(i.size, i.sizes, `${i.src} boyutu`);
+  }
+  assert.ok(icons.icons.some((i) => i.purpose === 'maskable'), 'Android için maskeli simge olmalı');
+  assert.match(icons.favicon, /^image\//, 'sekme simgesi açılmalı');
+  // Telefon her güncellemede simgeleri yeniden indirir: küçük kalsınlar
+  const kb = icons.icons.reduce((n, i) => n + i.kb, 0);
+  assert.ok(kb < 250, `simgeler toplam ${Math.round(kb)} KB`);
+  assert.deepEqual(page.errors, []);
+});

@@ -72,7 +72,7 @@ telefona yüklenmezler.
 - Yer: `tests/*.test.cjs` (Node'un kendi test aracı + Playwright). Ortak yardımcılar `tests/yardimci.cjs`
   (dist/ için küçük sunucu, telefon boyutunda Chromium, sahte mikrofon, yazılımla WebGL, durum/kayıt hazırlama).
 - Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
-- Kapsam: ilk kurulum ve bütün ekranlar (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
+- Kapsam: ilk kurulum, bütün ekranlar ve uygulama simgeleri (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
   deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`). `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar.
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
@@ -167,6 +167,12 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
   Adres: https://umitalparslan16-lgtm.github.io/Ev-e-lence/deneme.html
 - **6 Aralık 2026: kullanıcı resimli kuşu onayladı** ("gayet güzel, ekleyebilirsin"; Redmi'de 60 kare/sn). Oyundaki
   bütün kuşlar (`UI.tsx`, `App.tsx`, `Home.tsx`) `<HudhudResim>`; 3B Hüdhüd ve eski SVG kuş silindi.
+- **Uygulama simgesi** (ana ekran simgesi ve telefonun açılış kapağı) de aynı kuş (6 Aralık 2026, kullanıcı istedi):
+  `scripts/simge.py` → `public/icon-192.png`, `icon-512.png` (yuvarlak köşeli), `icon-maskable-512.png` (Android daire
+  keser; kuş ortadaki %40 güvenli dairede). Kuşun başı ve göğsü, uygulamanın yeşili zemin, 256 renk (~140 KB; telefon
+  her güncellemede indirir). Sekme simgesi `icon-192.png` (eski `icon.svg` silindi). Test: `temel` › "uygulama simgeleri".
+  Telefondaki simgeyi Chrome kendisi günceller (uygulama açılınca, günde en çok bir kez; onay penceresi çıkabilir).
+  Kullanıcıya simgeyi silip yeniden eklemesini önerme (ilerleme riske girebilir).
 - B'ye yakın ana karakterler için özel model gerekir (Canva karakter çizimi → Meshy/Tripo gibi görselden-3B
   servisi, çoğu ücretli → telefona uygun küçültme). Deneme sahnesinden sonraya.
 
