@@ -6,7 +6,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { setup, openApp, start } = require('./yardimci.cjs');
+const { SITE, setup, openApp, start } = require('./yardimci.cjs');
 const LINES = require('../data/hudhud-lines.json');
 
 let env;
@@ -54,7 +54,7 @@ const ARA = 1700; // ötüşler arası en az 1.5 sn
 
 test('efekt dosyaları küçük; kuşa dokununca öter ve kanadı pırpırlanır; ayar kapalıysa hiç ses yok', async () => {
   // Telefon her güncellemede indirir: dosyalar küçük kalsın
-  const dir = path.join(__dirname, '..', 'dist', 'assets');
+  const dir = path.join(SITE, 'assets'); // bulutta derlenmiş dosyalar SITE_DIR'de
   const boy = {};
   for (const ad of ['hudhud-otus', 'hudhud-neseli', 'kanat', 'miyav', 'mirr', 'su', 'sicrama']) {
     const f = fs.readdirSync(dir).find((x) => x.startsWith(ad + '-') && x.endsWith('.mp3'));
