@@ -186,7 +186,13 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
-   - **Hüdhüd'ün kuş sesi** (6 Aralık 2026 konuşuldu, karar bekleniyor): öneri gerçek ötüşü ("hup-hup-hup", alçak, oyuk,
+   - **Hüdhüd'ün kuş sesi** (6 Aralık 2026): kullanıcı **1. örneği (gerçek ötüş) seçti**, "daha kaliteli, tatlı ve şirin"
+     olsun istedi; 2. (sevimli hüd-hüd) sevilmedi. ElevenLabs'te 8 deneme üretildi (ses efekti, `eleven_text_to_sound_v3`,
+     tanesi ~18 kredi; flow `Pag1DAhWwsxBnhMZmUdp`: üstte 4 "gerçek ötüş", altta 4 "tatlı/yumuşak"). Dosyaları buradan
+     indirmek otomatik izin denetimine takıldı (elevenlabsusercontent.com ortama eklendi ama indirme reddedildi); kullanıcı
+     beğendiğini indirip `model-kaynak/ses/` klasörüne yükleyecek. Sonra: en iyi 1-1.5 sn'lik ötüşü kes, yumuşat, küçük
+     dosya yap; `settings` içine kapatılabilir ayar; altyapı `src/lib/audio.ts` (`main`, `wordEl`), `voice.ts` (`speaking`),
+     `recorder.ts` (kayıt). İlk konuşma notları: öneri gerçek ötüşü ("hup-hup-hup", alçak, oyuk,
      ~500 Hz; adı da sesinden gelir), serçe "cik cik"i değil. Kullanıcıya kodla yapılmış 3 örnek gönderildi: gerçek ötüş
      (3 nota, 545→500 Hz, 0.13 sn), sevimli "hüd-hüd" (iki hece ~730 Hz, ikincisi 900 Hz'e kalkar), cik cik (karşılaştırma).
      Kullanım önerisi: gelişte/dokununca kısa "hüd-hüd", kutlamada neşeli seri + kanat pırpırı; Hüdhüd konuşurken,
