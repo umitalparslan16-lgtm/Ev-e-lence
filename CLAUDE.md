@@ -150,6 +150,14 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
 - **Oyundaki kuş `klasik` kalır**; kullanıcı Redmi'de deneyip "tamam" demeden `film` oyuna geçmez.
   Geçiş tek yerden yapılır: `Art.tsx` → `Hudhud`'un varsayılan `look`'u. Test (`tests/deneme.test.cjs`) oyunda
   `data-look="klasik"` olduğunu denetler; geçişte bu test bilerek güncellenir.
+- **Karar (6 Aralık 2026):** kullanıcı kodla kurulan 3B `film` kuşunu **beğenmedi** ("göz değişik, renk tonlaması zayıf,
+  eskisinden farkı yok"). İstediği: Canva tasarım sayfasındaki çizimin **aynısı**. Yeni yol: Hüdhüd **2B resim
+  karelerinden** oluşan, çizgi film gibi hareket eden bir karakter olacak (nefes, zıplama, göz kırpma, konuşurken gaga,
+  uçarken kanat çırpma; başını 3B çeviremez, sağa/sola bakar). WebGL'den hafiftir. Kareler (Canva, arka plansız):
+  duruş `MAHc9XQuyys` (beğenilen sayfanın kendisi; 4 görünüş, oyunda soldan 3. çapraz duran kuş), konuşma
+  `MAHc9cOd0pU`, göz kırpma `MAHc9dt3uE0` (ikisi de aynı sayfanın düzenlenmişi, hizalı), uçuş kanat yukarı
+  `MAHc9Vuz2vU`, kanat aşağı `MAHc9WuOtak` (tek kuş, kare). Canva tam boy dosyayı buradan indirtmiyor
+  (media.canva.com kapalı, yalnız küçük önizleme); kullanıcı indirip `model-kaynak/hudhud/` klasörüne yükleyecek.
 - B'ye yakın ana karakterler için özel model gerekir (Canva karakter çizimi → Meshy/Tripo gibi görselden-3B
   servisi, çoğu ücretli → telefona uygun küçültme). Deneme sahnesinden sonraya.
 
