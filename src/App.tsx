@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useStore, useRoute, update, getState, rollDay } from './lib/store';
+import { useStore, useRoute, update, getState, getRoute, rollDay } from './lib/store';
 import { say } from './lib/voice';
 import { HudhudResim } from './components/HudhudResim';
 import { Home, Setup, Station } from './screens/Home';
@@ -9,11 +9,14 @@ import { Play } from './screens/Play';
 import { Garden } from './screens/Garden';
 import { Parent } from './screens/Parent';
 
-/** Günlük süreyi sayar; ayarlanan süre dolunca bir kez nazikçe mola önerir. */
+/**
+ * Günlük süreyi sayar; ayarlanan süre dolunca bir kez nazikçe mola önerir.
+ * Bahçede geçen süre sayılmaz (ebeveynin kararı: süre okuma süresidir).
+ */
 function useSessionTimer(onBreak: () => void) {
   useEffect(() => {
     const t = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || getRoute().name === 'garden') return;
       rollDay();
       update((d) => void (d.day.seconds += 15));
       const s = getState();

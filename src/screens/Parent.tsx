@@ -302,6 +302,7 @@ function SettingsPanel() {
       )}
       <label class="field">
         Günlük oturum (dakika): {s.settings.sessionMin}
+        <span class="muted">Bahçede geçen süre sayılmaz.</span>
         <input type="range" min="5" max="30" step="5" value={s.settings.sessionMin} onInput={(e) => set((st) => void (st.sessionMin = +(e.target as HTMLInputElement).value))} />
       </label>
       <label class="field">

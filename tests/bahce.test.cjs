@@ -1,4 +1,4 @@
-// 3B bahçe: açılır, ekim ve hediye çalışır, çizim yükü telefon bütçesini aşmaz.
+// 3B bahçe: açılır, ekim ve hediye çalışır, çizim yükü telefon bütçesini aşmaz (her bölgeye bakarken).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, openApp, waitState, start } = require('./yardimci.cjs');
@@ -34,17 +34,26 @@ test('bahçe açılır; çiçek ekilir, kediye hediye alınır', async () => {
   assert.equal(s.seeds, 7);
   assert.deepEqual(s.garden[1], { slot: 1, kind: '🌷' });
 
-  // Yün yumağı (1 🌟)
+  // Yün yumağı (1 🌟): Kedicik sekmesi, satın alma penceresinde "Al"
+  await page.click('.dk-sekme:has-text("Kedicik")');
   await page.click('.shop-item.gold[aria-label="Yün yumağı"]');
+  await page.click('.al-evet');
   const s2 = await waitState(page, (s) => s.toys.includes('🧶'), 'hediye alındı');
   assert.equal(s2.gold, 1);
   assert.deepEqual(page.errors, []);
 });
 
-test('yıldız yetmezse bitki alınamaz', async () => {
+test('yıldız yetmezse bitki ve hediye alınamaz; pencere kaç yıldız daha gerektiğini söyler', async () => {
   const page = await openGarden({ seeds: 0, gold: 0, garden: [], toys: [] });
   assert.equal(await page.isDisabled('.shop-item >> nth=0'), true);
-  assert.equal(await page.isDisabled('.shop-item.gold >> nth=0'), true);
+  await page.click('.dk-sekme:has-text("Kedicik")');
+  await page.click('.shop-item.gold[aria-label="Kedi şatosu"]');
+  assert.match(await page.textContent('.al-eksik'), /3 🌟 daha biriktir/);
+  assert.equal(await page.$('.al-evet'), null, 'yetmeyen şeyde "Al" düğmesi olmamalı');
+  await page.click('.al-pencere button:has-text("Tamam")');
+  const s = await waitState(page, () => true, 'durum');
+  assert.equal(s.gold, 0);
+  assert.deepEqual(s.toys, []);
 });
 
 test('dolu bahçe de telefon bütçesinde kalır', async () => {
@@ -55,8 +64,17 @@ test('dolu bahçe de telefon bütçesinde kalır', async () => {
     totalStars: 200,
     garden: Array.from({ length: 20 }, (_, i) => ({ slot: i, kind: kinds[i % 6] })),
     toys: ['🧶', '🐟', '🎀', '🐭', '⚽', '🦋', '🪶', '🧸', '🥣', '🎈', '🛏️', '🧺', '🌈', '🏰'],
+    susler: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
+    giyili: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
+    dostlar: ['kaplumbaga', 'tavsan', 'civciv', 'kuzu'],
   });
-  const s = await stats(page);
-  assert.ok(s.calls <= BUDGET.full.calls && s.tris <= BUDGET.full.tris, `dolu bahçe çok ağır: ${JSON.stringify(s)}`);
+  // her bölgeye bakarken ölç (hayvanlar ve süsler hangi açıdan bakılırsa bakılsın bütçede kalmalı)
+  for (const yer of ['field', 'cat', 'dost', 'pond', 'all']) {
+    await page.$eval('.g3d', (e, yer) => e.world.focus(yer, true), yer);
+    await page.waitForTimeout(400);
+    const s = await stats(page);
+    console.log(`dolu bahçe (${yer}): ${s.calls} çizim, ${s.tris} üçgen`);
+    assert.ok(s.calls <= BUDGET.full.calls && s.tris <= BUDGET.full.tris, `dolu bahçe (${yer}) çok ağır: ${JSON.stringify(s)}`);
+  }
   assert.deepEqual(page.errors, []);
 });

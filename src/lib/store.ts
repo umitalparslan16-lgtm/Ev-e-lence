@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { PAGES, ayahsOf, pageByNo, doneLine } from './data';
 import { listRecKeys } from './recorder';
+import { urun, type Urun } from './katalog';
 
 /** Oku bölümünün yıldızı: okumanın tamamı 3 yıldız, en uzun okumalarda (bu kadar kelime ve üstü) 4. */
 const LONG_READ_WORDS = 36;
@@ -57,6 +58,9 @@ export type State = {
   news: number; // onayla yeni açılan durak: ana ekranda müjdelenecek (0 = yok)
   garden: GardenThing[];
   toys: string[]; // kedinin oyuncakları
+  susler: string[]; // kedinin alınmış süsleri
+  giyili: string[]; // kedinin şu an taktığı süsler (her yuvada en çok bir)
+  dostlar: string[]; // bahçeye gelen yeni hayvanlar
   settings: Settings;
   day: { date: string; seconds: number; repeats: string[]; breakShown: boolean };
 };
@@ -82,6 +86,9 @@ const fresh = (): State => ({
   news: 0,
   garden: [],
   toys: [],
+  susler: [],
+  giyili: [],
+  dostlar: [],
   settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true },
   day: { date: today(), seconds: 0, repeats: [], breakShown: false },
 });
@@ -366,6 +373,70 @@ export function rollDay() {
   }
 }
 
+// ---- Bahçe dükkânı ----
+// Bütün satın almalar buradan geçer: yıldız asla eksiye düşmez, bir şey iki kez alınmaz, iki kez dokunmak
+// iki kez ödetmez (kontrol ve ödeme aynı anda, güncel durum üzerinde yapılır).
+
+export type AlSonuc = 'tamam' | 'yok' | 'yetmez' | 'var' | 'yer' | 'doydu';
+
+/** İkram uygulama her açıldığında bir kez verilir (kaydedilmez: yeniden açılınca yine verilebilir). */
+let ikramVerildi = false;
+export const ikramVar = () => !ikramVerildi;
+
+/** Ürün alınmış mı (tekrar alınabilenler için hep false). */
+export function sahip(s: State, u: Urun) {
+  if (u.bolum === 'oyuncak') return s.toys.includes(u.id);
+  if (u.bolum === 'sus') return s.susler.includes(u.id);
+  if (u.bolum === 'dost') return s.dostlar.includes(u.id);
+  return false;
+}
+
+/** Alınabilir mi? 'tamam' ya da neden alınamadığı. */
+export function alinir(s: State, u: Urun, yer?: number): AlSonuc {
+  if (sahip(s, u)) return 'var';
+  if (u.bolum === 'ikram' && ikramVerildi) return 'doydu';
+  if (u.bolum === 'bitki' && (yer === undefined || yer < 0 || s.garden.some((g) => g.slot === yer))) return 'yer';
+  if (s[u.para] < u.fiyat) return 'yetmez';
+  return 'tamam';
+}
+
+/** Tek satın alma noktası. yer: bitkinin ekileceği parsel. */
+export function satinAl(id: string, yer?: number): AlSonuc {
+  const u = urun(id);
+  if (!u) return 'yok';
+  const r = alinir(getState(), u, yer);
+  if (r !== 'tamam') return r;
+  if (u.bolum === 'ikram') ikramVerildi = true;
+  update((d) => {
+    d[u.para] -= u.fiyat;
+    if (u.bolum === 'bitki') d.garden.push({ slot: yer!, kind: u.id });
+    else if (u.bolum === 'oyuncak') d.toys.push(u.id);
+    else if (u.bolum === 'dost') d.dostlar.push(u.id);
+    else if (u.bolum === 'sus') {
+      d.susler.push(u.id);
+      giyDraft(d, u.id); // yeni süs hemen takılsın
+    }
+  });
+  return 'tamam';
+}
+
+function giyDraft(d: State, id: string) {
+  const u = urun(id);
+  if (!u?.yuva) return;
+  d.giyili = d.giyili.filter((g) => urun(g)?.yuva !== u.yuva);
+  d.giyili.push(id);
+}
+
+/** Alınmış bir süsü tak; takılıysa çıkar (ücretsiz). */
+export function giy(id: string) {
+  const s = getState();
+  if (!s.susler.includes(id)) return;
+  update((d) => {
+    if (d.giyili.includes(id)) d.giyili = d.giyili.filter((g) => g !== id);
+    else giyDraft(d, id);
+  });
+}
+
 // ---- Gezinme (kaydedilmez) ----
 export type Route =
   | { name: 'home' }
@@ -377,6 +448,7 @@ export type Route =
   | { name: 'parent' };
 
 let route: Route = { name: 'home' };
+export const getRoute = () => route;
 const navSubs = new Set<() => void>();
 export function go(r: Route) {
   route = r;

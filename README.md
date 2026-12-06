@@ -29,7 +29,11 @@ kazandırır. Üç görev bitince ebeveyn okuma kayıtlarını dinleyip onaylar,
   kelimeyi bulma, duyduğu kelimeyi bulma. Yanlışta ceza yok; Hüdhüd yumuşakça tekrar ettirir.
 
 Yıldızlar bahçede çiçek/ağaç ekmeye harcanır. Ebeveynin onayladığı her ayet kaydı bir 🌟 altın yıldız verir;
-altın yıldızlarla kedi yavrusuna hediye alınır.
+altın yıldızlar canlılar içindir: kedi yavrusuna hediye ve süs (taç, tasma, gözlük…; kedi takar, istenince
+değiştirilir), uygulama her açıldığında bir kez ikram (süt ya da balık) ve bahçeye gelen yeni dostlar (kaplumbağa,
+tavşan, tavuk ile civcivleri, kuzu; bilerek pahalı). Bahçedeki dükkânın sekmeleri: 🌱 Tohum, 🐱 Kedicik, 🐰 Dostlar.
+Her satın alma önce bir pencerede sorulur; yıldız yetmiyorsa pencere kaç yıldız daha biriktirilmesi gerektiğini
+gösterir. Bütün ürünler ve fiyatlar `src/lib/katalog.ts` içindedir. Bahçede geçen süre günlük süreye sayılmaz.
 
 **Ebeveyn onayı**: Durak bitince harita bir sonraki durakta 👪 gösterir, ebeveyn düğmesinde rozet çıkar.
 Kayıtlar sekmesinde bekleyen durak en üsttedir: her ayeti dinleyip 🌟 Onayla ya da 🔁 (tekrar okusun) denir.

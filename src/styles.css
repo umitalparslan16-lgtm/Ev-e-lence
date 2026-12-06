@@ -911,10 +911,6 @@ select {
   background: #fff8e1;
   border-color: #ffe08a;
 }
-.gold-left {
-  font-size: 0.8rem;
-  color: #b8860b;
-}
 .farm {
   position: relative;
   border-radius: 28px;
@@ -1015,16 +1011,6 @@ select {
   50% {
     box-shadow: 0 6px 0 #6e4a2a, 0 0 0 5px #fff;
   }
-}
-.seed-bag {
-  margin-top: 14px;
-  background: #fff;
-  border-radius: 24px;
-  padding: 4px 12px 8px;
-  box-shadow: var(--shadow);
-}
-.seed-bag .sub {
-  margin: 10px 4px 6px;
 }
 .kitty-zone {
   display: flex;
@@ -1506,4 +1492,147 @@ select {
 }
 .tile-star.many i.on {
   color: inherit;
+}
+
+/* ---------- Bahçe dükkânı (sekmeler, satın alma penceresi, dostlar) ---------- */
+.dukkan {
+  margin-top: 14px;
+  background: #fff;
+  border-radius: 24px;
+  padding: 8px 10px 10px;
+  box-shadow: var(--shadow);
+}
+.dk-sekmeler {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dk-sekme {
+  flex: 1;
+  padding: 10px 4px;
+  border-radius: 16px;
+  background: #f4f1ea;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #5a5266;
+  border: 3px solid transparent;
+}
+.dk-sekme span {
+  font-size: 1.2rem;
+}
+.dk-sekme.on {
+  background: #e3f7ec;
+  border-color: var(--green);
+  color: var(--ink);
+}
+.dk-baslik {
+  margin: 10px 4px 2px;
+  font-size: 1rem;
+}
+.dk-ipucu {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.dk-yan {
+  align-self: center;
+  max-width: 150px;
+  margin: 0;
+  font-size: 0.8rem;
+}
+.shop-item.az {
+  opacity: 0.55;
+}
+.shop-item.takili {
+  border-color: var(--green);
+  background: #e3f7ec;
+}
+.shop-item.doydu {
+  opacity: 0.6;
+}
+.al-pencere {
+  gap: 8px;
+}
+.al-ico {
+  font-size: 4.5rem;
+  line-height: 1.1;
+  animation: starIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.al-ad {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.al-fiyat {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+.al-not {
+  margin: 0;
+  text-align: center;
+  color: #5a5266;
+  font-weight: 700;
+}
+.al-eksik {
+  color: #b8860b;
+  font-size: 1.15rem;
+}
+.al-dugmeler {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+}
+.al-bar {
+  width: 100%;
+  height: 16px;
+  border-radius: 10px;
+  background: #f1ece0;
+  overflow: hidden;
+  box-shadow: inset 0 2px 3px #0001;
+}
+.al-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #ffd54f, #ffb300);
+}
+.al-bar.mini {
+  display: block;
+  height: 9px;
+  margin: 3px 0 2px;
+}
+.dost-liste {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.dost-kart {
+  padding: 10px 8px;
+  border-radius: 20px;
+  background: #fffdf6;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 3px solid transparent;
+}
+.dost-kart.owned {
+  background: #fff8e1;
+  border-color: #ffe08a;
+}
+.dost-ico {
+  font-size: 2.8rem;
+}
+.dost-ad {
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.dost-durum {
+  width: 100%;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #b8860b;
+  text-align: center;
 }

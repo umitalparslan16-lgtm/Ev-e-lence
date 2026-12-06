@@ -11,17 +11,27 @@ import * as M from './models';
 import * as P from './props';
 import { freeze } from './models';
 import { Kid } from './kid';
+import { susModel, ikramModel } from './susler';
+import { Dost, Kuzu, Tavuk, Tavsan, Kaplumbaga, type Alan } from './dostlar';
 import { efekt } from '../lib/audio';
 
-export type GardenView = { garden: { slot: number; kind: string }[]; slots: number; toys: string[]; sel: string | null };
+export type GardenView = {
+  garden: { slot: number; kind: string }[];
+  slots: number;
+  toys: string[];
+  sel: string | null;
+  giyili: string[]; // kedinin taktığı süsler
+  dostlar: string[];
+};
 export type GardenEvents = {
   plot: (slot: number) => void;
   plant: (slot: number) => void;
   kid: (name: string) => void;
   cat: () => void;
   watered: (name: string) => void;
+  dost: (id: string) => void;
 };
-export type Focus = 'field' | 'cat' | 'pond' | 'swing' | 'all';
+export type Focus = 'field' | 'cat' | 'dost' | 'pond' | 'swing' | 'all';
 
 export function webglOK() {
   try {
@@ -46,6 +56,11 @@ const CAT_RY = -0.55; // köşenin önü sahnenin ortasına baksın
 const POND = V(8.0, 0, 5.1);
 const POND_R = 1.75;
 const WELL = V(-9.3, 0, 7.0);
+const DOSTC = V(9.2, 0, -5.6); // yeni dostların köşesi (ahırla kedi köşesi arası, saman balyalarının önü)
+/** Ağıl: tavuk, civcivler, kuzu ve tavşan bunun içinde dolaşır (sağı çalı, arkası saman ve ahır). */
+const AGIL = { x0: 7.95, x1: 10.55, z0: -7.4, z1: -4.05 };
+const AGIL_ICI: Alan = { x0: 8.35, x1: 9.85, z0: -6.9, z1: -4.45 };
+const KULUBE = V(10.05, 0, -4.75); // tavşan kulübesi
 const YARD = { x: 11.5, back: -13, front: 11.5 }; // çevre çiti
 const DECK_Y = 0.14;
 
@@ -70,7 +85,9 @@ const ON_DECK = new Set(['🛏️', '🧶', '🐟', '🎀', '🧸', '⚽', '🐭
 
 type PlantSlot = { group: THREE.Group; kind: string; born: number; wiggle: number };
 type Scatter = { mesh: THREE.InstancedMesh; pts: { x: number; z: number; y: number; s: number; ry: number }[] };
-type CatGoal = { pos: THREE.Vector3; look: THREE.Vector3; act: 'bat' | 'eat' | 'sit' | 'crouch' | 'look' | 'home' };
+type CatGoal = { pos: THREE.Vector3; look: THREE.Vector3; act: 'bat' | 'eat' | 'sit' | 'crouch' | 'look' | 'home'; dur?: number };
+/** İkram kabının kedi köşesindeki yeri (köşeye göre), kedinin yemek için durduğu yer. */
+const IKRAM_AT = V(0.04, DECK_Y, 0.58); // yatağın hemen önü: kedi yatağından uzanıp yer
 
 export class World {
   private renderer: THREE.WebGLRenderer;
@@ -110,6 +127,9 @@ export class World {
     goal: null,
   };
   private toys = new Map<string, THREE.Group>();
+  private susler = new Map<string, THREE.Group>(); // kedinin taktığı süslerin modelleri
+  private ikramKap: { group: THREE.Group; icerik: THREE.Group; t0: number; bitti: number } | null = null;
+  private dostlar = new Map<string, Dost>();
   private ducks: THREE.Group[] = [];
   private ripples: THREE.Mesh[] = [];
   private tapRp!: THREE.Mesh; // göle dokununca yayılan halka (yalnız o an görünür)
@@ -347,6 +367,15 @@ export class World {
     s.add(M.stonePath([[-5.2, -7.6], [-5.55, -6.85], [-5.95, -6.1], [-6.35, -5.35], [-6.75, -4.6], [-7.05, -3.85], [-7.25, -3.1], [-7.25, -2.35]]));
     s.add(M.stonePath([[5.55, -8.35], [5.85, -7.6], [6.25, -6.85], [6.7, -6.15], [7.15, -5.45], [7.5, -4.75], [7.65, -4.05]]));
     s.add(M.stonePath([[6.4, 1.1], [6.25, 1.85], [6.15, 2.6]]));
+    // ağıl: solda ve önde alçak çit (sağı çalı, arkası saman)
+    {
+      const f1 = M.fence(AGIL.z1 - AGIL.z0);
+      f1.position.set(AGIL.x0, 0, (AGIL.z0 + AGIL.z1) / 2);
+      f1.rotation.y = Math.PI / 2;
+      const f2 = M.fence(AGIL.x1 - AGIL.x0);
+      f2.position.set((AGIL.x0 + AGIL.x1) / 2, 0, AGIL.z1);
+      s.add(f1, f2);
+    }
     for (const [x, z] of [[6.3, -3.7], [6.3, 3.0], [-6.6, -2.7]] as [number, number][]) {
       const l = P.lanternPost(1.3);
       l.position.set(x, 0, z);
@@ -421,6 +450,7 @@ export class World {
       { c: SWING_TREE.clone(), r: 0.65 },
       { c: BENCH.clone(), r: 1.0 },
       { c: WELL.clone(), r: 0.9 },
+      { c: V((AGIL.x0 + AGIL.x1) / 2, 0, (AGIL.z0 + AGIL.z1) / 2), r: 1.75 },
     ];
 
     // Çocuklar
@@ -613,6 +643,47 @@ export class World {
       }
     }
     this.cushion.visible = !this.toys.has('🛏️');
+    // Kedinin süsleri: çıkarılanlar kalkar, yeni takılanlar belirir
+    for (const [id, m] of this.susler)
+      if (!v.giyili.includes(id)) {
+        m.removeFromParent();
+        this.susler.delete(id);
+      }
+    let yeniSus = false;
+    for (const id of v.giyili) {
+      if (this.susler.has(id)) continue;
+      const sm = susModel(id);
+      if (!sm) continue;
+      const parent = sm.yer === 'bas' || sm.yer === 'yuz' ? this.cat.head : sm.yer === 'boyun' ? this.cat.group : this.cat.body;
+      sm.group.traverse((o) => (o.userData.tap = { type: 'cat' }));
+      parent.add(sm.group);
+      this.susler.set(id, sm.group);
+      if (!this.first) {
+        sm.group.userData.born = this.time;
+        sm.group.scale.setScalar(0.001);
+        yeniSus = true;
+      }
+    }
+    // Yeni dostlar
+    for (const id of v.dostlar) {
+      if (this.dostlar.has(id)) continue;
+      const d = this.dostEkle(id);
+      if (!d || this.first) continue;
+      d.born = this.time;
+      d.group.scale.setScalar(0.001);
+      this.dostSev(id, 0.3);
+      setTimeout(() => this.sparkle(d.tepe(), '✨'), 300);
+      for (const k of this.kids) k.react('cheer');
+      this.ev.dost(id);
+    }
+    if (yeniSus) {
+      this.focus('cat');
+      this.catJump = this.time;
+      const p = new THREE.Vector3();
+      this.cat.group.getWorldPosition(p);
+      this.sparkle(p.setY(p.y + 0.9), '✨');
+      for (const k of this.kids) k.react('cheer');
+    }
 
     if (this.first) {
       // çocuklar tarlanın dışında başlasın
@@ -674,10 +745,80 @@ export class World {
     other.react('cheer');
   }
 
+  /** İkram: kap kedinin önüne konur, kedi gelip yer (Garden satın alınca çağırır). */
+  ikram(id: string) {
+    this.ikramKap?.group.removeFromParent();
+    const k = ikramModel(id);
+    k.group.position.copy(IKRAM_AT);
+    k.group.scale.setScalar(0.001);
+    k.group.traverse((o) => (o.userData.tap = { type: 'cat' }));
+    this.corner.add(k.group);
+    this.ikramKap = { ...k, t0: this.time, bitti: -1 };
+    this.focus('cat');
+    const cm = this.catMode;
+    cm.goal = { ...this.catHome(), look: IKRAM_AT.clone(), act: 'eat', dur: 6 };
+    cm.goal.pos.z = 0.06;
+    cm.mode = 'go';
+    cm.from.copy(this.cat.group.position).setY(this.catY);
+    cm.t0 = this.time + 0.6;
+    for (const kd of this.kids) kd.react('cheer');
+  }
+
+  private dostEkle(id: string) {
+    let d: Dost;
+    if (id === 'kuzu') d = new Kuzu(AGIL_ICI);
+    else if (id === 'civciv') d = new Tavuk(AGIL_ICI);
+    else if (id === 'tavsan') d = new Tavsan(AGIL_ICI, KULUBE);
+    else if (id === 'kaplumbaga') d = new Kaplumbaga(POND, POND_R * 1.3 + 0.12, 1.1);
+    else return null;
+    if (!(d instanceof Kaplumbaga)) {
+      const i = ['kuzu', 'civciv', 'tavsan'].indexOf(id);
+      d.group.position.set(AGIL_ICI.x0 + 0.3 + i * 0.6, 0, AGIL_ICI.z0 + 0.8 + (i % 2) * 1.1);
+      d.group.rotation.y = -0.6;
+    }
+    this.scene.add(d.group);
+    if (d instanceof Tavuk)
+      d.civcivler.forEach((c, i) => {
+        c.position.copy(d.group.position).add(V(-0.3 + i * 0.2, 0, -0.4));
+        this.scene.add(c);
+      });
+    if (d instanceof Tavsan) {
+      d.kulube.rotation.y = -0.45;
+      this.scene.add(d.kulube);
+    }
+    this.dostlar.set(id, d);
+    return d;
+  }
+
+  /** Bir dosta dokununca ya da Dostlar sekmesinde seçilince: kamera ona gider, dost sevinir. */
+  dostSev(id: string, gecikme = 0) {
+    const d = this.dostlar.get(id);
+    if (!d) return this.focus('dost');
+    const wide = this.camera.aspect < 0.9 ? 1 : 0.8;
+    this.bak(d.group.position.clone().setY(0.3), id === 'kaplumbaga' ? -0.3 : -0.45, 0.95, 6.5 * wide);
+    setTimeout(() => {
+      d.sev(this.time);
+      this.heart(d.tepe(), '💕');
+    }, gecikme * 1000 + 600);
+  }
+
+  /** Alınmış bir oyuncağa dokununca kedi gidip onunla oynasın. */
+  kediOyna(t: string) {
+    if (!this.toys.has(t)) return;
+    this.focus('cat');
+    this.catGo(t, 0.3);
+  }
+
   // ---------------- Çocukların boş zaman davranışı ----------------
   private idleFor(k: Kid) {
     const rnd = Math.random;
     const front = this.fieldEndZ + 1.2;
+    // ağılda dost varsa ara sıra çitin yanına gidip onları seyreder
+    if ([...this.dostlar.keys()].some((d) => d !== 'kaplumbaga') && rnd() < 0.18) {
+      const spot = V(AGIL.x0 - 0.5, 0, -5.6 + rnd() * 1.1);
+      const ic = V((AGIL_ICI.x0 + AGIL_ICI.x1) / 2, 0, (AGIL_ICI.z0 + AGIL_ICI.z1) / 2);
+      return [...this.route(k, spot), { t: 'face' as const, at: ic }, { t: 'wave' as const, dur: 1.2 }, { t: 'idle' as const, dur: 3 + rnd() * 3 }];
+    }
     if (k.name === 'Elif') {
       const r = rnd();
       if (r < 0.55) {
@@ -815,7 +956,12 @@ export class World {
         hop = Math.max(0, Math.sin(a * 4.5)) * 0.06;
         if (Math.floor(a * 1.2) !== Math.floor((a - dt) * 1.2)) this.kickNear(g);
       } else if (g.act === 'eat') {
-        headX = 0.45 + Math.sin(a * 8) * 0.1;
+        headX = (g.dur ? 0.7 : 0.45) + Math.sin(a * 8) * 0.1;
+        if (this.ikramKap && Math.floor(a / 1.5) !== Math.floor((a - dt) / 1.5)) {
+          const p = new THREE.Vector3();
+          c.group.getWorldPosition(p);
+          this.heart(p.setY(p.y + 0.8), '💕');
+        }
       } else if (g.act === 'look') {
         headX = -0.45 + Math.sin(a * 2) * 0.1;
         hop = a % 2.4 < 0.5 ? Math.sin(((a % 2.4) / 0.5) * Math.PI) * 0.3 : 0;
@@ -824,7 +970,8 @@ export class World {
       } else if (g.act === 'sit') {
         headZ = Math.sin(t * 0.7) * 0.2;
       }
-      if (a > (g.act === 'sit' ? 6 : 4)) {
+      if (a > (g.dur ?? (g.act === 'sit' ? 6 : 4))) {
+        if (g.dur && this.ikramKap) this.ikramKap.bitti = t;
         cm.mode = 'back';
         cm.from.copy(pos);
         cm.goal = this.catHome();
@@ -925,6 +1072,7 @@ export class World {
     return {
       field: { target: V(0, 0.3, midZ + 0.4), az: 0, pol: 0.9, dist: (7.8 + this.cols * 1.5 + (this.rows - 3) * 1.1) * wide },
       cat: { target: CATC.clone().setY(0.45), az: -0.5, pol: 0.92, dist: 7 * wide },
+      dost: { target: DOSTC.clone().setY(0.3), az: -0.45, pol: 0.95, dist: 8 * wide },
       pond: { target: POND.clone().setY(0.2), az: -0.3, pol: 0.95, dist: 8 * wide },
       swing: { target: SWING_TREE.clone().add(V(1, 0.7, 2.1)), az: 0.55, pol: 1.0, dist: 9.5 * wide },
       all: { target: V(0.4, 0, -0.8), az: 0, pol: 0.86, dist: 27 * wide },
@@ -934,6 +1082,12 @@ export class World {
   /** Kamerayı bir bölgeye yumuşakça götür (çocuk için kısayol düğmeleri). */
   focus(f: Focus, instant = false) {
     const p = this.presets()[f];
+    this.bak(p.target, p.az, p.pol, p.dist, instant);
+  }
+
+  /** Kamerayı bir noktaya yumuşakça çevir (az: yatay açı, pol: dikeyden açı, dist: uzaklık). */
+  private bak(target: THREE.Vector3, az: number, pol: number, dist: number, instant = false) {
+    const p = { target, az, pol, dist };
     const pos = p.target
       .clone()
       .add(V(Math.sin(p.pol) * Math.sin(p.az), Math.cos(p.pol), Math.sin(p.pol) * Math.cos(p.az)).multiplyScalar(p.dist));
@@ -1006,6 +1160,12 @@ export class World {
       this.cat.group.getWorldPosition(p);
       this.heart(p.setY(p.y + 1), '💕');
       this.ev.cat();
+    } else if (tap.type === 'dost' && tap.name) {
+      const d = this.dostlar.get(tap.name);
+      if (d) {
+        d.sev(this.time);
+        this.heart(d.tepe(), '💕');
+      }
     } else if (tap.type === 'pond') {
       // gölete dokununca: küçük sıçrama sesi, halka ve damlalar
       efekt('sicrama');
@@ -1129,6 +1289,30 @@ export class World {
     });
     this.tickCat(t, dt);
     this.tickToys(t);
+    for (const d of this.dostlar.values()) d.update(dt, t);
+    for (const m of this.susler.values()) {
+      const born = m.userData.born as number | undefined;
+      if (born === undefined) continue;
+      const a = t - born;
+      m.scale.setScalar(a < 1 ? elastic(Math.max(0.001, a)) : 1);
+      if (a >= 1) delete m.userData.born;
+    }
+    if (this.ikramKap) {
+      const k = this.ikramKap;
+      const a = t - k.t0;
+      const eating = this.catMode.mode === 'play' && this.catMode.goal?.dur;
+      if (k.bitti < 0) {
+        k.group.scale.setScalar(a < 1 ? elastic(Math.max(0.001, a)) : 1);
+        if (eating) k.icerik.scale.setScalar(Math.max(0.15, k.icerik.scale.x - dt * 0.14));
+      } else {
+        const b = (t - k.bitti) / 0.6;
+        k.group.scale.setScalar(Math.max(0.001, 1 - b));
+        if (b >= 1) {
+          k.group.removeFromParent();
+          this.ikramKap = null;
+        }
+      }
+    }
     // Ördekler gölette döner, dalgacıklar yayılır
     this.ducks.forEach((dk, i) => {
       const a = t * (0.3 + i * 0.08) + i * 2.1;
@@ -1190,9 +1374,10 @@ export class World {
   }
 
   /** Bir parselin / çocuğun ekrandaki yeri (testler için). */
-  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond', slot = 0) {
+  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond' | 'dost', slot = 0, ad = '') {
     const p = new THREE.Vector3();
     if (what === 'plot') p.copy(this.plotPos(slot)).setY(0.2);
+    else if (what === 'dost') p.copy(this.dostlar.get(ad)!.group.position).setY(0.2);
     else if (what === 'pond') p.set(POND.x - 0.3, 0.05, POND.z + 0.25); // ördeklerin yolundan uzak bir nokta
     else if (what === 'cat') this.cat.group.getWorldPosition(p).setY(p.y + 0.3);
     else this.kids.find((k) => k.name === what)!.group.getWorldPosition(p).setY(p.y + 0.6);

@@ -699,9 +699,19 @@ export function wateringCan() {
 
 // ---------- Birleştirme (telefonda akıcılık için) ----------
 
+const vcCache = new Map<number, THREE.MeshStandardMaterial>();
+/** Renkleri köşelerde taşıyan ortak malzeme (yalnız iki tane: mat ve parlak). */
+function vcMat(rough: number) {
+  let m = vcCache.get(rough);
+  if (!m) vcCache.set(rough, (m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0 })));
+  return m;
+}
+
 /**
- * Bir grubun hareketsiz parçalarını malzemeye göre tek ağa birleştirir (yüzlerce çizim çağrısı -> birkaç).
- * skip içindeki nesnelere ve userData.keep olan ağlara dokunulmaz.
+ * Bir grubun hareketsiz parçalarını birleştirir (yüzlerce çizim çağrısı -> birkaç).
+ * Düz renkli parçalar (ışımayan, saydam olmayan) renkleri köşelere yazılarak TEK ağa birleşir: çok renkli bir
+ * model 1-2 çizim olur. Köşeli (flat) görünüş, yüz normalleri hesaplanarak korunur. Işıyan/saydam parçalar
+ * malzemelerine göre ayrı birleşir. skip içindeki nesnelere ve userData.keep olan ağlara dokunulmaz.
  */
 export function freeze(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set()) {
   root.updateMatrixWorld(true);
@@ -712,12 +722,24 @@ export function freeze(root: THREE.Object3D, skip: Set<THREE.Object3D> = new Set
     if (skip.has(o)) return;
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !m.userData.keep && !Array.isArray(m.material)) {
+      const sm = m.material as THREE.MeshStandardMaterial;
+      const plain = !!sm.isMeshStandardMaterial && !sm.transparent && sm.emissive.getHex() === 0 && sm.side === THREE.FrontSide && !sm.map && !sm.vertexColors;
       let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
-      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-      g = g.index ? g.toNonIndexed() : g;
-      const key = `${m.material.uuid}|${m.castShadow}`;
-      if (!groups.has(key)) groups.set(key, { m: m.material, cast: m.castShadow, gs: [] });
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'color' && sm.vertexColors)) g.deleteAttribute(k);
+      let key: string;
+      let mt: THREE.Material = m.material;
+      if (plain) {
+        if (sm.flatShading) g.computeVertexNormals(); // köşeli görünüş: dizinsiz geometride yüz normali
+        const n = g.attributes.position.count;
+        const col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) col.set([sm.color.r, sm.color.g, sm.color.b], i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const rough = sm.roughness < 0.55 ? 0.35 : 0.85;
+        mt = vcMat(rough);
+        key = `vc|${rough}|${m.castShadow}`;
+      } else key = `${m.material.uuid}|${m.castShadow}`;
+      if (!groups.has(key)) groups.set(key, { m: mt, cast: m.castShadow, gs: [] });
       groups.get(key)!.gs.push(g);
       remove.push(m);
     }

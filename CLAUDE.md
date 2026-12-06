@@ -59,6 +59,9 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
   girince yüklenir. Ana ekranda WebGL tuvali olmadığını test denetler.
 - **Bahçe** (`src/garden3d/`): ayrı parça olarak yüklenir. Modeller kodla kurulur (dış dosya yok),
   hareketsiz parçalar `freeze()` ile birleştirilir. pixelRatio en çok 1.6, gölgeler açık.
+  `freeze()` (6 Aralık 2026'dan beri) düz renkli parçaların rengini köşelere yazar ve hepsini tek ağa birleştirir
+  (çok renkli bir model 1-2 çizim). Bununla tarla görünüşü 211 → ~85, bütün bahçe 316 → ~150 çizime indi.
+  Sonradan rengi/parlaması değişecek parçaya `userData.keep = true` koy (ör. parlayan toprak), yoksa birleşir.
   WebGL yoksa eski 2B bahçe.
 - Bütçe kuralları: yeni bir renderer açma; çizim çağrısını az tut (hareketsiz parçaları birleştir);
   doku yerine düz renk/vertex color tercih et; dış model eklenirse her biri küçültülmüş GLB olsun
@@ -74,13 +77,15 @@ telefona yüklenmezler.
 - Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
 - Kapsam: ilk kurulum, bütün ekranlar ve uygulama simgeleri (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
-  deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`).
+  deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`),
+  bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
   Derlenmiş dosyalara testten bakılacaksa `dist/` değil `SITE` kullan (yayında testler dosyaları `SITE_DIR`'den okur;
   6 Aralık 2026'da `dist/` yazan test yalnız bulutta kırıldı).
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
-  denendikten sonra yükselt.
+  denendikten sonra yükselt. 6 Aralık 2026'dan beri dolu bahçe her bölgeye bakarken ölçülür (tarla, kedi, dostlar,
+  gölet, bütün bahçe); o gün süsler + 4 dost ile en çok 148 çizim / 143 bin üçgen (bütün bahçe).
 - Yayın akışında (`pages.yml`) testler `build`'den sonra ayrı `test` işinde çalışır; geçmezse `deploy` yapılmaz.
   Ayrı iş olmasının sebebi: ses önbelleği yalnızca iş başarılı biterse kaydedilir, testler aynı işte olsaydı
   test hatası yeni üretilmiş sesleri kaybettirip krediyi boşa harcatırdı.
@@ -220,6 +225,25 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        Diğerleri: `scripts/ses-temizle.py` (kes, 60-80 Hz altını süz, sessizliği at, yumuşak kenar, LUFS + tepe sınırlayıcı);
        komutlar betiklerin başında. Seçim spektrograma ve ölçüme bakarak yapıldı (gürültü tabanı en düşük, tek olay, tıksız).
      - İleride istenirse: hafif müzik, ördek vaklaması, kelebek/kuş ortam sesleri.
+   - **Bahçe dükkânı ve oyun alanı** (6 Aralık 2026, kullanıcı onayladı, yapılıyor). Sorun: kedinin 14 hediyesi
+     bitince 🌟 harcanacak yer kalmadı. Kararlar:
+     - **⭐ = yapılan şeyler** (bitkiler, oyun alanı eşyaları), **🌟 = canlılar** (kedinin hediyeleri, süsleri, ikramı, yeni dostlar).
+     - Kedi dükkânı: süsler (tasma, şapka, taç…; kedi takar, ücretsiz değiştirilir), **ikram** (1 🌟, uygulama
+       **her açılışında bir kez**; günde bir değil), **yeni dostlar** (tavşan vb.) **pahalı** olsun (kullanıcı "daha çok yıldızla" dedi).
+     - Oyun alanı: bahçenin soluna, salıncaklı ağacın yanından kapıyla açılan yeni çitli alan. Eşyalar ⭐ ile alınır,
+       tarlada ekerken olduğu gibi seçilip parlayan yere konur; taşınır/çevrilir, silinmez/satılmaz. Eşyaya dokununca
+       Elif ya da Yusuf gelip oynar (iki kişilikte ikisi). Sıra: önce 4 eşya, kullanıcı Redmi'de akıcılığı dener, sonra kalanlar.
+     - Satın alma düzgün olsun (kullanıcı özellikle istedi): tek katalog, tek `buy()`, yıldız asla eksiye düşmez,
+       iki kez dokununca iki kez ödenmez, pahalı şeyde onay penceresi, yetmeyen şeyde "x yıldız daha biriktir".
+     - **Bahçede geçen süre günlük okuma süresine sayılmaz** (kullanıcının kararı).
+     - ✅ **1. adım (6 Aralık 2026):** `src/lib/katalog.ts` (bütün ürünler, fiyatlar, hangi yıldız) + `store.ts` ›
+       `satinAl()` / `alinir()` / `giy()` / `ikramVar()`. Durumda yeni alanlar `susler`, `giyili`, `dostlar` (sürüm değişmedi,
+       eksikse boş başlar). Bahçe ekranında sekmeler (🌱 Tohum · 🐱 Kedicik · 🐰 Dostlar; sekme kamerayı oraya götürür),
+       satın alma penceresi (`AlPenceresi`, Garden.tsx). Süs modelleri `src/garden3d/susler.ts` (kedinin kafasına/boynuna/
+       gövdesine takılır), dostlar `src/garden3d/dostlar.ts`: tavuk + 3 civciv, kuzu, tavşan (kulübesiyle) ahırın önündeki
+       ağılda; kaplumbağa göletin çevresinde. Fiyatlar: süs 1-3 🌟, ikram 1 🌟, kaplumbağa 8, tavşan 10, civcivler 12, kuzu 15.
+       İkram: kap yatağın önüne konur, kedi yatağından uzanıp yer (`World.ikram`). Ağılda dost varsa çocuklar ara sıra
+       çitin yanına gidip seyreder. Testler: `tests/dukkan.test.cjs`.
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):
@@ -232,7 +256,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    - Ses: hikâye başına ~1.000-1.500 karakter; istenirse ebeveynin kendi sesiyle kayıt özelliği hikâyelere açılır.
 6. **Büyük vizyon:** bahçede rahat dolaşım, ev ve ahırın içine girme, evi döşeyip süsleme (bütün çiftliği çocuk
    yıldızla tasarlar), Elif'i giydirme (elbise, toka). Yıldız düzeni yeniden dengelenmeli (mevcut yıldızlar asla
-   azaltılmadan). Bahçede geçen süre günlük oturum süresine katılabilir.
+   azaltılmadan). Bahçede geçen süre günlük oturum süresine sayılmaz (6 Aralık 2026 kararı).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.

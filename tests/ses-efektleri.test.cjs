@@ -242,7 +242,9 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
 
   // Hediye: kedi sevinir (mrrp), sonra Hüdhüd konuşur
   i = (await calan(page)).length;
+  await page.click('.dk-sekme:has-text("Kedicik")');
   await page.click('.shop-item.gold[aria-label="Yün yumağı"]');
+  await page.click('.al-evet'); // satın alma penceresi
   await bekle(page, ([y, i]) => window.__calan.slice(i).includes(y), [cumle('oyuncak'), i], 'hediyeden sonra Hüdhüd konuşmalı');
   sira = await adlar(page, i);
   assert.ok(sira.indexOf('mirr') >= 0 && sira.indexOf('mirr') < sira.indexOf(cumle('oyuncak')), `önce mırr: ${sira}`);
@@ -254,6 +256,7 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
 
   // Çiçek ek: çocuk gelip sularken su sesi
   i = (await calan(page)).length;
+  await page.click('.dk-sekme:has-text("Tohum")');
   await page.click('.shop-item >> nth=0');
   await git('Tarla', 'plot', 0);
   await caldi(page, /\/su-/, i, 'sulamada su sesi gelmeli', 20000);
