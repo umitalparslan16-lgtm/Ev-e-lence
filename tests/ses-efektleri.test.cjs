@@ -217,12 +217,19 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
   const yer = (ne) => page.$eval('.g3d', (e, ne) => e.world.screenOf(ne), ne);
 
   /** Bahçedeki düğmeyle kamerayı oraya götürür (çocuğun yaptığı gibi), sonra oraya dokunur. */
+  // Kamera yavaş makinede (bulut) geç varır: sabit beklemek yerine kamera durup hedef ekrana girene kadar bekle.
   const git = async (dugme, ne, slot) => {
     await page.click(`.g3d-nav button[aria-label="${dugme}"]`);
-    await page.waitForTimeout(1600);
-    const p = await page.$eval('.g3d', (e, [ne, slot]) => e.world.screenOf(ne, slot), [ne, slot]);
     const vp = page.viewportSize();
-    assert.ok(p.x > 0 && p.x < vp.width && p.y > 0 && p.y < vp.height, `${ne} ekranda olmalı: ${JSON.stringify(p)}`);
+    const icinde = (p) => p.x > 24 && p.x < vp.width - 24 && p.y > 24 && p.y < vp.height - 24;
+    let p = null;
+    let once = null;
+    for (const son = Date.now() + 10000; Date.now() < son; once = p) {
+      await page.waitForTimeout(250);
+      p = await page.$eval('.g3d', (e, [ne, slot]) => e.world.screenOf(ne, slot), [ne, slot]);
+      if (once && icinde(p) && Math.hypot(p.x - once.x, p.y - once.y) < 1.5) break;
+    }
+    assert.ok(icinde(p), `${ne} ekranda olmalı: ${JSON.stringify(p)}`);
     await page.mouse.click(p.x, p.y);
   };
 
