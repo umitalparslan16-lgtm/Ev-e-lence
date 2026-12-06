@@ -78,8 +78,9 @@ hazır sesi kapatırsa konuşur). Ebeveynin "Hüdhüd sesi" sekmesinde kendi ses
 hazır sesin yerine çalar. Anahtar yoksa yedek olarak Microsoft **Emel** sesi kullanılır.
 Ses ayarları ve çocuğun adı `data/voice-config.json` dosyasındadır.
 
-Hüdhüd ayrıca gelince ve dokununca kısık sesle üç kez öter (`src/assets/ses/hudhud-otus.mp3`, ElevenLabs ses
-efektinden `scripts/kus-sesi.py` ile gürültüsüz yeniden kurulmuş). Konuşurken, kıraat çalarken ve kayıt sırasında ötmez.
+Hüdhüd ayrıca gelince ve dokununca üç kez öter (`src/assets/ses/hudhud-otus.mp3`, ElevenLabs ses efektinden
+`scripts/kus-sesi.py` ile gürültüsüz yeniden kurulmuş). Konuşurken, kıraat çalarken ve kayıt sırasında ötmez.
+Konuşma balonuna dokununca Hüdhüd balonda yazan cümleyi yeniden söyler.
 
 ## Kur'an metni hakkında
 

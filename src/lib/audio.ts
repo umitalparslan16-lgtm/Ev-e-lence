@@ -121,7 +121,7 @@ export const sfx = {
 
 // ---- Hüdhüd'ün kuş sesi (3 kısa ötüş, ~0.6 sn; scripts/kus-sesi.py) ----
 // Kuş gelince, dokununca ve kutlamadan inince öter. Hüdhüd konuşurken, kıraat/kelime/kayıt çalarken ve
-// mikrofon kaydı sürerken ASLA ötmez. Ses dosyada kısık (konuşmadan ~6 dB alçak); Ayarlar'dan kapatılabilir.
+// mikrofon kaydı sürerken ASLA ötmez. Konuşmayla aynı yükseklikte (-16 LUFS); Ayarlar'dan kapatılabilir.
 /** Hüdhüd şu an konuşuyor mu (voice.ts yazar; döngüsel içe aktarma olmasın diye burada). */
 export const konusma = { on: false };
 let otusEl: HTMLAudioElement | null = null;
@@ -140,29 +140,6 @@ export function otus() {
   otusEl.play().catch(() => {});
 }
 
-let otusNo = 0; // otusSus her çağrıldığında artar
-
 export function otusSus() {
-  otusNo++;
   otusEl?.pause();
-}
-
-/** Ötüş çalıyorsa bitince (en geç 1.2 sn), çalmıyorsa hemen fn. Kuşa dokununca önce öter, sonra konuşur;
- * ötüş başka bir ses için susturulduysa fn hiç çağrılmaz (yeni ekranın sesinin üstüne eski cümle gelmesin). */
-export function otusBitince(fn: () => void) {
-  const el = otusEl;
-  if (!el || el.paused) return fn();
-  const no = otusNo;
-  let bitti = false;
-  const son = () => {
-    if (bitti) return;
-    bitti = true;
-    el.removeEventListener('pause', son);
-    el.removeEventListener('ended', son);
-    clearTimeout(t);
-    if (no === otusNo) fn();
-  };
-  el.addEventListener('pause', son); // kendiliğinden bitince de 'pause' gelir
-  el.addEventListener('ended', son);
-  const t = window.setTimeout(son, 1200);
 }

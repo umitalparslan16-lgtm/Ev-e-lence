@@ -1,8 +1,10 @@
 // Hüdhüd'ün kuş sesi (3 kısa ötüş): gelince, dokununca ve kutlamadan inince öter; Hüdhüd konuşurken ve kayıt
 // sırasında asla ötmez; Ayarlar'dan kapatılabilir. Kullanıcı 6 Aralık 2026'da sesi seçti (1. örnek, "doğal").
+// Aynı gün kullanıcının isteği: kuşa dokununca yalnız öter, balondaki yazıya dokununca o yazıyı söyler.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, openApp, start } = require('./yardimci.cjs');
+const LINES = require('../data/hudhud-lines.json');
 
 let env;
 before(async () => (env = await setup()));
@@ -72,7 +74,7 @@ test('kuşa dokununca ve inince öter; ses dosyası küçük; ayar kapalıysa hi
   await kapali.context().close();
 });
 
-test('Hüdhüd konuşurken ve kayıt sırasında ötmez; rehber kuşa dokununca önce öter, sonra konuşur', async () => {
+test('Hüdhüd konuşurken ve kayıt sırasında ötmez; kuşa dokununca yalnız öter, yazıya dokununca yazıyı söyler', async () => {
   const page = await openApp(env, {
     init: casus,
     state: {
@@ -99,7 +101,7 @@ test('Hüdhüd konuşurken ve kayıt sırasında ötmez; rehber kuşa dokununca 
   assert.ok(await page.$('.guide .hh2d-b.talk'), 'hâlâ konuşuyor olmalı');
   assert.equal(await otusSay(page), n, 'konuşurken ötmemeli');
 
-  // Oku ekranı: cümle bitince rehber kuşa dokununca önce öter, sonra cümlesini tekrar söyler
+  // Oku ekranı: cümle bitince rehber kuşa dokununca yalnız öter, cümle söylemez
   await page.evaluate(() => (window.__sesBitmesin = false));
   await page.click('.stop.current');
   await page.click('.section-tile.c2');
@@ -107,21 +109,13 @@ test('Hüdhüd konuşurken ve kayıt sırasında ötmez; rehber kuşa dokununca 
   await bekle(page, () => !document.querySelector('.guide .hh2d-b.talk'), null, 'cümle bitmeli', 10000);
   await kondu(page, '.guide');
   await page.waitForTimeout(ARA);
-  const once = (await calan(page)).length;
+  let once = (await calan(page)).length;
   await page.click('.guide-bird');
-  await bekle(
-    page,
-    (i) => {
-      const yeni = window.__calan.slice(i);
-      const o = yeni.findIndex((s) => /hudhud-otus/.test(s));
-      return o >= 0 && yeni.slice(o + 1).some((s) => /\/voice\//.test(s));
-    },
-    once,
-    'önce ötmeli, sonra konuşmalı'
-  );
+  await bekle(page, (i) => window.__calan.slice(i).some((s) => /hudhud-otus/.test(s)), once, 'kuşa dokununca ötmeli');
+  await page.waitForTimeout(1200);
+  assert.deepEqual((await calan(page)).slice(once).filter((s) => /\/voice\//.test(s)), [], 'kuşa dokununca konuşmamalı');
 
   // Kayıt sırasında: kuşa dokununca havalanır ama ötmez
-  await bekle(page, () => !document.querySelector('.guide .hh2d-b.talk'), null, 'cümle bitmeli', 10000);
   await page.click('.mic[aria-label="Kaydet"]');
   await page.waitForSelector('.mic.on');
   await kondu(page, '.guide');
@@ -133,6 +127,22 @@ test('Hüdhüd konuşurken ve kayıt sırasında ötmez; rehber kuşa dokununca 
   assert.equal(await otusSay(page), n, 'kayıt sırasında ötmemeli');
   await page.click('.mic.on');
   await page.waitForSelector('.mic:not(.on)');
+
+  // Kayıttan sonra Hüdhüd başka bir cümle söyler; balona dokununca balonda yazan o cümle yeniden söylenir
+  const okuBasla = LINES.okuBasla;
+  await bekle(page, (t) => (document.querySelector('.guide .bubble')?.textContent ?? t) !== t, okuBasla, 'balon değişmeli', 10000);
+  await bekle(page, () => !document.querySelector('.guide .hh2d-b.talk'), null, 'cümle bitmeli', 10000);
+  const yazi = await page.textContent('.guide .bubble');
+  const id = Object.keys(LINES).find((k) => LINES[k].replace(/\{ad\}/g, 'Test') === yazi);
+  assert.ok(id, `balondaki yazı bir cümle olmalı: ${yazi}`);
+  once = (await calan(page)).length;
+  await page.click('.guide .bubble');
+  await bekle(
+    page,
+    ([i, id]) => window.__calan.slice(i).some((s) => new RegExp(`/voice/${id}(-noname)?\\.mp3$`).test(s)),
+    [once, id],
+    `yazıya dokununca "${id}" söylenmeli`
+  );
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

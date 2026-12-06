@@ -192,6 +192,7 @@ select {
 }
 .bubble {
   position: relative;
+  text-align: start; /* düğme: dokununca yazıyı söyler */
   background: #fff;
   border-radius: 20px;
   padding: 12px 16px;

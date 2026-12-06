@@ -76,7 +76,7 @@ export function Home() {
   return (
     <Screen class="home">
       <TopBar parent />
-      <Guide line={task.line} />
+      <Guide />
       <div class="home-tiles">
         {showNews && <Celebrate line="acildi" icon="🎉" onDone={() => setShowNews(false)} />}
         <button class="home-tile task" onClick={() => go({ name: task.line === 'tekrarOku' ? 'read' : 'station', page: task.page })}>
@@ -221,7 +221,7 @@ export function Station({ page }: { page: number }) {
   return (
     <Screen class="station">
       <TopBar back={{ name: 'home' }} title={`${page}. durak · ${info.title}`} />
-      <Guide line="durak" />
+      <Guide />
       {info.parts > 1 && (
         <div class="part-bar" aria-label={`Sayfa ${info.mp}, ${info.parts} parçanın ${info.part}. parçası`}>
           <span>📖 Sayfa {info.mp}</span>

@@ -155,7 +155,7 @@ export function Read({ page }: { page: number }) {
   return (
     <Screen class="read">
       <TopBar back={{ name: 'station', page }} title="🎙️ Oku" />
-      <Guide line="okuBasla" />
+      <Guide />
       <div class="dots" dir="rtl">
         {ayahs.map((a, i) => (
           <button

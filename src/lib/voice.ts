@@ -125,8 +125,11 @@ function playUrl(url: string) {
   });
 }
 
+let son: { text: string; id: LineId | null; clip: string | null } | null = null; // en son söylenen cümle
+
 async function sayRaw(text: string, id: LineId | null, clip: string | null) {
   const my = ++token;
+  son = { text, id, clip };
   quiet();
   main.pause();
   wordEl.pause();
@@ -163,6 +166,15 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
 export function quiet() {
   customEl?.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+/** Balona dokununca: balonda o an ne yazıyorsa onu söyler (en son söylenen cümle ya da yalnız yazılmış bir cümle).
+ * Sesi olmayan yazılarda (ör. "Mikrofon izni gerekiyor") bir şey çalmaz. */
+export async function balonuSoyle() {
+  if (!bubble) return;
+  if (son && son.text === bubble) return sayRaw(son.text, son.id, son.clip);
+  const id = (Object.keys(LINES) as LineId[]).find((k) => fill(LINES[k]) === bubble);
+  if (id) return say(id);
 }
 
 export function setBubble(text: string) {

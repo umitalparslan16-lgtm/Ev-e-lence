@@ -149,7 +149,7 @@ export function Garden() {
   return (
     <Screen class="garden">
       <TopBar back={{ name: 'home' }} title="🌷 Bahçem" />
-      <Guide line="bahce" />
+      <Guide />
 
       {is3d ? (
         <Garden3D view={{ garden: s.garden, slots, toys: s.toys, sel }} onPlot={plant} onCat={pet} use3d={setIs3d} />

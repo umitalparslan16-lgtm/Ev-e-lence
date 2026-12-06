@@ -10,8 +10,8 @@ Aynı ölçümle perde yükseltilebilir (daha ince ses) ve ötüşler birbirine 
 
 Oyundaki ses (kullanıcı 6 Aralık 2026'da 1. örneği, "doğal"ı seçti):
   python3 scripts/kus-sesi.py model-kaynak/ses/aday/ince-2.mp3 otus.wav --bosluk 0.01
-  ffmpeg -i otus.wav -af volume=-11dB -ac 1 -ar 44100 -b:a 64k src/assets/ses/hudhud-otus.mp3
-  (Hüdhüd'ün konuşması -16 LUFS; ötüş -22 LUFS, yani konuşmadan biraz kısık.)
+  ffmpeg -i otus.wav -af volume=-5dB -ac 1 -ar 44100 -b:a 64k src/assets/ses/hudhud-otus.mp3
+  (Ötüş -16 LUFS: Hüdhüd'ün konuşmasıyla aynı yükseklikte; kullanıcı kısığı az buldu.)
 
 Gerekenler: pip install numpy scipy; ffmpeg
 """

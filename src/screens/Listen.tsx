@@ -150,7 +150,7 @@ export function Listen({ page }: { page: number }) {
   return (
     <Screen class="listen">
       <TopBar back={{ name: 'station', page }} title="🎧 Dinle" />
-      <Guide line="dinleBasla" />
+      <Guide />
       <div class="controls">
         <button
           class={`btn round huge ${playing ? 'pause' : 'play'}`}

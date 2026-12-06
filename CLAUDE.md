@@ -188,10 +188,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
    - ✅ **Hüdhüd'ün kuş sesi** (6 Aralık 2026, oyunda). Kullanıcı 4 örnekten **1'i ("doğal", ~600 Hz) seçti**: 3 kısa
-     ötüş, aralık 0.17 sn, uğultu/cızırtı yok. Dosya `src/assets/ses/hudhud-otus.mp3` (~5 KB, 0.6 sn, -22 LUFS; Hüdhüd'ün
-     konuşması -16 LUFS, yani ötüş biraz kısık). Yeniden yapmak: `scripts/kus-sesi.py` başındaki iki komut.
+     ötüş, aralık 0.17 sn, uğultu/cızırtı yok. Dosya `src/assets/ses/hudhud-otus.mp3` (~5 KB, 0.6 sn, -16 LUFS: konuşmayla
+     aynı yükseklikte; ilk hâli -22'ydi, kullanıcı "çok kısık" dedi). Yeniden yapmak: `scripts/kus-sesi.py` başındaki iki komut.
      - Ne zaman öter: kuş uçarak gelip konunca, dokununca ve kutlamadan (uçarken) inince (`HudhudResim` → `otus()`).
-       Rehber kuşa dokununca önce öter, ötüş bitince cümlesini tekrar söyler (`otusBitince`, `UI.tsx` › `Guide`).
+     - **Dokunma (kullanıcının isteği):** kuşa dokununca yalnız öter (cümle söylemez); konuşma balonu düğmedir, dokununca
+       balonda o an yazan cümleyi söyler (`balonuSoyle`, `voice.ts`: en son söylenen cümle ya da yazısı tutan cümle; sesi olmayan
+       yazıda bir şey çalmaz). Oyna ekranında balona dokununca soru tekrarlanır (`Guide` › `onTap`).
      - **Asla ötmez:** Hüdhüd konuşurken (`konusma.on`, `voice.ts` yazar), kıraat/kelime çalarken (`main`, `wordEl`),
        çocuğun kaydı çalarken (`blobCaliyor`), mikrofon kaydı sürerken (`Recorder.aktif`). Konuşma, kıraat ve kayıt başlarken
        çalan ötüş susturulur (`otusSus`; `sayRaw`, `playThrough`, `stopAll`). Arka arkaya en az 1.5 sn arayla.
