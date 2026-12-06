@@ -186,6 +186,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
+   - **Hüdhüd'ün kuş sesi** (6 Aralık 2026 konuşuldu, karar bekleniyor): öneri gerçek ötüşü ("hup-hup-hup", alçak, oyuk,
+     ~500 Hz; adı da sesinden gelir), serçe "cik cik"i değil. Kullanıcıya kodla yapılmış 3 örnek gönderildi: gerçek ötüş
+     (3 nota, 545→500 Hz, 0.13 sn), sevimli "hüd-hüd" (iki hece ~730 Hz, ikincisi 900 Hz'e kalkar), cik cik (karşılaştırma).
+     Kullanım önerisi: gelişte/dokununca kısa "hüd-hüd", kutlamada neşeli seri + kanat pırpırı; Hüdhüd konuşurken,
+     kıraat çalarken ve **Oku'da kayıt sırasında asla** (kayda karışır). Ses kısık, ayarlardan kapatılabilir.
+     Gerçek kayıt istenirse: xeno-canto / Wikimedia (atıf gerekir; buradan erişim kapalı, kullanıcı yükler).
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):
