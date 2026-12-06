@@ -189,9 +189,14 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    - **Hüdhüd'ün kuş sesi** (6 Aralık 2026): kullanıcı **1. örneği (gerçek ötüş) seçti**, "daha kaliteli, tatlı ve şirin"
      olsun istedi; 2. (sevimli hüd-hüd) sevilmedi. ElevenLabs'te 8 deneme üretildi (ses efekti, `eleven_text_to_sound_v3`,
      tanesi ~18 kredi; flow `Pag1DAhWwsxBnhMZmUdp`: üstte 4 "gerçek ötüş", altta 4 "tatlı/yumuşak"). Dosyaları buradan
-     indirmek otomatik izin denetimine takıldı (elevenlabsusercontent.com ortama eklendi ama indirme reddedildi); kullanıcı
-     beğendiğini indirip `model-kaynak/ses/` klasörüne yükleyecek. Sonra: en iyi 1-1.5 sn'lik ötüşü kes, yumuşat, küçük
-     dosya yap; `settings` içine kapatılabilir ayar; altyapı `src/lib/audio.ts` (`main`, `wordEl`), `voice.ts` (`speaking`),
+     indirmek otomatik izin denetimine takıldı (elevenlabsusercontent.com ortama eklendi ama indirme reddedildi).
+     Kullanıcı dinledi: arkadaki uğultu/cızırtı tamamen gitsin, **3 ötüş**, ötüşler sık, daha ince/keskin tonlar da olsun.
+     Çalışan yol: `data/kus-sesi.json` değişince `.github/workflows/kus-sesi.yml` → `scripts/gen-sfx.py` ElevenLabs'e
+     gizli anahtarla ürettirip `model-kaynak/ses/aday/` içine kaydeder (8 deneme: doğal/ince/keskin/tatlı × 2; "ince"
+     tarifi perdeyi değiştirmedi, hepsi ~600 Hz). Temizleme: `scripts/kus-sesi.py` ötüşün perde eğrisini ve zarfını ölçüp
+     kuşu yeniden kurar (gürültü hiç alınmaz), perde çarpanı, ötüş aralığı (0.17 sn), `--keskin`. Gönderilen 4 örnek:
+     doğal (`ince-2`, ×1), ince (`ince-2`, ×1.26), daha ince (`ince-2`, ×1.5), keskin (`keskin-1`, ×1.19 --keskin).
+     Kullanıcının seçimi bekleniyor. Sonra: küçük dosya yap; `settings` içine kapatılabilir ayar; altyapı `src/lib/audio.ts` (`main`, `wordEl`), `voice.ts` (`speaking`),
      `recorder.ts` (kayıt). İlk konuşma notları: öneri gerçek ötüşü ("hup-hup-hup", alçak, oyuk,
      ~500 Hz; adı da sesinden gelir), serçe "cik cik"i değil. Kullanıcıya kodla yapılmış 3 örnek gönderildi: gerçek ötüş
      (3 nota, 545→500 Hz, 0.13 sn), sevimli "hüd-hüd" (iki hece ~730 Hz, ikincisi 900 Hz'e kalkar), cik cik (karşılaştırma).
