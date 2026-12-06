@@ -21,7 +21,8 @@ const TYPES = {
   '.txt': 'text/plain',
 };
 
-function serve() {
+/** degistir: yol → (dosya) => yeni içerik. Testler bir dosyayı diske dokunmadan değiştirmek için kullanır (ör. yeni sürüm sw.js). */
+function serve(degistir) {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = path.join(SITE, rel === '/' ? 'index.html' : rel);
@@ -31,6 +32,7 @@ function serve() {
         res.writeHead(404);
         return res.end();
       }
+      if (degistir[rel]) buf = degistir[rel](buf);
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
       res.end(buf);
     });
@@ -50,11 +52,13 @@ const ARGS = [
 
 async function setup() {
   if (!fs.existsSync(path.join(SITE, 'index.html'))) throw new Error(`Derlenmiş uygulama yok: ${SITE} (önce npm run build)`);
-  const { url, server } = await serve();
+  const degistir = {};
+  const { url, server } = await serve(degistir);
   const browser = await chromium.launch({ args: ARGS });
   return {
     url,
     browser,
+    degistir,
     async close() {
       await browser.close();
       server.close();
@@ -65,14 +69,15 @@ async function setup() {
 /**
  * Uygulamayı açar. state verilirse localStorage'a, recs (anahtar listesi) verilirse IndexedDB'ye yazar.
  * sayfa: index.html yerine açılacak sayfa (ör. 'deneme.html').
+ * sw: service worker çalışsın mı (telefondaki önbellek ve sürüm yenileme denemeleri için; varsayılan kapalı).
  */
-async function openApp(env, { state, recs = [], sayfa = '' } = {}) {
+async function openApp(env, { state, recs = [], sayfa = '', sw = false } = {}) {
   const ctx = await env.browser.newContext({
     viewport: { width: 393, height: 873 },
     isMobile: true,
     hasTouch: true,
     permissions: ['microphone'],
-    serviceWorkers: 'block',
+    serviceWorkers: sw ? 'allow' : 'block',
     acceptDownloads: true,
   });
   // Telefonun yapay sesi test makinesinde yok: hemen bitmiş say

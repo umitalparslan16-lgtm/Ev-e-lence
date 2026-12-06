@@ -74,7 +74,7 @@ telefona yüklenmezler.
 - Çalıştırma: `npm run build && npm test` (~80 sn). Bu bulut ortamında Playwright hazır kurulu.
 - Kapsam: ilk kurulum ve bütün ekranlar (`temel`), yıldız kuralları ve geçişler (`yildiz`), ebeveyn onayı ve
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
-  deneme sayfası, resimli kuşun kareleri/hareketleri + oyundaki kuşun değişmediği (`deneme`). `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar.
+  deneme sayfası, resimli kuşun kareleri/hareketleri + oyundaki kuşun değişmediği + yeni sürümde sayfaların kendini yenilemesi (`deneme`). `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar.
 - Bahçe bütçesi (`tests/bahce.test.cjs` → `BUDGET`): 5 Aralık 2026'da boş bahçe 78 çizim / 72 bin üçgen,
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
   denendikten sonra yükselt.
@@ -157,7 +157,11 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
     en alttaki "Commit changes" düğmesini hatırlat).
   - Canva'da tutarlı kare üretmek için: referans olarak sayfanın kendisini ver, "aynı resim, hiçbir şey değişmesin,
     yalnızca ..." diye iste; düzen korunuyor. Uçuş için tek kuşu ayrı istemek gerekti (kanatlar komşu kuşlara taşıyordu).
-- **Deneme sayfası:** `deneme.html` (`src/deneme.tsx`, `src/deneme.css`; Vite'ta ikinci giriş). Ebeveyn köşesi ›
+- **Telefon önbelleği:** service worker bütün dosyaları saklar. Her sayfa `registerSW()` (`src/lib/sw.ts`) çağırmalı; yeni
+  sürüm gelince sayfa bir kez kendini yeniler. 6 Aralık 2026'da deneme sayfasında bu yoktu, telefon eski (film kuşlu)
+  deneme sayfasını göstermeye devam etti. Test: `deneme.test.cjs` › "yeni sürüm yayınlanınca ... kendini yeniler"
+  (`openApp(env, { sw: true })`, sahte yeni sürüm için `env.degistir['/sw.js']`). Yeni bir sayfa eklenirse ona da test ekle.
+- **Deneme sayfası:** `deneme.html` (`src/deneme.tsx`, `src/deneme.css`; Vite'ta ikinci giriş). Altında sürüm yazar. Ebeveyn köşesi ›
   Hakkında › "🧪 Yeni Hüdhüd denemesi". Şu anki 3B kuş ve resimli yeni kuş yan yana, büyük yeni kuş, Konuş/Uç düğmeleri,
   akıcılık ölçer (kare/sn, 3 sn sonra "en düşük"). Adres: https://umitalparslan16-lgtm.github.io/Ev-e-lence/deneme.html
 - **Oyundaki kuş şimdilik 3B klasik kalır**; kullanıcı deneyip "tamam" demeden resimli kuş oyuna geçmez. Geçiş:

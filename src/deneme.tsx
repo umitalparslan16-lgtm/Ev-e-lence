@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hudhud } from './components/Art';
 import { HudhudResim } from './components/HudhudResim';
+import { registerSW } from './lib/sw';
 import './styles.css';
 import './deneme.css';
 
@@ -102,9 +103,12 @@ function Deneme() {
           bakın. (Sayıya dokununca en düşük değer sıfırlanır.)
         </p>
         <p>Kuşlara dokununca zıplar ya da havalanır.</p>
+        <p class="note">Sürüm: {__BUILD__}</p>
       </div>
     </div>
   );
 }
 
 render(<Deneme />, document.getElementById('app')!);
+// Bu sayfa da yeni sürüm gelince kendini yenilesin (yoksa telefon eski deneme sayfasını göstermeye devam eder)
+registerSW();

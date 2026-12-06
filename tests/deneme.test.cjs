@@ -83,3 +83,32 @@ test('oyundaki Hüdhüd eski görünüşte kalır; deneme sayfası Ebeveyn köş
   await page.waitForSelector('.stop, .splash');
   assert.deepEqual(page.errors, []);
 });
+
+// Telefon bütün dosyaları saklar (service worker). Yeni sürüm yayınlanınca her sayfa bunu fark edip kendini bir kez
+// yenilemeli; yoksa telefon eski sayfayı göstermeye devam eder (6 Aralık 2026: deneme sayfası eski hâlinde takılı kaldı).
+for (const [ad, sayfa, hazir] of [
+  ['uygulama', '', '.setup input'],
+  ['deneme sayfası', 'deneme.html', '.hh2d img'],
+]) {
+  test(`yeni sürüm yayınlanınca ${ad} kendini yeniler`, async () => {
+    delete env.degistir['/sw.js'];
+    const page = await openApp(env, { sayfa, sw: true });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 20000 });
+    await page.addInitScript(() => (sessionStorage.acilis = String(+(sessionStorage.acilis || 0) + 1)));
+    // Yeni sürüm yayınlandı (sw.js değişti); telefon sayfayı yine önbellekteki eski hâliyle açar
+    const ek = Buffer.from(`\n// yeni sürüm ${Date.now()}\n`);
+    env.degistir['/sw.js'] = (b) => Buffer.concat([b, ek]);
+    await page.reload();
+    const acilis = () => page.evaluate(() => +(sessionStorage.acilis || 0)).catch(() => 0);
+    const until = Date.now() + 20000;
+    while ((await acilis()) < 2 && Date.now() < until) await page.waitForTimeout(200);
+    assert.equal(await acilis(), 2, 'yeni sürüm gelince sayfa bir kez kendiliğinden yenilenmeli');
+    await page.waitForSelector(hazir);
+    // Bir kez yenilenir, döngüye girmez
+    await page.waitForTimeout(1500);
+    assert.equal(await acilis(), 2);
+    assert.deepEqual(page.errors, []);
+    delete env.degistir['/sw.js'];
+    await page.context().close();
+  });
+}
