@@ -91,6 +91,10 @@ telefona yüklenmezler.
 - **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
   0.05 sn ilerler. Çocuğun yürüyüp bir yere varmasını bekleyen testler gerçek saniyeyle değil oyunun saatiyle
   (`world.time`) beklemeli (6 Aralık 2026'da sulama sesi testi yalnız bulutta, bu yüzden kırıldı).
+  3B bahçede bir şeye dokunmak için `bahceNokta(page, ne, { slot, ad, hedef })` (`yardimci.cjs`) kullan: kamera uçuşunun
+  bitmesini, kameranın iki ayrı karede kımıldamamasını ve o noktada gerçekten `hedef`in (ör. `{ type: 'ped', slot: 7 }`)
+  vurulmasını oyunun saatiyle bekler (bulut saniyede ~6 kare çiziyor; gerçek saniyeyle "durdu" sanan eski yardımcı uçuşun
+  ortasında yanlış yere dokunduruyordu, oyun alanı testleri bu yüzden yalnız bulutta kırıldı).
 - Yayın akışında (`pages.yml`) testler `build`'den sonra ayrı `test` işinde çalışır; geçmezse `deploy` yapılmaz.
   Ayrı iş olmasının sebebi: ses önbelleği yalnızca iş başarılı biterse kaydedilir, testler aynı işte olsaydı
   test hatası yeni üretilmiş sesleri kaybettirip krediyi boşa harcatırdı.

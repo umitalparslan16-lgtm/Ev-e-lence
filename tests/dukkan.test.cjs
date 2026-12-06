@@ -2,7 +2,7 @@
 // (her açılışta bir kez), yeni dostlar (pahalı) ve bahçede geçen sürenin günlük süreye sayılmaması.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, openApp, waitState, start, getState } = require('./yardimci.cjs');
+const { setup, openApp, waitState, start, getState, bahceNokta } = require('./yardimci.cjs');
 
 let env;
 before(async () => (env = await setup()));
@@ -22,17 +22,6 @@ async function openGarden(state, o = {}) {
   return page;
 }
 const sekme = (page, ad) => page.click(`.dk-sekme:has-text("${ad}")`);
-/** Bahçede bir yerin ekrandaki noktası: kamera durana kadar bekler (sekme değişince kamera oraya uçar). */
-async function nokta(page, ne, slot = 0, ad = '') {
-  let p = null;
-  let once = null;
-  for (const son = Date.now() + 8000; Date.now() < son; once = p) {
-    await page.waitForTimeout(250);
-    p = await page.$eval('.g3d', (e, [ne, slot, ad]) => e.world.screenOf(ne, slot, ad), [ne, slot, ad]);
-    if (once && Math.hypot(p.x - once.x, p.y - once.y) < 1) break;
-  }
-  return p;
-}
 
 test('satın alma: önce pencere sorar, onaylayınca bir kez ödenir; iki kez dokunmak iki kez ödetmez', async () => {
   const page = await openGarden({ seeds: 2, gold: 5 });
@@ -59,7 +48,7 @@ test('satın alma: önce pencere sorar, onaylayınca bir kez ödenir; iki kez do
   // Çiçek: aynı toprağa iki kez dokunmak bir kez öder
   await sekme(page, 'Tohum');
   await page.click('.shop-item[aria-label="Lale"]');
-  const pt = await nokta(page, 'plot', 0);
+  const pt = await bahceNokta(page, 'plot', { slot: 0, hedef: { type: 'plot', slot: 0 } });
   await page.mouse.click(pt.x, pt.y);
   await page.mouse.click(pt.x, pt.y);
   const s2 = await waitState(page, (s) => s.garden.length === 1, 'lale ekildi');
@@ -135,7 +124,7 @@ test('dostlar pahalı: yetmezse biriktir der; yetince bahçeye gelir, dokununca 
   assert.match(await page.textContent('.dost-kart[aria-label="Kaplumbağa"]'), /bahçede/);
   await page.waitForTimeout(3000); // kamera ona gitsin, geliş kalpleri kaybolsun
   assert.equal(await page.$('.g3d-float.heart'), null);
-  const p = await nokta(page, 'dost', 0, 'kaplumbaga');
+  const p = await bahceNokta(page, 'dost', { ad: 'kaplumbaga', hedef: { type: 'dost', name: 'kaplumbaga' } });
   await page.mouse.click(p.x, p.y);
   await page.waitForSelector('.g3d-float.heart', { timeout: 2000 });
   assert.deepEqual(page.errors, []);

@@ -132,6 +132,38 @@ async function waitState(page, fn, label) {
   throw new Error(`Beklenen durum oluşmadı: ${label}\nSon durum: ${JSON.stringify(s && { seeds: s.seeds, gold: s.gold, readStars: s.readStars, unlocked: s.unlocked })}`);
 }
 
+/**
+ * 3B bahçede dokunulacak bir şeyin ekrandaki noktası, gerçek bir çocuğun dokunacağı an: kamera uçuşu bitmiş, nokta iki
+ * ayrı karede kımıldamamış ve o noktada gerçekten beklenen şey vuruluyor (`hedef`, ör. { type: 'ped', slot: 7 };
+ * önünden bir çocuk geçiyorsa geçmesini bekler). Bulutta bahçe saniyede birkaç kare çizilir ve kamera oyunun saatiyle
+ * uçar: gerçek saniyeyle "durdu" sanmak uçuşun ortasında yanlış yere dokunduruyordu (6 Aralık 2026), bu yüzden bütün
+ * beklemeler oyunun saatiyle (`world.time`). `ne`, `slot`, `ad`: `world.screenOf` ile aynı.
+ */
+async function bahceNokta(page, ne, { slot = 0, ad = '', hedef } = {}) {
+  const w = (page, fn, arg) => page.$eval('.g3d', fn, arg);
+  await page.waitForFunction(() => !document.querySelector('.g3d').world.fly, null, { timeout: 60000 });
+  const t0 = await w(page, (e) => e.world.time);
+  const uyar = (v) => !hedef || (v && Object.entries(hedef).every(([k, x]) => v.tap[k] === x));
+  const kamera = (e) => e.world.camera.position.toArray().concat(e.world.controls.target.toArray());
+  let p = null;
+  let v = null;
+  let once = null;
+  for (;;) {
+    const t = await w(page, (e) => e.world.time);
+    await page.waitForFunction((t) => document.querySelector('.g3d').world.time > t + 0.1, t, { timeout: 30000 });
+    const k = await w(page, kamera);
+    p = await w(page, (e, [ne, slot, ad]) => e.world.screenOf(ne, slot, ad), [ne, slot, ad]);
+    v = await w(page, (e, [x, y]) => e.world.vurus(x, y), [p.x, p.y]);
+    const durdu = once && k.every((x, i) => Math.abs(x - once[i]) < 1e-3);
+    if ((durdu && uyar(v)) || t - t0 > 15) break;
+    once = k;
+  }
+  const vp = page.viewportSize();
+  if (!(p.x > 0 && p.x < vp.width && p.y > 0 && p.y < vp.height)) throw new Error(`${ne} ekranda değil: ${JSON.stringify(p)}`);
+  if (!uyar(v)) throw new Error(`${ne} noktasında ${JSON.stringify(hedef)} yerine ${JSON.stringify(v && v.tap)} vuruluyor`);
+  return p;
+}
+
 /** Açılış ekranına dokunup ana ekrana geçer. */
 async function start(page) {
   await page.click('.splash');
@@ -170,4 +202,4 @@ async function openParent(page) {
 const done = { listen: true, read: true, play: true, heard: [] };
 const fatiha = ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7'];
 
-module.exports = { SITE, setup, openApp, getState, waitState, start, goHome, recOne, openParent, done, fatiha };
+module.exports = { SITE, setup, openApp, getState, waitState, start, goHome, recOne, openParent, done, fatiha, bahceNokta };

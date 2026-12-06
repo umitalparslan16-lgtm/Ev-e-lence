@@ -1373,21 +1373,17 @@ export class World {
   }
 
   // ---------------- Dokunma ----------------
+  // Süre parmağın kendi zamanıyla ölçülür (e.timeStamp): uzun bir kare iki olayın arasına girerse dokunma kaybolmasın.
   private onDown = (e: PointerEvent) => {
-    this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    this.down = { x: e.clientX, y: e.clientY, t: e.timeStamp };
   };
   private onUp = (e: PointerEvent) => {
     const d = this.down;
     this.down = null;
-    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 600) return;
-    const r = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    this.ray.setFromCamera(ndc, this.camera);
-    const hits = this.ray.intersectObjects(this.scene.children, true);
-    const tapOf = (h: THREE.Intersection) => h.object.userData.tap as { type: string; slot?: number; name?: string } | undefined;
-    const first = hits.find((h) => tapOf(h));
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || e.timeStamp - d.t > 600) return;
+    const first = this.vurus(e.clientX, e.clientY);
     if (!first) return;
-    const tap = tapOf(first)!;
+    const tap = first.tap;
     if (tap.type === 'kid') {
       const k = this.kids.find((x) => x.name === tap.name)!;
       k.react(Math.random() < 0.5 ? 'cheer' : 'wave');
@@ -1654,6 +1650,15 @@ export class World {
     const r = this.renderer.domElement.getBoundingClientRect();
     const v = this.screen(p);
     return { x: r.left + v.x, y: r.top + v.y };
+  }
+
+  /** Ekranın bu noktasına dokunulunca ilk vurulan dokunulabilir şey (dokunma işleyicisi ve testler kullanır). */
+  vurus(x: number, y: number) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(ndc, this.camera);
+    const h = this.ray.intersectObjects(this.scene.children, true).find((h) => h.object.userData.tap);
+    return h ? { tap: h.object.userData.tap as { type: string; slot?: number; name?: string }, point: h.point } : null;
   }
 
   /** Test/teşhis: çizim çağrısı ve üçgen sayısı. */

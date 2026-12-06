@@ -2,7 +2,7 @@
 // eşyaya dokununca Elif ya da Yusuf gelip oynar, tahterevalliye ikisi birlikte biner.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, openApp, waitState, start, getState } = require('./yardimci.cjs');
+const { setup, openApp, waitState, start, getState, bahceNokta } = require('./yardimci.cjs');
 
 let env;
 before(async () => (env = await setup()));
@@ -18,17 +18,6 @@ async function openGarden(state) {
   await page.waitForTimeout(1200);
   await page.click('.dk-sekme:has-text("Oyun")');
   return page;
-}
-/** Bahçede bir yerin ekrandaki noktası: kamera durana kadar bekler. */
-async function nokta(page, ne, slot = 0, ad = '') {
-  let p = null;
-  let once = null;
-  for (const son = Date.now() + 8000; Date.now() < son; once = p) {
-    await page.waitForTimeout(250);
-    p = await page.$eval('.g3d', (e, [ne, slot, ad]) => e.world.screenOf(ne, slot, ad), [ne, slot, ad]);
-    if (once && Math.hypot(p.x - once.x, p.y - once.y) < 1) break;
-  }
-  return p;
 }
 const parlayan = (page) => page.$eval('.g3d', (e) => e.world.pedler.map((p, i) => (p.isik.visible ? i : -1)).filter((i) => i >= 0));
 /** n çocuk bu eşyaya binene kadar bekle. Oyunun kendi saatiyle en çok sn saniye (bulut yavaş çizer;
@@ -68,7 +57,7 @@ test('oyun alanı: eşya alınır, parlayan bir yere konur, çocuk gelip oynar; 
   await page.waitForTimeout(300);
   assert.equal((await parlayan(page)).length, 12);
   assert.match(await page.textContent('.oyun-yer'), /Nereye koyalım/);
-  const p = await nokta(page, 'ped', 7);
+  const p = await bahceNokta(page, 'ped', { slot: 7, hedef: { type: 'ped', slot: 7 } });
   await page.mouse.click(p.x, p.y);
   s = await waitState(page, (s) => s.oyun[0].yer === 7, 'kaydırak 7. yere kondu');
   assert.equal(s.seeds, 2, 'yere koymak ücretsiz');
@@ -107,7 +96,7 @@ test('yeri değiştirmek ve çevirmek ücretsiz; dolu yere taşıyınca iki eşy
   await page.click('.oyun-araclar button:has-text("Yerini değiştir")');
   await page.waitForTimeout(300);
   assert.deepEqual(await parlayan(page), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'kendi yeri dışında bütün yerler (dolu olanlar da) parlar');
-  const p = await nokta(page, 'ped', 1);
+  const p = await bahceNokta(page, 'ped', { slot: 1, hedef: { type: 'ped', slot: 1 } });
   await page.mouse.click(p.x, p.y);
   let s = await waitState(page, (s) => s.oyun.find((o) => o.id === 'kaydirak').yer === 1, 'kaydırak taşındı');
   assert.equal(s.oyun.find((o) => o.id === 'salincak').yer, 0, 'salıncak kaydırağın eski yerine geçmeli');
@@ -133,11 +122,11 @@ test('yerine konmamış eşya sonra konur; dolu yere konamaz', async () => {
   assert.equal(p.length, 11);
   assert.ok(!p.includes(3), 'trambolinin yeri parlamamalı');
   // dolu yere (trambolinin üstüne) dokunmak bir şey yapmaz
-  const t = await nokta(page, 'oyun', 0, 'trambolin');
+  const t = await bahceNokta(page, 'oyun', { ad: 'trambolin', hedef: { type: 'oyun', name: 'trambolin' } });
   await page.mouse.click(t.x, t.y);
   await page.waitForTimeout(400);
   assert.equal((await getState(page)).oyun.find((o) => o.id === 'salincak').yer, -1);
-  const q = await nokta(page, 'ped', 5);
+  const q = await bahceNokta(page, 'ped', { slot: 5, hedef: { type: 'ped', slot: 5 } });
   await page.mouse.click(q.x, q.y);
   const s = await waitState(page, (s) => s.oyun.find((o) => o.id === 'salincak').yer === 5, 'salıncak kondu');
   assert.equal(s.oyun.find((o) => o.id === 'trambolin').yer, 3);
@@ -148,7 +137,7 @@ test('yerine konmamış eşya sonra konur; dolu yere konamaz', async () => {
 test('tahterevalliye dokununca Elif ile Yusuf birlikte biner', async () => {
   const page = await openGarden({ oyun: [{ id: 'tahterevalli', yer: 4, yon: 0 }] });
   await page.click('.g3d-nav button[aria-label="Oyun alanı"]');
-  const p = await nokta(page, 'oyun', 0, 'tahterevalli');
+  const p = await bahceNokta(page, 'oyun', { ad: 'tahterevalli', hedef: { type: 'oyun', name: 'tahterevalli' } });
   await page.mouse.click(p.x, p.y);
   await binmeyiBekle(page, 'tahterevalli', 2, 40, 'ikisi de tahterevalliye binmeli');
   assert.deepEqual(page.errors, []);

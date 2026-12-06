@@ -6,7 +6,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { SITE, setup, openApp, start } = require('./yardimci.cjs');
+const { SITE, setup, openApp, start, bahceNokta } = require('./yardimci.cjs');
 const LINES = require('../data/hudhud-lines.json');
 
 let env;
@@ -217,19 +217,11 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
   const yer = (ne) => page.$eval('.g3d', (e, ne) => e.world.screenOf(ne), ne);
 
   /** Bahçedeki düğmeyle kamerayı oraya götürür (çocuğun yaptığı gibi), sonra oraya dokunur. */
-  // Kamera yavaş makinede (bulut) geç varır: sabit beklemek yerine kamera durup hedef ekrana girene kadar bekle.
+  // Kamera yavaş makinede (bulut) geç varır: bahceNokta kamera durup hedef gerçekten görünene kadar bekler.
   const git = async (dugme, ne, slot) => {
     await page.click(`.g3d-nav button[aria-label="${dugme}"]`);
-    const vp = page.viewportSize();
-    const icinde = (p) => p.x > 24 && p.x < vp.width - 24 && p.y > 24 && p.y < vp.height - 24;
-    let p = null;
-    let once = null;
-    for (const son = Date.now() + 10000; Date.now() < son; once = p) {
-      await page.waitForTimeout(250);
-      p = await page.$eval('.g3d', (e, [ne, slot]) => e.world.screenOf(ne, slot), [ne, slot]);
-      if (once && icinde(p) && Math.hypot(p.x - once.x, p.y - once.y) < 1.5) break;
-    }
-    assert.ok(icinde(p), `${ne} ekranda olmalı: ${JSON.stringify(p)}`);
+    const hedef = ne === 'plot' ? { type: 'plot', slot } : { type: ne };
+    const p = await bahceNokta(page, ne, { slot, hedef });
     await page.mouse.click(p.x, p.y);
   };
 
