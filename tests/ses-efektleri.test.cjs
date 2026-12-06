@@ -259,7 +259,16 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
   await page.click('.dk-sekme:has-text("Tohum")');
   await page.click('.shop-item >> nth=0');
   await git('Tarla', 'plot', 0);
-  await caldi(page, /\/su-/, i, 'sulamada su sesi gelmeli', 20000);
+  await bekle(page, () => JSON.parse(localStorage.getItem('hudhud-v1')).garden.length === 1, null, 'çiçek ekilmeli');
+  // Çocuk bahçenin öbür ucundaysa sulamaya gelmesi sürer. Bulut yavaş çizdiği için oyunun saati de yavaş akar
+  // (karede en çok 0.05 sn): bekleme oyunun kendi saatiyle ölçülür, en çok 25 oyun saniyesi.
+  const t0 = await page.$eval('.g3d', (e) => e.world.time);
+  await page.waitForFunction(
+    ([i, t0]) => window.__calan.slice(i).some((s) => /\/su-/.test(s)) || document.querySelector('.g3d').world.time - t0 > 25,
+    [i, t0],
+    { timeout: 120000 }
+  );
+  await caldi(page, /\/su-/, i, 'sulamada su sesi gelmeli (25 oyun saniyesi içinde)', 500);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
