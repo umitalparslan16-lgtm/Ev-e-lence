@@ -6,7 +6,12 @@ filtrelenmez, yeniden kurulur: her ötüşün gerçek perde eğrisi ve ses yüks
 ölçülür, kuş yalnız bu bilgiyle yeniden çizilir. Arka plandaki uğultu ve hışırtı hiç alınmadığı için tamamen gider.
 Aynı ölçümle perde yükseltilebilir (daha ince ses) ve ötüşler birbirine yaklaştırılabilir (daha sık).
 
-  python3 scripts/kus-sesi.py <girdi.mp3> <çıktı.wav> [--perde 1.26] [--aralik 0.17] [--keskin] [--nota 3]
+  python3 scripts/kus-sesi.py <girdi.mp3> <çıktı.wav> [--perde 1.26] [--aralik 0.17] [--keskin] [--nota 3] [--bosluk 0.15]
+
+Oyundaki ses (kullanıcı 6 Aralık 2026'da 1. örneği, "doğal"ı seçti):
+  python3 scripts/kus-sesi.py model-kaynak/ses/aday/ince-2.mp3 otus.wav --bosluk 0.01
+  ffmpeg -i otus.wav -af volume=-11dB -ac 1 -ar 44100 -b:a 64k src/assets/ses/hudhud-otus.mp3
+  (Hüdhüd'ün konuşması -16 LUFS; ötüş -22 LUFS, yani konuşmadan biraz kısık.)
 
 Gerekenler: pip install numpy scipy; ffmpeg
 """
@@ -84,6 +89,7 @@ def main():
     ap.add_argument('--aralik', type=float, default=0.17, help='ötüşlerin başlangıçları arası (sn)')
     ap.add_argument('--keskin', action='store_true', help='daha keskin: sert başlangıç, biraz parlak tını')
     ap.add_argument('--nota', type=int, default=3)
+    ap.add_argument('--bosluk', type=float, default=0.15, help='ilk ötüşten önceki sessizlik (sn)')
     a = ap.parse_args()
 
     y = load(a.girdi)
@@ -93,7 +99,7 @@ def main():
         raise SystemExit(f'{a.girdi}: {a.nota} ötüş bulunamadı ({len(segs)})')
     harm = (1.0, 0.10, 0.04) if a.keskin else (1.0, 0.012, 0.004)
     pad = int(FS * 0.012)
-    out = np.zeros(int(FS * (0.15 + a.aralik * a.nota + 0.35)))
+    out = np.zeros(int(FS * (a.bosluk + a.aralik * a.nota + 0.35)))
     for i, (s, e) in enumerate(segs):
         s, e = max(0, s - pad), min(len(y), e + pad)
         # bir sonraki ötüşe binmesin (son ötüş tam boy kalır)
@@ -114,9 +120,12 @@ def main():
         part[-rr:] *= np.linspace(1, 0, rr) ** 2
         # üç ötüş aynı güçte duyulsun (asıl kayıtta ilki çok zayıf olabiliyor)
         part /= np.abs(part).max()
-        at = int(FS * (0.15 + i * a.aralik))
+        at = int(FS * (a.bosluk + i * a.aralik))
         out[at:at + len(part)] += part
     out = out / np.abs(out).max() * 0.89
+    # sondaki sessizliği at (son ötüş bitince 30 ms kalsın)
+    son = np.flatnonzero(np.abs(out) > 1e-4)
+    out = out[:son[-1] + int(FS * 0.03)]
     wavfile.write(a.cikti, FS, (out * 32767).astype(np.int16))
     f_ort = [float(np.median(f0[s:e])) * a.perde for s, e in segs]
     print(f'{a.cikti}: {a.nota} ötüş, perde {", ".join(f"{x:.0f}" for x in f_ort)} Hz, '

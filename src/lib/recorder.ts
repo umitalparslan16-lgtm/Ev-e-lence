@@ -19,11 +19,28 @@ export class Recorder {
   private stream: MediaStream | null = null;
   private timer = 0;
 
+  /** Şu an kayıt yapan çalar (yoksa null). Hüdhüd'ün kuş sesi kayda karışmasın diye bakılır. */
+  static aktif: Recorder | null = null;
+
   static supported() {
     return !!navigator.mediaDevices?.getUserMedia && typeof window.MediaRecorder !== 'undefined';
   }
 
   async start(maxSec = 90, onAutoStop?: () => void) {
+    Recorder.aktif = this;
+    try {
+      await this.open(maxSec, onAutoStop);
+    } catch (e) {
+      this.bitti();
+      throw e;
+    }
+  }
+
+  private bitti() {
+    if (Recorder.aktif === this) Recorder.aktif = null;
+  }
+
+  private async open(maxSec: number, onAutoStop?: () => void) {
     this.stream = await navigator.mediaDevices.getUserMedia({
       // Konuşma kaydı: telefonun filtreleri sesi boğuk yapıyor, kapalı tutuyoruz.
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
@@ -38,6 +55,7 @@ export class Recorder {
 
   stop(): Promise<Blob | null> {
     clearTimeout(this.timer);
+    this.bitti();
     return new Promise((resolve) => {
       const mr = this.mr;
       if (!mr || mr.state === 'inactive') return resolve(null);
@@ -52,6 +70,7 @@ export class Recorder {
 
   cancel() {
     clearTimeout(this.timer);
+    this.bitti();
     try {
       this.mr?.stop();
     } catch {
@@ -63,6 +82,8 @@ export class Recorder {
 
 let blobPlayer: HTMLAudioElement | null = null;
 let blobUrl = '';
+/** Kaydedilmiş bir ses (çocuğun okuması) şu an çalıyor mu? */
+export const blobCaliyor = () => !!blobPlayer && !blobPlayer.paused;
 export function playBlob(blob: Blob): Promise<void> {
   stopBlob();
   blobUrl = URL.createObjectURL(blob);

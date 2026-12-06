@@ -323,6 +323,10 @@ function SettingsPanel() {
         />
         Yeni durak için ebeveyn onayı gereksin (okuma kayıtlarını Kayıtlar sekmesinden dinleyip onaylarsınız)
       </label>
+      <label class="check">
+        <input type="checkbox" checked={s.settings.kusSesi} onChange={(e) => set((st) => void (st.kusSesi = (e.target as HTMLInputElement).checked))} />
+        Hüdhüd'ün kuş sesi (gelince ve dokununca kısık sesle öter; konuşurken, kıraatte ve kayıtta ötmez)
+      </label>
       <BackupPanel />
       <button
         class="btn danger"

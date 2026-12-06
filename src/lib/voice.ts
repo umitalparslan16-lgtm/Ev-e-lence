@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getState } from './store';
 import { loadRec, voiceKey } from './recorder';
-import { main, wordEl } from './audio';
+import { main, wordEl, konusma, otusSus } from './audio';
 import linesJson from '../../data/hudhud-lines.json';
 
 // Hüdhüd'ün sabit cümleleri: data/hudhud-lines.json. {ad} = çocuğun adı.
@@ -26,6 +26,7 @@ export function useBubble() {
   useEffect(() => {
     const s = () => f((x) => x + 1);
     subs.add(s);
+    s(); // ekran açılırken başlayan konuşmayı kaçırma (ör. açılıştaki selam: gaga oynasın, balon hemen çıksın)
     return () => void subs.delete(s);
   }, []);
   return { bubble, speaking };
@@ -130,7 +131,8 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
   main.pause();
   wordEl.pause();
   bubble = text;
-  speaking = true;
+  speaking = konusma.on = true;
+  otusSus();
   emit();
   try {
     const rec = id ? await loadRec(voiceKey(id)) : undefined;
@@ -151,7 +153,7 @@ async function sayRaw(text: string, id: LineId | null, clip: string | null) {
     }
   } finally {
     if (my === token) {
-      speaking = false;
+      speaking = konusma.on = false;
       emit();
     }
   }

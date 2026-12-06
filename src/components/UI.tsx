@@ -3,14 +3,14 @@ import { useEffect } from 'preact/hooks';
 import { HudhudResim } from './HudhudResim';
 import { useBubble, say, lineText, type LineId } from '../lib/voice';
 import { useStore, go, pendingStops, type Route } from '../lib/store';
-import { sfx, stopAll } from '../lib/audio';
+import { sfx, stopAll, otusBitince } from '../lib/audio';
 
-/** Hüdhüd ve konuşma balonu. Kuşa dokununca son cümleyi tekrar söyler. */
+/** Hüdhüd ve konuşma balonu. Kuşa dokununca öter (HudhudResim), sonra son cümleyi tekrar söyler. */
 export function Guide({ line, onTap }: { line?: LineId; onTap?: () => void }) {
   const { bubble, speaking } = useBubble();
   return (
     <div class="guide">
-      <button class="guide-bird" onClick={() => (onTap ? onTap() : line && say(line))} aria-label="Hüdhüd'ü dinle">
+      <button class="guide-bird" onClick={() => otusBitince(() => (onTap ? onTap() : line && say(line)))} aria-label="Hüdhüd'ü dinle">
         <HudhudResim size={120} talking={speaking} />
       </button>
       {bubble && <div class="bubble">{bubble}</div>}

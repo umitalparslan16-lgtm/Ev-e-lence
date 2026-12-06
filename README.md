@@ -42,7 +42,8 @@ Elif salıncakta sallanır, Yusuf kediyle ve göletteki ördeklerle oyalanır. M
 telefonda akıcı olsun diye hareketsiz parçalar birleştirilir. WebGL yoksa eski 2B bahçe gösterilir.
 
 **Ebeveyn köşesi** (👪, çarpma sorusuyla açılır): kayıtları dinleme ve onaylama, Hüdhüd'ün cümlelerini kendi
-sesinizle kaydetme, kâri seçimi, günlük süre, yazı boyu, şedde/cezim renklendirme (yardım modu).
+sesinizle kaydetme, kâri seçimi, günlük süre, yazı boyu, şedde/cezim renklendirme (yardım modu),
+Hüdhüd'ün kuş sesi (açık/kapalı).
 
 **Yedek** (Ebeveyn köşesi › Ayarlar): "Drive'a yedekle" yıldızları, bahçeyi ve bütün ses kayıtlarını tek bir dosyaya
 koyar ve telefonun paylaşma menüsünü açar; oradan Drive seçilir. "Yedekten geri yükle" ile dosya Drive'dan seçilir;
@@ -76,6 +77,9 @@ Uygulama, hazır ses açıkken telefonun yapay sesine hiç geçmez (yapay ses ya
 hazır sesi kapatırsa konuşur). Ebeveynin "Hüdhüd sesi" sekmesinde kendi sesiyle kaydettiği cümleler
 hazır sesin yerine çalar. Anahtar yoksa yedek olarak Microsoft **Emel** sesi kullanılır.
 Ses ayarları ve çocuğun adı `data/voice-config.json` dosyasındadır.
+
+Hüdhüd ayrıca gelince ve dokununca kısık sesle üç kez öter (`src/assets/ses/hudhud-otus.mp3`, ElevenLabs ses
+efektinden `scripts/kus-sesi.py` ile gürültüsüz yeniden kurulmuş). Konuşurken, kıraat çalarken ve kayıt sırasında ötmez.
 
 ## Kur'an metni hakkında
 

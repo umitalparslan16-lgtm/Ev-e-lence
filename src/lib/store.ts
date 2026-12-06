@@ -36,6 +36,7 @@ export type Settings = {
   fontScale: number;
   readyVoice: boolean; // hazır (Emel) sesi kullan
   needApproval: boolean; // yeni durak için ebeveynin kayıtları onaylaması gereksin
+  kusSesi: boolean; // Hüdhüd gelince/dokununca kuş gibi öter
 };
 
 export type State = {
@@ -81,7 +82,7 @@ const fresh = (): State => ({
   news: 0,
   garden: [],
   toys: [],
-  settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true },
+  settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true },
   day: { date: today(), seconds: 0, repeats: [], breakShown: false },
 });
 

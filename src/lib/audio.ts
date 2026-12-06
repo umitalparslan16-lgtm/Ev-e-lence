@@ -1,4 +1,6 @@
 import { getState } from './store';
+import { Recorder, blobCaliyor } from './recorder';
+import otusUrl from '../assets/ses/hudhud-otus.mp3';
 
 // Ses çalma: önce uygulamaya gömülü dosya, yoksa internetteki kaynak.
 export type AudioKind = 'husary' | 'minshawy' | 'wbw';
@@ -48,6 +50,7 @@ main.preload = 'auto';
 
 /** Bir dosyayı baştan sona çalar; bitince ya da durdurulunca çözülür (true = sonuna kadar çaldı). */
 export function playThrough(el: HTMLAudioElement, urls: string[], rate = 1): Promise<boolean> {
+  otusSus();
   return new Promise(async (resolve) => {
     let done = false;
     const finish = (full: boolean) => {
@@ -74,6 +77,7 @@ export function playThrough(el: HTMLAudioElement, urls: string[], rate = 1): Pro
 }
 
 export function stopAll() {
+  otusSus();
   main.pause();
   wordEl.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -114,3 +118,51 @@ export const sfx = {
   soft: () => tone([392, 349], 0.18, 'sine', 0.06), // yanlışta yumuşak, cezalandırmayan ses
   pop: () => tone([880], 0.08, 'triangle', 0.08),
 };
+
+// ---- Hüdhüd'ün kuş sesi (3 kısa ötüş, ~0.6 sn; scripts/kus-sesi.py) ----
+// Kuş gelince, dokununca ve kutlamadan inince öter. Hüdhüd konuşurken, kıraat/kelime/kayıt çalarken ve
+// mikrofon kaydı sürerken ASLA ötmez. Ses dosyada kısık (konuşmadan ~6 dB alçak); Ayarlar'dan kapatılabilir.
+/** Hüdhüd şu an konuşuyor mu (voice.ts yazar; döngüsel içe aktarma olmasın diye burada). */
+export const konusma = { on: false };
+let otusEl: HTMLAudioElement | null = null;
+let otusSon = -1e9;
+
+export function otus() {
+  if (getState().settings.kusSesi === false) return;
+  if (konusma.on || Recorder.aktif || blobCaliyor()) return;
+  if (!main.paused || !wordEl.paused) return;
+  if ('speechSynthesis' in window && speechSynthesis.speaking) return;
+  const t = performance.now();
+  if (t - otusSon < 1500) return; // üst üste binmesin
+  otusSon = t;
+  otusEl ??= new Audio(otusUrl);
+  otusEl.currentTime = 0;
+  otusEl.play().catch(() => {});
+}
+
+let otusNo = 0; // otusSus her çağrıldığında artar
+
+export function otusSus() {
+  otusNo++;
+  otusEl?.pause();
+}
+
+/** Ötüş çalıyorsa bitince (en geç 1.2 sn), çalmıyorsa hemen fn. Kuşa dokununca önce öter, sonra konuşur;
+ * ötüş başka bir ses için susturulduysa fn hiç çağrılmaz (yeni ekranın sesinin üstüne eski cümle gelmesin). */
+export function otusBitince(fn: () => void) {
+  const el = otusEl;
+  if (!el || el.paused) return fn();
+  const no = otusNo;
+  let bitti = false;
+  const son = () => {
+    if (bitti) return;
+    bitti = true;
+    el.removeEventListener('pause', son);
+    el.removeEventListener('ended', son);
+    clearTimeout(t);
+    if (no === otusNo) fn();
+  };
+  el.addEventListener('pause', son); // kendiliğinden bitince de 'pause' gelir
+  el.addEventListener('ended', son);
+  const t = window.setTimeout(son, 1200);
+}

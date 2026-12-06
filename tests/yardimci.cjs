@@ -71,7 +71,7 @@ async function setup() {
  * sayfa: index.html yerine açılacak sayfa (ör. 'deneme.html').
  * sw: service worker çalışsın mı (telefondaki önbellek ve sürüm yenileme denemeleri için; varsayılan kapalı).
  */
-async function openApp(env, { state, recs = [], sayfa = '', sw = false } = {}) {
+async function openApp(env, { state, recs = [], sayfa = '', sw = false, init } = {}) {
   const ctx = await env.browser.newContext({
     viewport: { width: 393, height: 873 },
     isMobile: true,
@@ -84,6 +84,7 @@ async function openApp(env, { state, recs = [], sayfa = '', sw = false } = {}) {
   await ctx.addInitScript(() => {
     if (window.speechSynthesis) speechSynthesis.speak = (u) => setTimeout(() => u.onend && u.onend(), 30);
   });
+  if (init) await ctx.addInitScript(init); // teste özel hazırlık (her sayfa açılışında)
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
