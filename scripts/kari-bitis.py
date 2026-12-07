@@ -71,12 +71,21 @@ def coz(yol):
 
 
 def zarf_cikar(x):
-    """40 ms'de bir: ses yüksekliği (dBFS, tam sayı) ve perde (Hz; sessiz/perdesizse 0)."""
+    """40 ms'de bir: ses yüksekliği (dBFS), perde (Hz; sessiz/perdesizse 0) ve düşük frekans payı (dB).
+
+    alt: 80-270 Hz bandının 80-4000 Hz'e oranı. Yetişkin erkek sesinin temel frekansı bu bantta, çocuk korosununki
+    (300-450 Hz) üstünde: çocuklarda alt çok düşük çıkar. Perde ölçümü çocuk korosunda bazen yarısını bulur
+    (oktav hatası); alt bundan etkilenmez. mer: 80-4000 Hz bandında spektrum ağırlık merkezi (Hz / 10).
+    """
     H = int(SR * HOP)
     W = 1024
+    N = 2 * W
     pen = np.hanning(W).astype(np.float32)
+    frek = np.fft.rfftfreq(N, 1 / SR)
+    bant_alt = (frek >= 80) & (frek < 270)
+    bant_hep = (frek >= 80) & (frek < 4000)
     n = max(1, (len(x) - W) // H + 1)
-    db, f0 = [], []
+    db, f0, alt, mer = [], [], [], []
     lo, hi = SR // 500, SR // 70
     for i in range(n):
         s = x[i * H : i * H + W]
@@ -87,17 +96,35 @@ def zarf_cikar(x):
         db.append(int(round(max(d, -99))))
         if d < -45:
             f0.append(0)
+            alt.append(0)
+            mer.append(0)
             continue
         w = (s - s.mean()) * pen
-        spec = np.fft.rfft(w, 2 * W)
-        r = np.fft.irfft(np.abs(spec) ** 2)[:W]
+        spec = np.fft.rfft(w, N)
+        guc = np.abs(spec) ** 2
+        alt.append(int(round(10 * np.log10(guc[bant_alt].sum() / (guc[bant_hep].sum() + 1e-12) + 1e-9))))
+        mer.append(int(round((frek[bant_hep] * guc[bant_hep]).sum() / (guc[bant_hep].sum() + 1e-12) / 10)))
+        r = np.fft.irfft(guc)[:W]
         if r[0] <= 0:
             f0.append(0)
             continue
         r = r / r[0]
         k = lo + int(np.argmax(r[lo:hi]))
-        f0.append(int(round(SR / k)) if r[k] > 0.45 else 0)
-    return {'db': db, 'f0': f0, 'ms': int(round(len(x) / SR * 1000))}
+        if r[k] <= 0.45:
+            f0.append(0)
+            continue
+        # Oktav düzeltmesi: yarı periyotta da neredeyse aynı güçte tepe varsa asıl perde odur
+        while True:
+            h = k // 2
+            if h - 2 < lo:
+                break
+            j = h - 2 + int(np.argmax(r[h - 2 : h + 3]))
+            if r[j] > 0.9 * r[k]:
+                k = j
+            else:
+                break
+        f0.append(int(round(SR / k)))
+    return {'db': db, 'f0': f0, 'alt': alt, 'mer': mer, 'ms': int(round(len(x) / SR * 1000))}
 
 
 def zarf_adimi():
