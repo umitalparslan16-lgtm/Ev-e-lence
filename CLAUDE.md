@@ -211,7 +211,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
    - 7 Aralık 2026: **motivasyon şimdilik gerek yok.** **Hafif müzik ve ortam sesleri** sıradaki aday ("önce belki buna
-     başlarız"); kullanıcı "başla" demeden başlama. Sorulacak: enstrümanlı müzik mi, yalnız doğa sesleri mi (bazı aileler
+     başlarız"); aynı gün sonra: "Müzik konusunda daha sonra bakacağız". Kullanıcı "başla" demeden başlama. Sorulacak: enstrümanlı müzik mi, yalnız doğa sesleri mi (bazı aileler
      Kur'an uygulamasında çalgı istemez). Kredi: ses efekti ~10 kredi/sn; müzik üretiminin maliyeti önce ölçülmeli.
    - ✅ **Ses efektleri** (6 Aralık 2026, oyunda). Kullanıcı: "olabildiğince gerçekçi, güzel ve canlı; hepsi tek ayarla".
      Altyapı `src/lib/audio.ts` › `efekt(ad)`; dosyalar `src/assets/ses/` (toplam ~75 KB). Hepsi tek ayar: Ebeveyn köşesi ›
@@ -329,6 +329,11 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
   Ses: kullanıcının seçtiği ötüş, uzaktakiler kısık, en çok 20-40 sn'de bir, yalnız görünürken. Yük: kuş başı ~200 üçgen,
   6-8 kuş ~20 çizim; yalnız görünenler oynar. Önerilen bağ: başta 3-4 kuş, **her ezber bahçeye bir kuş daha getirir**
   (dokununca Hüdhüd "Bu kuş İhlas'ı ezberlediğin gün geldi, bir dinleyelim mi?" der: tatlı bir tekrar kapısı).
+  - **Görsel örnek (7 Aralık 2026, kullanıcı istedi; kod depoda değil, yalnız deneme):** az köşeli 3B hüthüt (duruş,
+    gagalama, uçuş; atlıkarınca/kaydırak çatısına, trambolin çemberine, çite konmuş, çimende gagalayan, havada sürü) ve
+    karşılaştırma için aynı yerde Canva resmi (2B, kameraya dönük). Kullanıcının seçimi bekleniyor. Denemedeki 3B kuş
+    ağır (kuş başı 8 çizim / ~3.600 üçgen); oyuna girerse ~500-700 üçgene indirilmeli ve bütün kuşlar birkaç çizimde
+    toplanmalı (InstancedMesh ya da tek ağ), yoksa bahçe bütçesi aşılır.
 - **Ezber (büyük başlık, şimdi değil ama planı kurulmalı):** dualar ve kısa sureler.
   - Yer: ana ekranda haritanın yanında ikinci büyük kutu ("📿 Ezberim"); içinde kart rafı, her kartın simgesi ilerledikçe
     büyür (🌱 → 🌿 → 🌳 → ✨). Ebeveyn köşesinden sıra ve "şu an ezberlenen" seçilir; bildiklerini "biliyor" işaretler.
@@ -339,14 +344,20 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     değil: hakem ebeveyn onayı (bugünkü gibi).
   - Ses: sureler ve Kur'an'dan olan dualar (Rabbena âtinâ = Bakara 201, Rabbenağfirlî = İbrahim 41, Âyete'l-kürsî = Bakara
     255) uygulamadaki Husarî/Minşâvî muallim okuyuşundan, kelime zamanlamaları hazır (quran-align). Kur'an dışı dualar
-    (Sübhâneke, Ettehiyyâtü, Salli-Bârik, Kunut, Âmentü) için kaynak yok: ebeveynin sesi ya da kullanıcının vereceği bir
-    hoca kaydı. ElevenLabs ile üretmek uygun değil (kutsal metin, telaffuz riski).
+    (Sübhâneke, Ettehiyyâtü, Salli-Bârik, Kunut, Âmentü): kullanıcı internetten güzel, çocuklara uygun, mümkünse **çocuk
+    sesli** kayıt bulunmasını istedi ("telif hakkı için çok korkma"); araştırılıyor (7 Aralık 2026). Bulunamazsa ebeveynin
+    sesi ya da kullanıcının vereceği bir hoca kaydı. ElevenLabs ile üretmek uygun değil (kutsal metin, telaffuz riski).
   - Metin: Kur'an'dan olanlar Tanzil metninden; diğerleri kullanıcının kitabından, her metni kullanıcı onaylar.
-  - Önerilen liste (sırayı kullanıcı belirler): Besmele, Eûzü, Kelime-i tevhid, Kelime-i şehadet; Sübhâneke, Fâtiha,
-    Ettehiyyâtü, Salli, Bârik, Rabbenâ duaları, Kunut 1-2; İhlâs, Kevser, Asr, Fîl, Kureyş, Mâûn, Kâfirûn, Nasr, Tebbet,
-    Felak, Nâs; sonra Âmentü, Âyete'l-kürsî.
-  - Kullanıcıya sorulacaklar: liste ve sıra (kurs/okul listesi var mı), dualarda Türkçe okunuş da yazsın mı, Kur'an dışı
-    duaların sesi kimden, ezberin bahçedeki ödülü (kuş mu, başka bir şey mi).
+  - **Kararlar (7 Aralık 2026, kullanıcı):** klasik liste konur, **sırayı ebeveyn Ebeveyn köşesinden değiştirir**
+    ("sıralamasını biz düzenleriz"). Duaların altında **Türkçe okunuş yazmaz**. Ezberin kendisi henüz yapılmayacak
+    (kullanıcı "başla" demeden başlama). Başlangıç sırası:
+    1. Eûzü-Besmele, Kelime-i tevhid, Kelime-i şehadet
+    2. Namaz duaları: Sübhâneke, Ettehiyyâtü, Allahümme salli, Allahümme bârik, Rabbenâ âtinâ, Rabbenağfirlî,
+       Kunut 1, Kunut 2
+    3. Sureler: Fâtiha, Fîl, Kureyş, Mâûn, Kevser, Kâfirûn, Nasr, Tebbet, İhlâs, Felak, Nâs, Asr
+    4. Sonra: Âyete'l-kürsî, Âmentü, Âmenerrasûlü (Bakara 285-286)
+    5. İsteğe bağlı günlük dualar (yemek, uyku duası): ebeveyn açarsa listede görünür.
+  - Hâlâ açık: ezberin bahçedeki ödülü (her ezber bir kuş mu, başka bir şey mi); bahçe kuşlarının seçimine bağlı.
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
