@@ -4,12 +4,62 @@
  "baslik": "Çocuk sesinden sureler ve dualar - Qur'an for Kids",
  "lisans": "http://creativecommons.org/licenses/by-nc-nd/3.0/",
  "yukleyen": "Unknown",
- "not": "Çocuk sesinden sureler ve dualar - Qur'an for Kids (archive.org, CC BY-NC-ND 3.0, okuyan çocuğun adı yok)",
+ "not": "Çocuk sesinden sureler ve dualar - Qur'an for Kids (archive.org, CC BY-NC-ND 3.0, okuyan çocuğun adı yok). Kısa sureler 01-11, dualar 20-33 (aradaki tek sayılar Türkçe meal, indirilmez).",
  "dosyalar": [
   {
    "asil": "Kisa Sureler/01 - Fatiha.mp3",
    "dosya": "01_-_Fatiha.mp3",
    "boyut": 825064
+  },
+  {
+   "asil": "Kisa Sureler/02 - Fil.mp3",
+   "dosya": "02_-_Fil.mp3",
+   "boyut": 628701
+  },
+  {
+   "asil": "Kisa Sureler/03 - Kureys.mp3",
+   "dosya": "03_-_Kureys.mp3",
+   "boyut": 505593
+  },
+  {
+   "asil": "Kisa Sureler/04 - Maun.mp3",
+   "dosya": "04_-_Maun.mp3",
+   "boyut": 664911
+  },
+  {
+   "asil": "Kisa Sureler/05 - Kevser.mp3",
+   "dosya": "05_-_Kevser.mp3",
+   "boyut": 356815
+  },
+  {
+   "asil": "Kisa Sureler/06 - Kafirun.mp3",
+   "dosya": "06_-_Kafirun.mp3",
+   "boyut": 600955
+  },
+  {
+   "asil": "Kisa Sureler/07 - Nasr.mp3",
+   "dosya": "07_-_Nasr.mp3",
+   "boyut": 512789
+  },
+  {
+   "asil": "Kisa Sureler/08 - Leheb.mp3",
+   "dosya": "08_-_Leheb.mp3",
+   "boyut": 522605
+  },
+  {
+   "asil": "Kisa Sureler/09 - ihlas.mp3",
+   "dosya": "09_-_ihlas.mp3",
+   "boyut": 323537
+  },
+  {
+   "asil": "Kisa Sureler/10 - Felak.mp3",
+   "dosya": "10_-_Felak.mp3",
+   "boyut": 468769
+  },
+  {
+   "asil": "Kisa Sureler/11 - Nas.mp3",
+   "dosya": "11_-_Nas.mp3",
+   "boyut": 507633
   },
   {
    "asil": "Namaz Dualari/20 - Subhaneke.mp3",
@@ -51,5 +101,33 @@
    "dosya": "33_-_Kunut_II.mp3",
    "boyut": 455623
   }
+ ],
+ "hepsi": [
+  "Kisa Sureler/01 - Fatiha.mp3",
+  "Kisa Sureler/02 - Fil.mp3",
+  "Kisa Sureler/03 - Kureys.mp3",
+  "Kisa Sureler/04 - Maun.mp3",
+  "Kisa Sureler/05 - Kevser.mp3",
+  "Kisa Sureler/06 - Kafirun.mp3",
+  "Kisa Sureler/07 - Nasr.mp3",
+  "Kisa Sureler/08 - Leheb.mp3",
+  "Kisa Sureler/09 - ihlas.mp3",
+  "Kisa Sureler/10 - Felak.mp3",
+  "Kisa Sureler/11 - Nas.mp3",
+  "Namaz Dualari/20 - Subhaneke.mp3",
+  "Namaz Dualari/21 - Subhaneke meali.mp3",
+  "Namaz Dualari/22 - Tahiyyat.mp3",
+  "Namaz Dualari/23 - Tahiyyat meali.mp3",
+  "Namaz Dualari/24 - Allahumme Salli.mp3",
+  "Namaz Dualari/25 - Allahumme Salli meali.mp3",
+  "Namaz Dualari/26 - Allahumme Barik.mp3",
+  "Namaz Dualari/27 - Allahumme Barik meali.mp3",
+  "Namaz Dualari/28 - Rabbena I.mp3",
+  "Namaz Dualari/29 - Rabbena II.mp3",
+  "Namaz Dualari/30 - Rabbena I-II meali.mp3",
+  "Namaz Dualari/31 - Kunut I.mp3",
+  "Namaz Dualari/32 - Kunut I meali.mp3",
+  "Namaz Dualari/33 - Kunut II.mp3",
+  "Namaz Dualari/34 - Kunut II meali.mp3"
  ]
 }

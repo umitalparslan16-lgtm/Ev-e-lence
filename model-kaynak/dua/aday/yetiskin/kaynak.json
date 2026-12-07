@@ -4,13 +4,8 @@
  "baslik": "NAMAZDA OKUNAN DUALAR",
  "lisans": null,
  "yukleyen": null,
- "not": "Namazda okunan dualar (archive.org, ~2014, okuyan belli değil, lisans yazılmamış)",
+ "not": "Namazda okunan dualar (archive.org, ~2014, okuyan ve lisans belli değil). Kullanıcı Sübhâneke'yi okuyan sesi beğendi; Âmentü (00, başka ses) kullanıcının isteğiyle çıkarıldı.",
  "dosyalar": [
-  {
-   "asil": "00_Amentu_Duasi.mp3",
-   "dosya": "00_Amentu_Duasi.mp3",
-   "boyut": 975934
-  },
   {
    "asil": "01_Subhaneke_Duasi.mp3",
    "dosya": "01_Subhaneke_Duasi.mp3",
@@ -61,5 +56,18 @@
    "dosya": "Bakara_255_Ayetelkursi.mp3",
    "boyut": 1118459
   }
+ ],
+ "hepsi": [
+  "00_Amentu_Duasi.mp3",
+  "01_Subhaneke_Duasi.mp3",
+  "02_Ettehiyyatu_Duasi.mp3",
+  "03_Allahumme_Salli_Duasi.mp3",
+  "04_Allahmme_Barik_Duasi.mp3",
+  "05_kunut_dualari_allahummeiyyake.mp3",
+  "06_kunut_dualari_allahummeinna.mp3",
+  "07_Rabbena_Duasi.mp3",
+  "08_rabbenagfirli_duasi.mp3",
+  "09_ezan_duasi.mp3",
+  "Bakara_255_Ayetelkursi.mp3"
  ]
 }
