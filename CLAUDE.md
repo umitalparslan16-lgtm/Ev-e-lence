@@ -90,6 +90,8 @@ telefona yüklenmezler.
   4 eşyası eklenince 151 çizim / 150 bin üçgen (bütün bahçe; oyun alanı görünüşü 28 çizim). 7 Aralık 2026: oyun alanının
   10 eşyası + 20 çit süsü ile en çok 159 çizim / 151 bin üçgen (bütün bahçe; oyun alanı görünüşü 79 çizim / 69 bin).
   Üçgen payı az (~14 bin): yeni şeyler az köşeli, süsler gölgesiz; gerekirse başka yerden tasarruf et, bütçeyi büyütme.
+  **Redmi'de denendi (7 Aralık 2026, kullanıcı: "akıcı"):** 159 çizim / 151 bin üçgenlik dolu bahçe telefonda akıcı.
+  Bütçeyi büyütmek gerekirse bu ölçüm dayanaktır; yine de önce kullanıcıya sorup telefonda yeniden denetmeden büyütme.
 - **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
   0.05 sn ilerler. Çocuğun yürüyüp bir yere varmasını bekleyen testler gerçek saniyeyle değil oyunun saatiyle
   (`world.time`) beklemeli (6 Aralık 2026'da sulama sesi testi yalnız bulutta, bu yüzden kırıldı).
@@ -262,7 +264,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        ağılda; kaplumbağa göletin çevresinde. Fiyatlar: süs 1-3 🌟, ikram 1 🌟, kaplumbağa 8, tavşan 10, civcivler 12, kuzu 15.
        İkram: kap yatağın önüne konur, kedi yatağından uzanıp yer (`World.ikram`). Ağılda dost varsa çocuklar ara sıra
        çitin yanına gidip seyreder. Testler: `tests/dukkan.test.cjs`.
-     - ✅ **2. adım (6 Aralık 2026): oyun alanı + 4 eşya.** Kullanıcı Redmi'de akıcılığı deneyecek; sonra 3. adım
+     - ✅ **2. adım (6 Aralık 2026): oyun alanı + 4 eşya.** (Akıcılık 3. adımla birlikte Redmi'de onaylandı.) Sonra 3. adım
        (top havuzu, atlıkarınca, kum havuzu, oyun evi, yaylı at, tünel, küçük süsler, sesler).
        - Yer: sol çitin dışında (`OA`, world.ts), salıncaklı ağacın yanındaki kapıdan (`KAPI_Z`) girilir. 3 sütun × 4 sıra,
          2.8 m'lik 12 yer (`pedPos`, `OYUN_YER`). Renkli çit, arkada bayraklı ip. Gölge alanı sola genişletildi (`sc.left`).
@@ -280,7 +282,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        - Yol: oyun alanında çocuklar eşyaların arasındaki yollardan (`OA_AX`, `OA_AZ`) yürür, içeri/dışarı kapıdan geçer
          (`yol`, `alanYolu`, `bahceYolu`). Boş zamanda sık sık oyun alanına gidip oynarlar.
        - Hüdhüd cümleleri: `oyunAlani` (boş oyun alanı sekmesi ilk açılınca), `nereyeKoyalim`, `oyunGeldi` (188 karakter).
-     - ✅ **3. adım (7 Aralık 2026): 6 eşya daha, çit süsleri, sesler.** Kullanıcı Redmi'de akıcılığı deneyecek.
+     - ✅ **3. adım (7 Aralık 2026): 6 eşya daha, çit süsleri, sesler.** Kullanıcı aynı gün Redmi'de denedi: "akıcı çalışıyor".
+       Oyun alanı bununla tamam (3 adım).
        - Eşyalar (⭐): yaylı at 3, kum havuzu 4, tırtıl tünel 4, atlıkarınca 7, top havuzu 8, oyun evi 10 (katalogda fiyata göre
          sıralı). Dükkânda konmayı bekleyen önde, sonra alınmamışlar, yerindekiler sonda. Simgeler: kum havuzu, top havuzu
          ve fırıldak küçük SVG (`IKON`).
