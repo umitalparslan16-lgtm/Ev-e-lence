@@ -11,6 +11,8 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 - Telefon: **Redmi 12 Plus** (Chrome, ana ekrana eklenmiş). Adres: https://umitalparslan16-lgtm.github.io/Ev-e-lence/
 - Rehber kuş **Hüdhüd** (ibibik), haritada duraklar, her durakta **Dinle / Oku / Oyna**,
   ⭐ ve 🌟 yıldızlar, 3B bahçe (kedi yavrusu, Elif ile Yusuf).
+- **Çocuğun en sevdiği renk mor** (7 Aralık 2026, kullanıcı). Öne çıkması, sevilmesi istenen yeni şeylerde mor tonlarını
+  kullan (ör. ezber ağaçları, 📿 Ezberim kutusu).
 - Teknoloji: Vite 6, Preact 10, TypeScript, three.js 0.180. Durum `localStorage` anahtarı `hudhud-v1`
   (şu an `v: 5`). Ses kayıtları IndexedDB'de (idb-keyval, anahtar `rec:<ayetAnahtarı>`).
 
@@ -419,6 +421,17 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     bütün namaz duaları gökkuşağı). 3) **Büyük yıldız ödülü** (ör. 5 🌟 + 5 ⭐). 4) **Ezber yolu**: her ezber yola bir
     fener/çiçek kemeri ekler. 5) Kedi ve dostların kutlaması + yalnız ezberle gelen kedi süsü. Önerim: 1 + 2, yanında
     biraz 3. Ağaçlar az köşeli ve tek ağda birleşik olmalı (20+ ezberde de bütçe aşılmasın).
+  - **Ödül kararı (7 Aralık 2026, kullanıcı): 1 ve 3.**
+    - **Ezber ağaçları:** küçük fidandan büyük ağaca büyür; **bahçedeki öbür ağaçlardan farklı, göz alıcı** olmalı
+      ("ezber yaptım, buraya çok güzel bir ağaç geldi"). Büyük ağaçlar **çitin çevresinde, görüntüyü kapatmayacak yerde**
+      (kamera önden bakıyor: arka çitin ve sağ çitin dışı; solda oyun alanı var; `YARD` x ±11.5, arka -13). Önerilen görünüş:
+      mor çiçekli (jakaranda / mor salkım gibi, çocuğun rengi), her ağaçta biraz farklı mor tonu, kıvrımlı gövde, dibinde
+      adının yazdığı küçük tabela; onaylanınca çiçek açıp parıldar, Hüdhüd kutlar. Büyüme: 1. adımda fidan, 2. adımda genç
+      ağaç, 3. adımda büyük ağaç, ebeveyn onayında çiçek. Dokununca o dua çalar (tekrar kapısı).
+    - **Yüksek yıldız:** önerilen (onay bekliyor): onaylanan ezber kısa olanda 3 🌟 + 3 ⭐, ortada 5 + 5, uzunda (Ettehiyyâtü,
+      Kunutlar, Fâtiha, Âyete'l-kürsî) 8 + 8; pekiştirme tekrarı 1 ⭐. Çocuk bunlarla dükkândan istediğini alır.
+    - **2 (yalnız ezberle açılan eşyalar):** kullanıcı karar veremedi. Önerim: şimdilik yapılmasın (1 + 3 yeterince güçlü,
+      iki ayrı ödül düzeni çocuğu karıştırabilir); ezberler çoğalınca istenirse ezber ağaçlarının yanına küçük sürprizler eklenir.
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
