@@ -57,6 +57,10 @@ export const main = new Audio();
 export const wordEl = new Audio();
 main.preload = 'auto';
 
+/** Kıraat ya da kelime sesi en son ne zaman çalıyordu (Date.now). Mola önerisi kıraati yarıda kesmesin diye. */
+export let kiraatAn = 0;
+for (const el of [main, wordEl]) for (const ev of ['playing', 'timeupdate']) el.addEventListener(ev, () => (kiraatAn = Date.now()));
+
 /** Bir dosyayı baştan sona çalar; bitince ya da durdurulunca çözülür (true = sonuna kadar çaldı). */
 export function playThrough(el: HTMLAudioElement, urls: string[], rate = 1): Promise<boolean> {
   efektSus();

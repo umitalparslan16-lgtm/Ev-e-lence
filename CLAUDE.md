@@ -34,6 +34,18 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 
 - **⭐ (tohum yıldızı)**: görevlerden kazanılır, bahçede bitki almaya harcanır (çiçek 1, ağaç 3).
   - Dinle ve Oyna: ilk bitirişte 1 ⭐; tekrarında günde en fazla 1 ⭐.
+  - **Dinle (7 Aralık 2026, kullanıcı istedi):** ayet, kâri okumayı bitirdiği anda dinlenmiş sayılır. Husarî muallim
+    kaydında her ayetten sonra 3-6 sn sessizlik (tekrar için), Minşâvî öğretici kaydında çocukların tekrarı var; çocuk bu
+    sırada kelimeye dokunsa ya da çıksa da ayet sayılır. Görev bitince son ayetin kuyruğu beklenmeden hemen kutlanır
+    (tekrar yıldızında da). İlk dinleyişte ortadan başlanınca atlanan ayetler sonda çalınır. Kârinin bitiş anı:
+    `src/data/kari-bitis.json` (`src/lib/kari.ts`), ölçen `scripts/kari-bitis.py` (.github/workflows/kari-bitis.yml;
+    everyayah buluttan kapalı; `src/data/quran.json` değişince yeniden ölçer, zarf `model-kaynak/kari-analiz/`).
+    Ölçülmemiş dosyada Husarî için son kelimenin zamanı, Minşâvî için dosyanın sonu kullanılır. Minşâvî'de sınır perdeyle
+    bulunur (kâri ~160-240 Hz, çocuk korosu ~320-450 Hz); kâriyi kesmemek için en geç güvenli nokta seçilir, 4 dosyada
+    (002009, 002015, 002020, 002024) çocuk tekrarı güvenle ayrılamadı. Minşâvî'nin bazı dosyaları Husarî'ninkinden çok
+    uzun (ör. 002018: 70 sn, Husarî 14 sn); dosya başka ayetleri de içeriyor olabilir, dinlenip bakılmadı.
+  - Günlük süre dolunca gelen "mola" cümlesi kıraat çalarken ya da kayıt sürerken bekler (Hüdhüd konuşunca kıraat durur,
+    ayet yarıda kalıyordu; uzun Minşâvî kayıtlarında görev bu yüzden de sayılmayabiliyordu). `kiraatAn` (audio.ts).
   - **Oku**: toplam **3 ⭐**, uzun okumalarda (≥ 36 kelime: Bakara 1-5 ve Bakara 17-19) **4 ⭐**.
     Yıldızlar ayetler kaydedildikçe parça parça gelir (`readTarget`, `readDue`, `src/lib/store.ts`).
     Bitmiş bir durağın okumasını baştan sona tekrarlamak günde 1 ⭐.
@@ -82,6 +94,9 @@ telefona yüklenmezler.
   deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`),
   bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`),
   oyun alanı: alma, yere koyma, taşıma/çevirme (ücretsiz, dolu yerde yer değiştirir), çocukların binmesi, çit süsleri (`oyun`).
+  Dinle: kâri bitince ayetin sayılması, kuyrukta çıkma/dokunma, son ayette beklemeden kutlama, atlanan ayetler, molanın
+  kıraati kesmemesi (`dinle`;
+  kıraat sesleri sahte sessiz WAV ile değiştirilip hızlı çalınır).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
   Derlenmiş dosyalara testten bakılacaksa `dist/` değil `SITE` kullan (yayında testler dosyaları `SITE_DIR`'den okur;
   6 Aralık 2026'da `dist/` yazan test yalnız bulutta kırıldı).

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useStore, useRoute, update, getState, getRoute, rollDay } from './lib/store';
 import { say } from './lib/voice';
+import { kiraatAn } from './lib/audio';
+import { Recorder } from './lib/recorder';
 import { HudhudResim } from './components/HudhudResim';
 import { Home, Setup, Station } from './screens/Home';
 import { Listen } from './screens/Listen';
@@ -20,7 +22,9 @@ function useSessionTimer(onBreak: () => void) {
       rollDay();
       update((d) => void (d.day.seconds += 15));
       const s = getState();
-      if (!s.day.breakShown && s.day.seconds >= s.settings.sessionMin * 60) {
+      // Kıraat çalarken ya da kayıt sürerken bekler: Hüdhüd konuşunca kıraat durur, ayet yarıda kalırdı (7 Aralık 2026)
+      const mesgul = Date.now() - kiraatAn < 3000 || !!Recorder.aktif;
+      if (!s.day.breakShown && !mesgul && s.day.seconds >= s.settings.sessionMin * 60) {
         update((d) => void (d.day.breakShown = true));
         onBreak();
       }

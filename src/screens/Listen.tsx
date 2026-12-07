@@ -3,6 +3,7 @@ import { pageByNo, playable, ayahsOf, type AyahItem } from '../lib/data';
 import { useStore, update, award, markHeard, progOf, getState, type AwardResult, doneLineFor } from '../lib/store';
 import { audioUrls, main, playThrough, playWord, stopAll } from '../lib/audio';
 import { say } from '../lib/voice';
+import { kariBitis } from '../lib/kari';
 import { Mushaf } from '../components/Mushaf';
 import { Celebrate, Guide, TopBar, Screen } from '../components/UI';
 
@@ -22,13 +23,30 @@ export const NO_WORD: WordPos = { on: -1, reached: 0 };
 /** Kelime zamanlaması olan kâri (Minşâvî'nin çocuklu kaydında kelime zamanı verisi yok). */
 export const hasWordTiming = () => getState().settings.reciter === 'husary';
 
-/** Bir ayeti çalar ve okunan kelimeyi bildirir. Sonuna kadar çaldıysa true döner. */
-export async function playAyah(item: AyahItem, onWord: (p: WordPos) => void): Promise<boolean> {
+/**
+ * Bir ayeti çalar ve okunan kelimeyi bildirir. Kâri ayeti bitirdiyse true döner (sonrasında durdurulsa da).
+ * onKari: kâri ayeti okumayı bitirdi (kayıtta ardından tekrar için bekleme ya da çocukların tekrarı gelir).
+ * kariyeKadar: kâri bitince kuyruğu çalmadan dur.
+ */
+export async function playAyah(
+  item: AyahItem,
+  onWord: (p: WordPos) => void,
+  { onKari, kariyeKadar = false }: { onKari?: () => void; kariyeKadar?: boolean } = {}
+): Promise<boolean> {
   const st = getState().settings;
   const timed = hasWordTiming();
+  const bitis = kariBitis(st.reciter, item);
+  let kari = false;
+  const kariBitti = () => {
+    if (kari || bitis === null || !main.src.endsWith(`${item.audio}.mp3`) || main.currentTime * 1000 < bitis) return;
+    kari = true;
+    if (kariyeKadar) main.pause();
+    onKari?.();
+  };
   let raf = 0;
   let last = '';
   const tick = () => {
+    kariBitti();
     if (timed) {
       const ms = main.currentTime * 1000;
       let on = -1;
@@ -48,10 +66,16 @@ export async function playAyah(item: AyahItem, onWord: (p: WordPos) => void): Pr
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
+  main.addEventListener('timeupdate', kariBitti); // ekran kapalıyken kareler çizilmez, bu yine çalışır
   const full = await playThrough(main, audioUrls(st.reciter, item.audio), st.slow ? 0.8 : 1);
+  main.removeEventListener('timeupdate', kariBitti);
   cancelAnimationFrame(raf);
   onWord(NO_WORD);
-  return full;
+  if (full && !kari) {
+    kari = true;
+    onKari?.();
+  }
+  return kari;
 }
 
 /** Minşâvî seçiliyken: kelime takibi için Husarî'ye geçme önerisi. */
@@ -94,12 +118,16 @@ export function Listen({ page }: { page: number }) {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [cur, word.on]);
 
+  const keys = ayahsOf(pg).map((a) => a.key);
+  /** Dinle görevi ilk kez tamam: bütün ayetler (bir ya da birkaç girişte) dinlendi. */
+  const ilkKezBitti = () => {
+    const p = progOf(getState(), page);
+    return !p.listen && keys.every((k) => p.heard.includes(k));
+  };
+
   function checkDone() {
-    const keys = ayahsOf(pg).map((a) => a.key);
-    const heard = progOf(getState(), page).heard;
-    const firstTime = !progOf(getState(), page).listen && keys.every((k) => heard.includes(k));
     const again = keys.every((k) => sessionHeard.current.has(k));
-    if (firstTime || again) {
+    if (ilkKezBitti() || again) {
       const r = award(page, 'listen');
       sessionHeard.current.clear();
       if (r.kind === 'new') setWin(r);
@@ -107,27 +135,46 @@ export function Listen({ page }: { page: number }) {
     }
   }
 
+  /** Çalmayı bitir (kuyruk dahil) ve görevin tamamlanıp tamamlanmadığına bak. */
+  function bitir(my: number) {
+    if (my !== runId.current) return;
+    runId.current++;
+    stopAll();
+    setPlaying(false);
+    setCur(null);
+    setWord(NO_WORD);
+    checkDone();
+  }
+
   async function playFrom(startKey: string) {
     const my = ++runId.current;
     stopAll();
     setPlaying(true);
-    const start = items.findIndex((i) => i.key === startKey);
-    for (let k = Math.max(0, start); k < items.length; k++) {
+    const start = Math.max(0, items.findIndex((i) => i.key === startKey));
+    // Görev bütün ayetleri ister: ilk dinleyişte baştan atlanmış (hiç dinlenmemiş) ayetler sonda çalınır
+    const p = progOf(getState(), page);
+    const atlanan = p.listen ? [] : items.slice(0, start).filter((it) => it.type === 'ayah' && !p.heard.includes(it.key));
+    const sira = [...items.slice(start), ...atlanan];
+    for (let k = 0; k < sira.length; k++) {
       if (my !== runId.current) return;
-      const it = items[k];
+      const it = sira[k];
       setCur(it.key);
-      const full = await playAyah(it, (w) => my === runId.current && setWord(w));
+      const sonAyet = k === sira.length - 1;
+      // Ayet, kâri okumayı bitirdiği anda dinlenmiş sayılır (ardından gelen bekleme/çocukların tekrarı sırasında
+      // kelimeye dokunsa ya da çıksa da). Görev o anda bittiyse beklemeden kutlanır.
+      const kari = await playAyah(it, (w) => my === runId.current && setWord(w), {
+        kariyeKadar: sonAyet,
+        onKari: () => {
+          if (my !== runId.current || it.type !== 'ayah') return;
+          markHeard(page, it.key);
+          sessionHeard.current.add(it.key);
+          if (ilkKezBitti()) bitir(my);
+        },
+      });
       if (my !== runId.current) return;
-      if (!full) break;
-      if (it.type === 'ayah') {
-        markHeard(page, it.key);
-        sessionHeard.current.add(it.key);
-      }
+      if (!kari) break;
     }
-    if (my !== runId.current) return;
-    setPlaying(false);
-    setCur(null);
-    checkDone();
+    bitir(my);
   }
 
   function stop() {

@@ -177,6 +177,42 @@ def bolumler(z, hop):
     return [x for x in b if (x[1] - x[0]) * hop >= 150]
 
 
+COCUK_HZ = 290  # bu perdenin üstü çocuk korosu
+KARI_HZ = (100, 265)  # kârinin (yetişkin erkek) perde aralığı
+
+
+def cocuk_siniri(z, hop):
+    """Minşâvî öğretici kaydı: kârinin son okuyuşu ile çocukların son tekrarı arasındaki sınır (ms).
+
+    Kâri bir ayeti (uzun ayetlerde parça parça) okur, çocuklar tekrarlar; aralarında çoğu zaman sessizlik yok.
+    Perdeye göre her kare kâri ya da çocuk sayılır (çocuk korosunda ara ara kâri perdesinde kareler de çıkar).
+    Kâriyi asla kesmemek için en geç güvenli nokta seçilir: kârinin "sağlam" okuduğu son yer (1.2 sn'lik pencerede
+    karelerin en az %60'ı ve en az 0.5 sn kâri). Ondan sonra en az 1 sn çocuk sesi yoksa None (dosyanın sonu beklenir).
+    """
+    db = np.array(z['db'], dtype=float)
+    f0 = np.array(z['f0'], dtype=float)
+    ses = db > np.percentile(db, 98) - 25  # bu kayıtlar çoğu yerde hiç susmuyor: eşik tepeye göre
+    cocuk = ses & (f0 >= COCUK_HZ)
+    kari = ses & (f0 >= KARI_HZ[0]) & (f0 <= KARI_HZ[1])
+    yarim = int(600 / hop)
+    son_kari = None
+    for t in np.nonzero(kari)[0]:
+        a, b = max(0, t - yarim), t + yarim + 1
+        k, c = kari[a:b].sum(), cocuk[a:b].sum()
+        if k >= 500 / hop and k >= 0.6 * (k + c):
+            son_kari = t
+    if son_kari is None or cocuk[son_kari + 1 :].sum() < 1000 / hop:
+        return None
+    # Kârinin o okuyuşunun sonu: çocuklar sürekli (0.2 sn) başlayana kadarki son kâri karesi
+    j = son_kari
+    for i in range(son_kari + 1, len(db) - 4):
+        if cocuk[i : i + 5].all():
+            break
+        if kari[i]:
+            j = i
+    return int(j * hop + 64 + 150)  # karenin penceresi 64 ms; son heceyi kesmemek için pay
+
+
 def bitis_hesapla():
     zarf = json.loads(ZARF.read_text())
     hop = zarf['hop']
@@ -184,10 +220,13 @@ def bitis_hesapla():
     for kari in KAYNAK:
         sonuc[kari] = {}
         for f, z in zarf[kari].items():
-            b = bolumler(z, hop)
-            if not b:
-                continue
-            sonuc[kari][f] = b[-1][1] * hop
+            if kari == 'minshawy':
+                son = cocuk_siniri(z, hop)  # bulunamazsa dosyanın sonu beklenir
+            else:
+                b = bolumler(z, hop)
+                son = b[-1][1] * hop + 300 if b else None  # son sesli bölümün bitişi (+ pay); ardından sessizlik
+            if son is not None:
+                sonuc[kari][f] = son
     CIKTI.write_text(json.dumps(sonuc, ensure_ascii=False, indent=1) + '\n')
 
 

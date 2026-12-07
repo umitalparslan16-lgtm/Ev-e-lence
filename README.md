@@ -23,7 +23,10 @@ kazandırır. Üç görev bitince ebeveyn okuma kayıtlarını dinleyip onaylar,
 
 - **🎧 Dinle**: Husarî'nin öğretici (muallim) kıraati; okunan kelime sarı, okunmuş kelimeler yeşil renkle ilerler
   (kelime zamanlaması yalnız Husarî kaydında var; Minşâvî seçiliyse ayet renklenir). Yavaş hız seçeneği,
-  kelimeye dokununca tek kelimenin okunuşu, ayet numarasına dokununca oradan başlama.
+  kelimeye dokununca tek kelimenin okunuşu, ayet numarasına dokununca oradan başlama. Ayet, kâri okumayı bitirdiği
+  anda dinlenmiş sayılır (kayıtlarda ardından gelen tekrar boşluğu ya da çocukların tekrarı beklenmez); son ayette
+  kâri bitince hemen kutlanır. İlk dinleyişte atlanan ayetler sonda çalınır. Kârinin bitiş anları
+  `scripts/kari-bitis.py` ile ölçülür (`src/data/kari-bitis.json`).
 - **🎙️ Oku**: Çocuk ayet ayet kendi sesini kaydeder ve geri dinler. Otomatik ses denetimi yoktur.
 - **🎮 Oyna**: Sayfanın kendi kelimeleriyle 6 soruluk tur: benzer harfler (ب/ت, ح/خ, س/ص…), şeddeli/cezimli
   kelimeyi bulma, duyduğu kelimeyi bulma. Yanlışta ceza yok; Hüdhüd yumuşakça tekrar ettirir.
