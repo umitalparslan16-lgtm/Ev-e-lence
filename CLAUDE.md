@@ -378,7 +378,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     takımı) ve **🧔 Hoca** (`yetiskin/` takımındaki Sübhâneke'yi okuyan kişi). Bir duada seçilen ses yoksa kendiliğinden
     öbür sese geçer (ekranda küçük not). İkisinde de yoksa: Kur'an'dan olanlarda uygulamanın kârisi (Husarî muallim),
     diğerlerinde (Eûzü, Kelime-i tevhid/şehadet, yemek, uyku) ebeveynin kendi kaydı. Çocuk takımında kısa sureler de var
-    (01-11, hangileri olduğu `kaynak.json` › `hepsi`). Oyuna girerken sesler -16 LUFS'a indirilir, baştaki/sondaki
+    ve indirildi: Fâtiha, Fîl, Kureyş, Mâûn, Kevser, Kâfirûn, Nasr, Tebbet (Leheb), İhlâs, Felak, Nâs (Asr yok). Hoca
+    takımında sure yok; surelerde "Hoca" seçiliyse çocuk sesine geçer (ya da uygulamanın kârisi, karar ezber yapılırken). Oyuna girerken sesler -16 LUFS'a indirilir, baştaki/sondaki
     sessizlik kesilir; kelime zamanlaması yok (ileride "kaybolan kelimeler" için gerekirse elle ya da hizalamayla çıkarılır).
   - **Ekran planı (7 Aralık 2026, taslak görsel gönderildi; kullanıcı "şu an oyuna ekleme, sadece planı oluştur" dedi).**
     Taslaklar gerçek uygulamanın içine geçici HTML koyarak çekildi (depoda kod yok):
