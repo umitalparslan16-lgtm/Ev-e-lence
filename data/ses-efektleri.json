@@ -29,6 +29,18 @@
     "sicrama": {
       "tarif": "A single small gentle water splash: a pebble plopping into a calm garden pond, soft and natural, close up, isolated on a completely silent background, studio-clean, no ambience, no music, no hum, no hiss",
       "sure": 1.0
+    },
+    "kay": {
+      "tarif": "A child sliding down a smooth plastic playground slide: one short light friction whoosh, playful and soft, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+      "sure": 1.2
+    },
+    "boing": {
+      "tarif": "A gentle springy trampoline bounce: one soft stretchy boing of a trampoline mat with a faint spring creak, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+      "sure": 0.8
+    },
+    "toplar": {
+      "tarif": "A child jumping into a ball pit: a short burst of many light hollow plastic balls rustling and clacking together, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+      "sure": 1.2
     }
   }
 }
