@@ -204,11 +204,15 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
 Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demeden geçme.
 
 1. ✅ **Temel koruma:** Drive'a yedekle / geri yükle, kalıcı depolama isteği, otomatik testler (yapıldı).
-2. **Tekrar sistemi:** Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
+2. **Tekrar sistemi** (7 Aralık 2026: kullanıcı "şu an ihtiyaç yok, **daha sonra hatırlat**" dedi; uygun bir anda,
+   ör. ezber planı konuşulurken ya da büyük bir iş bitince, kullanıcıya hatırlat): Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
    sonraki turlarda daha sık çıkar. İçeriği uzatmak (Bakara 25'ten devam) **acil değil**; ihtiyaç oldukça yapılır.
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
+   - 7 Aralık 2026: **motivasyon şimdilik gerek yok.** **Hafif müzik ve ortam sesleri** sıradaki aday ("önce belki buna
+     başlarız"); kullanıcı "başla" demeden başlama. Sorulacak: enstrümanlı müzik mi, yalnız doğa sesleri mi (bazı aileler
+     Kur'an uygulamasında çalgı istemez). Kredi: ses efekti ~10 kredi/sn; müzik üretiminin maliyeti önce ölçülmeli.
    - ✅ **Ses efektleri** (6 Aralık 2026, oyunda). Kullanıcı: "olabildiğince gerçekçi, güzel ve canlı; hepsi tek ayarla".
      Altyapı `src/lib/audio.ts` › `efekt(ad)`; dosyalar `src/assets/ses/` (toplam ~75 KB). Hepsi tek ayar: Ebeveyn köşesi ›
      Ayarlar › "Ses efektleri" (`settings.kusSesi`; adı ilk efekt kuşun ötüşü olduğu için böyle kaldı, varsayılan açık).
@@ -314,7 +318,40 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
    yıldızla tasarlar), Elif'i giydirme (elbise, toka). Yıldız düzeni yeniden dengelenmeli (mevcut yıldızlar asla
    azaltılmadan). Bahçede geçen süre günlük oturum süresine sayılmaz (6 Aralık 2026 kararı).
 
+### Düşünülen fikirler (7 Aralık 2026, kullanıcı "kafa yoralım" dedi; kod yok)
+
+- **Bahçede Hüdhüd kuşları:** bahçede görünür şekilde çok sayıda hüthüt; uçarlar, ara sıra öterler, yeni alınan ya da
+  yapılan şeyin yanına/üstüne gelip konarlar. Önerim: bahçeye uyan az köşeli 3B kuş (oyundaki Hüdhüd'ün renkleri:
+  siyah uçlu turuncu tepelik, siyah-beyaz çizgili kanat, uzun gaga); rehber Hüdhüd ekranda Canva çizimi kalır. Sebep:
+  bahçedeki kuşlar her yöne uçacak, çatıya konacak, yerde gagalayacak; düz resim yalnız önden doğru görünür. Davranış:
+  küçük sürüler hâlinde uçma, çite/çatıya/ağaca/atlıkarınca tepesine konma, çimende ve tarlada gagalama (gerçek hüthüt
+  yerde beslenir), yeni şeyin yanına konma, dokununca kanat + ötüşle havalanma, kedi onları seyreder (kovalamaz).
+  Ses: kullanıcının seçtiği ötüş, uzaktakiler kısık, en çok 20-40 sn'de bir, yalnız görünürken. Yük: kuş başı ~200 üçgen,
+  6-8 kuş ~20 çizim; yalnız görünenler oynar. Önerilen bağ: başta 3-4 kuş, **her ezber bahçeye bir kuş daha getirir**
+  (dokununca Hüdhüd "Bu kuş İhlas'ı ezberlediğin gün geldi, bir dinleyelim mi?" der: tatlı bir tekrar kapısı).
+- **Ezber (büyük başlık, şimdi değil ama planı kurulmalı):** dualar ve kısa sureler.
+  - Yer: ana ekranda haritanın yanında ikinci büyük kutu ("📿 Ezberim"); içinde kart rafı, her kartın simgesi ilerledikçe
+    büyür (🌱 → 🌿 → 🌳 → ✨). Ebeveyn köşesinden sıra ve "şu an ezberlenen" seçilir; bildiklerini "biliyor" işaretler.
+  - Bir ezberin akışı (günde ~5 dk, birkaç güne yayılır, kaldığı yeri hatırlar): dinle (bütün) → parça parça (Hüdhüd/
+    hafız okur, çocuk tekrar eder, kaydı dinlenir) → birleştir (1, 1+2, 1+2+3…) → kaybolan kelimeler (yazı azala azala
+    silinir) → ezbere oku (yazı gizli, kayıt) → ebeveyn onayı (🌟) → pekiştirme (1-3-7-15-30 gün sonra kısa tekrar;
+    ertelenen "tekrar sistemi" burada doğal yerini bulur). Çocuğun Arapça okuyuşunu telefonda otomatik denetlemek güvenilir
+    değil: hakem ebeveyn onayı (bugünkü gibi).
+  - Ses: sureler ve Kur'an'dan olan dualar (Rabbena âtinâ = Bakara 201, Rabbenağfirlî = İbrahim 41, Âyete'l-kürsî = Bakara
+    255) uygulamadaki Husarî/Minşâvî muallim okuyuşundan, kelime zamanlamaları hazır (quran-align). Kur'an dışı dualar
+    (Sübhâneke, Ettehiyyâtü, Salli-Bârik, Kunut, Âmentü) için kaynak yok: ebeveynin sesi ya da kullanıcının vereceği bir
+    hoca kaydı. ElevenLabs ile üretmek uygun değil (kutsal metin, telaffuz riski).
+  - Metin: Kur'an'dan olanlar Tanzil metninden; diğerleri kullanıcının kitabından, her metni kullanıcı onaylar.
+  - Önerilen liste (sırayı kullanıcı belirler): Besmele, Eûzü, Kelime-i tevhid, Kelime-i şehadet; Sübhâneke, Fâtiha,
+    Ettehiyyâtü, Salli, Bârik, Rabbenâ duaları, Kunut 1-2; İhlâs, Kevser, Asr, Fîl, Kureyş, Mâûn, Kâfirûn, Nasr, Tebbet,
+    Felak, Nâs; sonra Âmentü, Âyete'l-kürsî.
+  - Kullanıcıya sorulacaklar: liste ve sıra (kurs/okul listesi var mı), dualarda Türkçe okunuş da yazsın mı, Kur'an dışı
+    duaların sesi kimden, ezberin bahçedeki ödülü (kuş mu, başka bir şey mi).
+
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
 
-İlke: **Oyun Kur'an'ın önüne geçmemeli.** Bahçe ne kadar güzelleşirse güzelleşsin, oraya giden yol okumadan geçer.
+İlke (7 Aralık 2026, kullanıcının sözü; eski "oyun Kur'an'ın önüne geçmemeli" kuralının yerine): **Bahçe ne kadar güzel,
+kaliteli, eğlenceli, renkli olursa çocuk o kadar çok Kur'an'a dönüp çalışır; bahçe zayıfsa telefonu ders için açmaz.**
+Bahçe zaten okumaya bağlı (yıldızlar okumadan gelir), bu yüzden oyunu kısıtlayan ayrı bir kural yok: bahçeyi
+güzelleştirmek doğrudan asıl hedefe hizmet eder.
