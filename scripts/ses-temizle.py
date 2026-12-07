@@ -13,6 +13,10 @@ Oyundaki sesler (6 Aralık 2026, denemeler model-kaynak/ses/aday/, ölçüp spek
   python3 scripts/ses-temizle.py model-kaynak/ses/aday/kanat-1.mp3 src/assets/ses/kanat.mp3 --lufs -21 --hp 80 --son 0.74
   python3 scripts/ses-temizle.py model-kaynak/ses/aday/su-2.mp3 src/assets/ses/su.mp3 --lufs -21 --kbps 80
   python3 scripts/ses-temizle.py model-kaynak/ses/aday/sicrama-1.mp3 src/assets/ses/sicrama.mp3 --lufs -20
+Oyun alanı (7 Aralık 2026; boing-2 çok alçak frekanslı, telefon hoparlöründe duyulmaz):
+  python3 scripts/ses-temizle.py model-kaynak/ses/aday/kay-2.mp3 src/assets/ses/kay.mp3 --lufs -22 --son 1.05
+  python3 scripts/ses-temizle.py model-kaynak/ses/aday/boing-1.mp3 src/assets/ses/boing.mp3 --lufs -21 --hp 90
+  python3 scripts/ses-temizle.py model-kaynak/ses/aday/toplar-2.mp3 src/assets/ses/toplar.mp3 --lufs -21 --bas 0.40
 
 Gerekenler: pip install numpy scipy; ffmpeg
 """

@@ -65,6 +65,7 @@ export type State = {
   giyili: string[]; // kedinin şu an taktığı süsler (her yuvada en çok bir)
   dostlar: string[]; // bahçeye gelen yeni hayvanlar
   oyun: OyunEsya[]; // oyun alanının eşyaları (yer -1: alındı, henüz yerine konmadı)
+  cit: string[]; // oyun alanının çit süsleri, alındıkları sırayla (aynı süs birden çok kez; n. tanesi o süsün n. yerinde)
   settings: Settings;
   day: { date: string; seconds: number; repeats: string[]; breakShown: boolean };
 };
@@ -94,6 +95,7 @@ const fresh = (): State => ({
   giyili: [],
   dostlar: [],
   oyun: [],
+  cit: [],
   settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true },
   day: { date: today(), seconds: 0, repeats: [], breakShown: false },
 });
@@ -394,8 +396,12 @@ export function sahip(s: State, u: Urun) {
   if (u.bolum === 'sus') return s.susler.includes(u.id);
   if (u.bolum === 'dost') return s.dostlar.includes(u.id);
   if (u.bolum === 'oyun') return s.oyun.some((o) => o.id === u.id);
+  if (u.bolum === 'cit') return kacTane(s, u.id) >= (u.adet ?? 1); // bütün yerleri dolunca "alınmış"
   return false;
 }
+
+/** Tekrar alınabilen bir süsten kaç tane alınmış. */
+export const kacTane = (s: State, id: string) => s.cit.filter((c) => c === id).length;
 
 /** Alınabilir mi? 'tamam' ya da neden alınamadığı. */
 export function alinir(s: State, u: Urun, yer?: number): AlSonuc {
@@ -420,6 +426,7 @@ export function satinAl(id: string, yer?: number): AlSonuc {
     else if (u.bolum === 'oyuncak') d.toys.push(u.id);
     else if (u.bolum === 'dost') d.dostlar.push(u.id);
     else if (u.bolum === 'oyun') d.oyun.push({ id: u.id, yer: -1, yon: 0 }); // yerini çocuk seçer: yerlestir()
+    else if (u.bolum === 'cit') d.cit.push(u.id); // sıradaki yerine kendiliğinden konur
     else if (u.bolum === 'sus') {
       d.susler.push(u.id);
       giyDraft(d, u.id); // yeni süs hemen takılsın

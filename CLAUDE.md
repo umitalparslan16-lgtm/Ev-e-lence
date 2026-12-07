@@ -79,7 +79,7 @@ telefona yüklenmezler.
   durak açılması (`onay`), 3B bahçe + **çizim bütçesi** (`bahce`), yedek alma/geri yükleme (`yedek`),
   deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`),
   bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`),
-  oyun alanı: alma, yere koyma, taşıma/çevirme (ücretsiz, dolu yerde yer değiştirir), çocukların binmesi (`oyun`).
+  oyun alanı: alma, yere koyma, taşıma/çevirme (ücretsiz, dolu yerde yer değiştirir), çocukların binmesi, çit süsleri (`oyun`).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
   Derlenmiş dosyalara testten bakılacaksa `dist/` değil `SITE` kullan (yayında testler dosyaları `SITE_DIR`'den okur;
   6 Aralık 2026'da `dist/` yazan test yalnız bulutta kırıldı).
@@ -87,7 +87,9 @@ telefona yüklenmezler.
   dolu bahçe 210 çizim / 117 bin üçgen. Sınırı aşan değişiklik test kırar; sınırı ancak telefonda akıcılık
   denendikten sonra yükselt. 6 Aralık 2026'dan beri dolu bahçe her bölgeye bakarken ölçülür (tarla, kedi, dostlar,
   gölet, oyun alanı, bütün bahçe); o gün süsler + 4 dost ile en çok 148 çizim / 143 bin üçgen (bütün bahçe), oyun alanının
-  4 eşyası eklenince 151 çizim / 150 bin üçgen (bütün bahçe; oyun alanı görünüşü 28 çizim).
+  4 eşyası eklenince 151 çizim / 150 bin üçgen (bütün bahçe; oyun alanı görünüşü 28 çizim). 7 Aralık 2026: oyun alanının
+  10 eşyası + 20 çit süsü ile en çok 159 çizim / 151 bin üçgen (bütün bahçe; oyun alanı görünüşü 79 çizim / 69 bin).
+  Üçgen payı az (~14 bin): yeni şeyler az köşeli, süsler gölgesiz; gerekirse başka yerden tasarruf et, bütçeyi büyütme.
 - **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
   0.05 sn ilerler. Çocuğun yürüyüp bir yere varmasını bekleyen testler gerçek saniyeyle değil oyunun saatiyle
   (`world.time`) beklemeli (6 Aralık 2026'da sulama sesi testi yalnız bulutta, bu yüzden kırıldı).
@@ -215,6 +217,11 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
      | Kedinin sevinci (mrrp) | hediye alınınca (sonra "oyuncak") | `mirr.mp3` (-17) |
      | Sulama | çocuk sulamaya başlayınca (`Kid.onSula`; 2B bahçede ekince) | `su.mp3` (-21, konuşmanın altında kalır) |
      | Gölete sıçrama | gölete dokununca (+ halka ve 💦) | `sicrama.mp3` (-20) |
+     | Kaydırak | çocuk kaymaya başlayınca | `kay.mp3` (-22) |
+     | Trambolin | her zıplayışta (en çok 1.6 sn'de bir) | `boing.mp3` (-21) |
+     | Top havuzu | çocuk havuza atlayınca | `toplar.mp3` (-21) |
+     - Oyun alanı sesleri yalnız eşya ekranda görünürken çalar (`GardenView.oyunSesi`); çocuklar kendi kendine oynarken
+       başka yere bakılıyorsa sessizdir.
      - **Kullanıcının seçimleri:** ötüş için 4 örnekten **1 ("doğal", ~600 Hz)**; ilk hâli -22 LUFS'tu, "çok kısık" dedi.
        Kuşa dokununca yalnız öter (cümle söylemez); konuşma balonu düğmedir, dokununca balonda o an yazan cümleyi söyler
        (`balonuSoyle`, `voice.ts`; sesi olmayan yazıda bir şey çalmaz). Oyna ekranında balona dokununca soru tekrarlanır.
@@ -271,6 +278,23 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        - Yol: oyun alanında çocuklar eşyaların arasındaki yollardan (`OA_AX`, `OA_AZ`) yürür, içeri/dışarı kapıdan geçer
          (`yol`, `alanYolu`, `bahceYolu`). Boş zamanda sık sık oyun alanına gidip oynarlar.
        - Hüdhüd cümleleri: `oyunAlani` (boş oyun alanı sekmesi ilk açılınca), `nereyeKoyalim`, `oyunGeldi` (188 karakter).
+     - ✅ **3. adım (7 Aralık 2026): 6 eşya daha, çit süsleri, sesler.** Kullanıcı Redmi'de akıcılığı deneyecek.
+       - Eşyalar (⭐): yaylı at 3, kum havuzu 4, tırtıl tünel 4, atlıkarınca 7, top havuzu 8, oyun evi 10 (katalogda fiyata göre
+         sıralı). Dükkânda konmayı bekleyen önde, sonra alınmamışlar, yerindekiler sonda. Simgeler: kum havuzu, top havuzu
+         ve fırıldak küçük SVG (`IKON`).
+       - Binişler: yaylı at (`at` duruşu, at sallanır), kum havuzu (2 kişi, diz çöküp kürekle kazar, ortadaki kum tepesi büyür),
+         tünel (emekleyerek geçer, iki tur), atlıkarınca (2 kişi; ikisi oturana kadar bekler, sonra döner, tam turda durur),
+         top havuzu (2 kişi; kenara tırmanıp atlar, top fırlatır), oyun evi (kapıdan girer, pencereden el sallar, çıkar; içeride
+         biraz çömelir ki yüzü pencerede görünsün). İki kişilik olanlara ikinci dokunuş öbür çocuğu çağırır.
+         Yeni duruşlar `kid.ts`: at, kaz (kürek elde görünür), emekle, top, el, yuru.
+       - **Çit süsleri** (⭐, `bolum: 'cit'`, `adet` = yer sayısı): çiçek kutusu 1 ×6, fırıldak 1 ×6, balonlar 1 ×4, fener 2 ×4.
+         Tekrar tekrar alınır; her biri sıradaki yerine kendiliğinden asılır (`CIT_YER`, world.ts; ön çit, sol çit, köşeler;
+         yollar boş kalır). Durum: `cit: string[]` (sürüm değişmedi). Yer dolunca kutuda "✔️ 6/6" yazar, pencere açılmaz.
+         Yeni süs gelince kamera ona bakar, çocuklar sevinir, Hüdhüd `susGeldi` der. Dokununca kıpırdar (fırıldak hızlanır).
+         Modeller `CitSus` (oyunAlani.ts), gölgesiz; fırıldak kanatları iki yüzlü üçgen (DoubleSide olsaydı her kanat ayrı çizim).
+       - Satın alma penceresinde "Al" bir kez çalışır (`alBirKez`): tekrar alınabilen süste hızlı iki dokunuş iki kez ödetmesin.
+       - Testler: `oyun` (yeni eşyalara binme, iki kişilikler, atlıkarınca dönüyor; çit süslerinin alınması, sınırı, çift dokunuş),
+         `ses-efektleri` (üç ses, ekran dışında sessiz), `bahce` (10 eşya + 20 süsle bütçe).
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):

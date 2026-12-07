@@ -67,12 +67,20 @@ test('dolu bahçe de telefon bütçesinde kalır', async () => {
     susler: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
     giyili: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
     dostlar: ['kaplumbaga', 'tavsan', 'civciv', 'kuzu'],
+    // oyun alanının 10 eşyası ve bütün çit süsleri (7 Aralık 2026, 3. adım)
     oyun: [
       { id: 'kaydirak', yer: 0, yon: 0 },
       { id: 'salincak', yer: 4, yon: 1 },
       { id: 'tahterevalli', yer: 6, yon: 0 },
       { id: 'trambolin', yer: 11, yon: 0 },
+      { id: 'yayliat', yer: 1, yon: 0 },
+      { id: 'kumhavuzu', yer: 2, yon: 0 },
+      { id: 'tunel', yer: 3, yon: 2 },
+      { id: 'atlikarinca', yer: 5, yon: 0 },
+      { id: 'tophavuzu', yer: 7, yon: 0 },
+      { id: 'oyunevi', yer: 9, yon: 0 },
     ],
+    cit: [...Array(6).fill('saksi'), ...Array(6).fill('firildak'), ...Array(4).fill('balon'), ...Array(4).fill('fener')],
   });
   // her bölgeye bakarken ölç (hayvanlar, süsler ve oyun alanı hangi açıdan bakılırsa bakılsın bütçede kalmalı)
   for (const yer of ['field', 'cat', 'dost', 'pond', 'oyun', 'all']) {

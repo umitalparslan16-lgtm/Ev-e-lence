@@ -1,13 +1,17 @@
-// Oyun alanı: bahçenin solundaki çitli alan ve eşyaları (kaydırak, çift salıncak, tahterevalli, trambolin).
+// Oyun alanı: bahçenin solundaki çitli alan, eşyaları (yaylı at, kum havuzu, tırtıl tünel, trambolin, çift salıncak,
+// tahterevalli, atlıkarınca, kaydırak, top havuzu, oyun evi) ve çit süsleri (çiçek kutusu, fırıldak, balonlar, fener).
 // Eşyalar kodla kurulur; hareketsiz parçalar freeze ile birleşir, yalnız oynayan parçalar (salıncak oturağı,
-// tahterevalli kalası, trambolin minderi, kaydırakta çocuğun yolu) ayrı kalır.
+// tahterevalli kalası, trambolin minderi, dönen platform, çocuğun yolu…) ayrı kalır.
 // Her eşyanın bir ya da iki "binişi" var: çocuk giris noktasına yürür, anchor'a bağlanır, süre bitince inis'e iner.
 import * as THREE from 'three';
-import { mat, mesh, cyl, box, sph, cone, freeze } from './models';
+import { mat, mesh, cyl, box, sph, cone, ico, freeze } from './models';
 import type { Kid, Poz } from './kid';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const torus = (r: number, t: number, rs = 8, ts = 24) => new THREE.TorusGeometry(r, t, rs, ts);
+
+/** Eşyanın çıkardığı sesler (dünya, eşya ekrandaysa çalar). */
+export type OyunSesi = 'kay' | 'boing' | 'toplar';
 
 /** Bir biniş yeri (eşyaya göre yerel noktalar). */
 export type Binis = {
@@ -39,6 +43,8 @@ export abstract class Esya {
   bas = 0;
   born = -10;
   hedefRy = 0;
+  /** Bir ses anı (kayış, zıplama, topa dalış); dünya bağlar. */
+  ses?: (ad: OyunSesi) => void;
 
   constructor(public id: string) {}
 
@@ -166,10 +172,16 @@ export class Kaydirak extends Esya {
     return poz;
   }
 
+  private kaydi = false;
   update() {
     const k = this.binen(0);
     if (!k) return;
     k.binPoz = this.yolKoy(k.binT);
+    if (k.binT < 1.7) this.kaydi = false;
+    else if (!this.kaydi && k.binT < 2.4) {
+      this.kaydi = true;
+      this.ses?.('kay');
+    }
   }
 }
 
@@ -337,24 +349,538 @@ export class Trambolin extends Esya {
       });
     this.hazir();
   }
+  private tur = [0, 0];
   update(dt: number) {
-    // çocuk yere (minderin üstüne) indiğinde minder biraz çöker
+    // çocuk yere (minderin üstüne) indiğinde minder biraz çöker; her yeni zıplayışta "boing" (ses kendisi seyrekleşir)
     let cok = 0;
     for (let i = 0; i < this.binisler.length; i++) {
       const k = this.binen(i);
-      if (k) cok = Math.max(cok, 1 - Math.min(1, k.yukseklik / 0.16));
+      if (k) {
+        cok = Math.max(cok, 1 - Math.min(1, k.yukseklik / 0.16));
+        const n = Math.floor(k.binT / 0.8);
+        if (n !== this.tur[i]) this.ses?.('boing');
+        this.tur[i] = n;
+      } else this.tur[i] = -1;
     }
     const want = 0.41 - cok * 0.07;
     this.minder.position.y += (want - this.minder.position.y) * Math.min(1, dt * 20);
   }
 }
 
+// ------------------------------------------------------------------ Yaylı at
+export class YayliAt extends Esya {
+  private at = new THREE.Group(); // yayın üstünde sallanan at
+  private aci = 0;
+  constructor() {
+    super('yayliat');
+    this.bas = Math.PI / 2; // yandan görünsün: ileri geri sallanışı görülür
+    this.yaricap = 0.95;
+    const g = this.group;
+    const s = new THREE.Group();
+    zemin(s, 0.8, 0.8);
+    s.add(mesh(cyl(0.2, 0.25, 0.06, 10), mat(0x78909c, { rough: 0.5 }), { y: 0.03 }));
+    const yay = mat(0xef5350, { rough: 0.4 });
+    for (let i = 0; i < 4; i++) s.add(mesh(torus(0.1, 0.024, 4, 10), yay, { y: 0.1 + i * 0.075, rx: Math.PI / 2 }));
+    freeze(s);
+    g.add(s);
+    const a = this.at;
+    a.position.y = 0.38;
+    const govde = mat(0xffd54f);
+    const yele = mat(0x8d6e63);
+    const kirmizi = mat(0xef5350);
+    const mavi = mat(0x42a5f5);
+    a.add(mesh(sph(0.2, 10, 7), govde, { y: 0.2, sx: 0.85, sz: 1.55 })); // gövde (at +z'ye bakar)
+    a.add(mesh(cyl(0.08, 0.11, 0.32, 8), govde, { y: 0.4, z: 0.24, rx: 0.5 })); // boyun
+    a.add(mesh(box(0.16, 0.16, 0.3), govde, { y: 0.56, z: 0.36 })); // baş
+    a.add(mesh(box(0.13, 0.11, 0.08), mat(0xffb74d), { y: 0.52, z: 0.52 })); // burun
+    for (const x of [-1, 1]) {
+      a.add(mesh(sph(0.026, 6, 4), mat(0x2b2118, { rough: 0.3 }), { x: x * 0.085, y: 0.61, z: 0.42, shadow: false }));
+      a.add(mesh(cone(0.04, 0.1, 4), govde, { x: x * 0.05, y: 0.68, z: 0.28 })); // kulak
+    }
+    a.add(mesh(box(0.05, 0.07, 0.34), yele, { y: 0.5, z: 0.17, rx: 0.5 })); // yele
+    a.add(mesh(box(0.05, 0.05, 0.16), yele, { y: 0.66, z: 0.36 }));
+    a.add(mesh(cone(0.05, 0.24, 5), yele, { y: 0.24, z: -0.36, rx: -2.2 })); // kuyruk
+    for (const x of [-1, 1]) for (const z of [-1, 1]) a.add(mesh(cyl(0.04, 0.035, 0.16, 6), govde, { x: x * 0.09, y: 0.04, z: z * 0.17 }));
+    a.add(mesh(box(0.25, 0.04, 0.24), kirmizi, { y: 0.39, z: -0.02 })); // eyer
+    a.add(mesh(cyl(0.018, 0.018, 0.36, 6), mavi, { y: 0.5, z: 0.3, rz: Math.PI / 2 })); // tutamak
+    a.add(mesh(cyl(0.018, 0.018, 0.5, 6), mavi, { y: 0.1, z: 0.06, rz: Math.PI / 2 })); // ayaklık
+    freeze(a);
+    g.add(a);
+    this.binisler.push({
+      anchor: a,
+      at: V(0, 0.08, -0.05),
+      ry: 0,
+      poz: 'at',
+      dur: 8,
+      giris: V(-0.78, 0, 0.05),
+      bak: V(0, 0.5, 0),
+      inis: V(-0.78, 0, 0.05),
+      inisRy: -Math.PI / 2,
+    });
+    this.hazir();
+  }
+  update(dt: number, t: number) {
+    const on = !!this.binen(0);
+    const want = on ? Math.sin(t * 3.2) * 0.2 : 0;
+    this.aci += (want - this.aci) * Math.min(1, dt * (on ? 6 : 2));
+    this.at.rotation.x = this.aci;
+    this.at.rotation.z = on ? Math.sin(t * 1.6) * 0.05 : this.at.rotation.z * 0.94;
+  }
+}
+
+// ------------------------------------------------------------------ Kum havuzu
+export class KumHavuzu extends Esya {
+  private tepe: THREE.Mesh; // kum tepesi: kazdıkça büyür, kimse yokken yavaşça çöker
+  private boy = 0.4;
+  constructor() {
+    super('kumhavuzu');
+    this.yaricap = 1.2;
+    const g = this.group;
+    const s = new THREE.Group();
+    const W = 1.9;
+    const tahta = mat(0xd7a36b);
+    const koyu = mat(0xb9844f);
+    for (const [x, z, w, d] of [
+      [0, W / 2 - 0.07, W, 0.14],
+      [0, -W / 2 + 0.07, W, 0.14],
+      [W / 2 - 0.07, 0, 0.14, W - 0.28],
+      [-W / 2 + 0.07, 0, 0.14, W - 0.28],
+    ])
+      s.add(mesh(box(w, 0.26, d), tahta, { x, y: 0.13, z }));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) s.add(mesh(box(0.22, 0.05, 0.22), koyu, { x: sx * (W / 2 - 0.1), y: 0.285, z: sz * (W / 2 - 0.1) }));
+    const kum = mat(0xf2d49b, { rough: 1 });
+    s.add(mesh(box(W - 0.28, 0.1, W - 0.28), kum, { y: 0.15, shadow: false }));
+    // arka köşede küçük kum kalesi, öbüründe kova
+    const kale = mat(0xe6c07f, { rough: 1 });
+    s.add(mesh(cyl(0.14, 0.16, 0.16, 8), kale, { x: -0.52, y: 0.28, z: -0.52 }));
+    s.add(mesh(cone(0.1, 0.14, 8), kale, { x: -0.52, y: 0.43, z: -0.52 }));
+    s.add(mesh(cyl(0.006, 0.006, 0.16, 3), mat(0x8d6e63), { x: -0.52, y: 0.56, z: -0.52, shadow: false }));
+    s.add(mesh(box(0.08, 0.05, 0.01), mat(0xef5350), { x: -0.48, y: 0.61, z: -0.52, shadow: false }));
+    s.add(mesh(cyl(0.1, 0.075, 0.17, 8), mat(0xef5350), { x: 0.55, y: 0.28, z: -0.5 }));
+    s.add(mesh(torus(0.085, 0.01, 3, 8), mat(0xffca28), { x: 0.55, y: 0.36, z: -0.5, rz: 0.3, shadow: false }));
+    freeze(s);
+    g.add(s);
+    this.tepe = mesh(new THREE.SphereGeometry(0.3, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe8c27e, { rough: 1 }), { y: 0.2, z: -0.05, shadow: false });
+    g.add(this.tepe);
+    // iki çocuk karşılıklı oturur (biri solda, biri sağda), aradaki tepeyi kazar
+    const yer = new THREE.Group();
+    g.add(yer);
+    for (const sx of [-1, 1])
+      this.binisler.push({
+        anchor: yer,
+        at: V(sx * 0.6, -0.1, 0.05),
+        ry: (-sx * Math.PI) / 2,
+        poz: 'kaz',
+        dur: 11,
+        giris: V(sx * 1.25, 0, 0.35),
+        bak: V(0, 0.2, 0),
+        inis: V(sx * 1.25, 0, 0.35),
+        inisRy: 0,
+      });
+    this.hazir();
+  }
+  update(dt: number) {
+    const kazan = (this.binen(0) ? 1 : 0) + (this.binen(1) ? 1 : 0);
+    this.boy = kazan ? Math.min(1.3, this.boy + dt * 0.05 * kazan) : Math.max(0.4, this.boy - dt * 0.004);
+    this.tepe.scale.set(0.8 + this.boy * 0.25, this.boy, 0.8 + this.boy * 0.25);
+  }
+}
+
+// ------------------------------------------------------------------ Tırtıl tünel
+export class Tunel extends Esya {
+  private yol = new THREE.Group(); // çocuğu tünelin bir ucundan öbürüne taşır, öne yatırır
+  constructor() {
+    super('tunel');
+    this.yaricap = 1.35;
+    const g = this.group;
+    const s = new THREE.Group();
+    zemin(s, 1.4, 0.8);
+    const R = 0.5;
+    const Y = 0.42;
+    const L = 2.0;
+    const n = 4;
+    const renk = [mat(0x8bc34a, { side: THREE.DoubleSide }), mat(0xaed581, { side: THREE.DoubleSide })];
+    const halka = mat(0x689f38, { side: THREE.DoubleSide });
+    for (let i = 0; i < n; i++) s.add(mesh(new THREE.CylinderGeometry(R, R, L / n, 14, 1, true), renk[i % 2], { x: -L / 2 + (i + 0.5) * (L / n), y: Y, rz: Math.PI / 2 }));
+    for (let i = 0; i <= n; i++) s.add(mesh(new THREE.CylinderGeometry(R + 0.04, R + 0.04, 0.07, 14, 1, true), halka, { x: -L / 2 + (i * L) / n, y: Y, rz: Math.PI / 2 }));
+    // tırtılın başı (çıkış ucunun üstünde) ve kuyruğu
+    const bas = new THREE.Group();
+    bas.position.set(L / 2 + 0.02, Y + R + 0.08, 0);
+    bas.add(mesh(sph(0.34, 12, 9), mat(0x9ccc65)));
+    for (const z of [-1, 1]) {
+      bas.add(mesh(sph(0.085, 8, 6), mat(0xffffff), { x: 0.24, y: 0.08, z: z * 0.13, shadow: false }));
+      bas.add(mesh(sph(0.045, 6, 4), mat(0x2b2118, { rough: 0.3 }), { x: 0.31, y: 0.08, z: z * 0.13, shadow: false }));
+      bas.add(mesh(sph(0.05, 6, 4), mat(0xff8a80), { x: 0.27, y: -0.08, z: z * 0.2, sx: 0.5, shadow: false }));
+      bas.add(mesh(cyl(0.012, 0.012, 0.3, 4), mat(0x558b2f), { x: -0.05, y: 0.42, z: z * 0.12, rx: z * 0.35, rz: 0.25 }));
+      bas.add(mesh(sph(0.045, 6, 4), mat(0xef5350), { x: -0.09, y: 0.56, z: z * 0.17 }));
+    }
+    bas.add(mesh(new THREE.TorusGeometry(0.08, 0.015, 4, 8, Math.PI), mat(0x33691e), { x: 0.31, y: -0.06, ry: Math.PI / 2, rz: Math.PI, shadow: false }));
+    s.add(bas);
+    s.add(mesh(cone(0.12, 0.28, 6), mat(0x8bc34a), { x: -L / 2 - 0.08, y: Y + R - 0.02, rz: 1.9 }));
+    freeze(s);
+    g.add(s);
+    g.add(this.yol);
+    this.binisler.push({
+      anchor: this.yol,
+      at: V(0, -0.36, 0),
+      ry: Math.PI / 2,
+      poz: 'yuru',
+      dur: 6,
+      giris: V(-1.55, 0, 0),
+      bak: V(0, 0.4, 0),
+      inis: V(1.55, 0, 0),
+      inisRy: Math.PI / 2,
+      donus: [V(1.55, 0, 0.95), V(-1.55, 0, 0.95)],
+      tur: 2,
+    });
+    this.yolKoy(0);
+    this.hazir();
+  }
+  /** Girişte eğilir, tünelin içinden emekler, çıkışta doğrulur. */
+  private yolKoy(t: number): Poz {
+    const lerp = THREE.MathUtils.lerp;
+    let x: number;
+    let egim: number;
+    if (t < 0.5) {
+      const f = t / 0.5;
+      x = lerp(-1.55, -1.25, f);
+      egim = f * 1.3;
+    } else if (t < 5.5) {
+      x = lerp(-1.25, 1.25, (t - 0.5) / 5);
+      egim = 1.3;
+    } else {
+      const f = Math.min(1, (t - 5.5) / 0.5);
+      x = lerp(1.25, 1.55, f);
+      egim = (1 - f) * 1.3;
+    }
+    this.yol.position.set(x, 0.36, 0);
+    this.yol.rotation.z = -egim;
+    return egim > 0.6 ? 'emekle' : 'yuru';
+  }
+  update() {
+    const k = this.binen(0);
+    if (k) k.binPoz = this.yolKoy(k.binT);
+  }
+}
+
+// ------------------------------------------------------------------ Atlıkarınca
+export class Atlikarinca extends Esya {
+  private don = new THREE.Group(); // dönen platform (oturaklar, direkler, çatı)
+  private hiz = 0;
+  private aci = 0;
+  constructor() {
+    super('atlikarinca');
+    this.yaricap = 1.25;
+    const g = this.group;
+    const s = new THREE.Group();
+    zemin(s, 1.2, 1.2);
+    s.add(mesh(cyl(0.3, 0.36, 0.16, 10), mat(0x78909c, { rough: 0.5 }), { y: 0.08 }));
+    freeze(s);
+    g.add(s);
+    const d = this.don;
+    d.add(mesh(cyl(1.0, 1.0, 0.08, 20), mat(0xffca28), { y: 0.2 }));
+    d.add(mesh(torus(1.0, 0.05, 4, 20), mat(0xef5350), { y: 0.23, rx: Math.PI / 2 }));
+    d.add(mesh(cyl(0.06, 0.06, 1.8, 8), mat(0xffffff), { y: 1.1 }));
+    d.add(mesh(cone(1.06, 0.5, 8), mat(0xef5350, { flat: true }), { y: 2.22 }));
+    d.add(mesh(cyl(1.06, 1.06, 0.1, 8), mat(0xffffff, { flat: true }), { y: 1.92 }));
+    d.add(mesh(sph(0.09, 8, 6), mat(0xffca28), { y: 2.52 }));
+    const renk = [0x42a5f5, 0x66bb6a, 0xab47bc, 0xff7043];
+    const oturaklar: THREE.Group[] = [];
+    for (let i = 0; i < 4; i++) {
+      const fi = (i * Math.PI) / 2;
+      const o = new THREE.Group();
+      o.position.set(Math.sin(fi) * 0.62, 0.36, Math.cos(fi) * 0.62);
+      o.rotation.y = fi + Math.PI / 2; // oturağın önü dönüş yönüne baksın
+      const m = mat(renk[i]);
+      o.add(mesh(box(0.3, 0.08, 0.3), m));
+      o.add(mesh(box(0.3, 0.28, 0.05), m, { y: 0.16, z: -0.15 }));
+      o.add(mesh(cyl(0.025, 0.025, 1.7, 6), mat(0xffffff), { y: 0.73, z: 0.22 }));
+      d.add(o);
+      oturaklar.push(o);
+    }
+    freeze(d, new Set(oturaklar));
+    for (const o of oturaklar) freeze(o);
+    g.add(d);
+    // iki çocuk karşılıklı oturaklara biner (sağdaki ve soldaki), direğe tutunur
+    for (const [i, sx] of [
+      [1, 1],
+      [3, -1],
+    ])
+      this.binisler.push({
+        anchor: oturaklar[i],
+        at: V(0, -0.28, -0.04),
+        ry: 0,
+        poz: 'otur',
+        dur: 10,
+        giris: V(sx * 1.3, 0, 0.3),
+        bak: V(0, 0.5, 0),
+        inis: V(sx * 1.3, 0, 0.3),
+        inisRy: 0,
+      });
+    this.hazir();
+  }
+  update(dt: number) {
+    const a = this.binen(0);
+    const b = this.binen(1);
+    // biri binmiş, öbürü yoldaysa dönmez, onu bekler (binen çocuğun süresi işlemez)
+    const bekle = (!!this.kim[0] && !a) || (!!this.kim[1] && !b);
+    if (a) a.bekle = bekle;
+    if (b) b.bekle = bekle;
+    const TAU = Math.PI * 2;
+    if ((a || b) && !bekle) this.hiz += (1.1 - this.hiz) * Math.min(1, dt * 1.2);
+    else {
+      // yavaşlayıp ilk duruşuna (oturaklar binme yerlerinin önünde) gelir
+      const kalan = Math.ceil(this.aci / TAU - 1e-3) * TAU - this.aci;
+      this.hiz = Math.min(this.hiz, Math.max(0.25, kalan * 1.1));
+      if (kalan < this.hiz * dt || kalan < 1e-3) {
+        this.aci += kalan;
+        this.hiz = 0;
+      }
+    }
+    this.aci += this.hiz * dt;
+    if (this.aci > TAU * 100) this.aci -= TAU * 100;
+    this.don.rotation.y = this.aci;
+  }
+}
+
+// ------------------------------------------------------------------ Top havuzu
+export class TopHavuzu extends Esya {
+  private yerler: THREE.Group[] = []; // çocuğun bağlandığı nokta: kenara çıkar, içeri atlar, oynar, çıkar
+  private toplar: THREE.Mesh[] = []; // çocukların havaya attığı toplar
+  private daldi = [false, false];
+  constructor() {
+    super('tophavuzu');
+    this.yaricap = 1.25;
+    const g = this.group;
+    const s = new THREE.Group();
+    s.add(mesh(cyl(0.95, 0.95, 0.04, 16), mat(0x1565c0), { y: 0.02, shadow: false }));
+    s.add(mesh(torus(0.95, 0.2, 6, 20), mat(0x42a5f5, { rough: 0.4 }), { y: 0.2, rx: Math.PI / 2 }));
+    s.add(mesh(torus(0.95, 0.17, 6, 20), mat(0xffffff, { rough: 0.4 }), { y: 0.52, rx: Math.PI / 2 }));
+    s.add(mesh(cyl(0.82, 0.82, 0.02, 16), mat(0x283593, { rough: 1 }), { y: 0.3, shadow: false })); // topların arası gölgeli görünsün
+    freeze(s);
+    g.add(s);
+    // toplar: tek çizimde (örnekli), renk renk
+    const renk = [0xef5350, 0xffca28, 0x42a5f5, 0x66bb6a, 0xab47bc, 0xff7043];
+    const geo = new THREE.IcosahedronGeometry(0.085, 0);
+    const N = 96;
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, flatShading: true }), N);
+    let r = 7;
+    const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    const d = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const rr = Math.sqrt(rnd()) * 0.8;
+      const a = rnd() * Math.PI * 2;
+      d.position.set(Math.cos(a) * rr, 0.34 + rnd() * 0.1 + (1 - rr * rr) * 0.05, Math.sin(a) * rr);
+      d.rotation.set(rnd() * 3, rnd() * 3, 0);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+      im.setColorAt(i, new THREE.Color(renk[i % renk.length]));
+    }
+    im.castShadow = false;
+    im.receiveShadow = true;
+    g.add(im);
+    for (const sx of [-1, 1]) {
+      const y = new THREE.Group();
+      g.add(y);
+      this.yerler.push(y);
+      const top = mesh(new THREE.IcosahedronGeometry(0.085, 1), mat(renk[sx < 0 ? 1 : 2], { rough: 0.45 }), { shadow: false });
+      top.visible = false;
+      g.add(top);
+      this.toplar.push(top);
+      this.binisler.push({
+        anchor: y,
+        at: V(0, 0, 0),
+        ry: 0,
+        poz: 'top',
+        dur: 10,
+        giris: V(sx * 0.45, 0, 1.35),
+        bak: V(0, 0.3, 0),
+        inis: V(sx * 0.45, 0, 1.35),
+        inisRy: 0,
+      });
+    }
+    this.yerKoy(0, 0);
+    this.yerKoy(1, 0);
+    this.hazir();
+  }
+  /** i. çocuğun yeri: kenara tırmanır, topların içine atlar, belden aşağısı topların içinde oynar, çıkar. */
+  private yerKoy(i: number, t: number, dur = 10) {
+    const sx = i ? 1 : -1;
+    const lerp = THREE.MathUtils.lerp;
+    const y = this.yerler[i];
+    const yer = V(sx * 0.45, 0, 1.3);
+    const kenar = V(sx * 0.45, 0.62, 0.8);
+    const ic = V(sx * 0.36, -0.06, i ? -0.12 : 0.12);
+    let poz: Poz = 'top';
+    if (t < 0.35) {
+      y.position.lerpVectors(yer, kenar, t / 0.35);
+      y.rotation.y = Math.PI;
+      poz = 'yuru';
+    } else if (t < 0.9) {
+      const f = (t - 0.35) / 0.55;
+      y.position.lerpVectors(kenar, ic, f);
+      y.position.y += Math.sin(f * Math.PI) * 0.35;
+      y.rotation.y = Math.PI;
+    } else if (t < dur - 0.9) {
+      y.position.copy(ic);
+      y.position.y += Math.sin(t * 3 + i) * 0.03;
+      y.rotation.y = lerp(y.rotation.y, i ? -0.4 : 0.4, 0.05); // kameraya dönük oynar
+    } else {
+      const f = Math.min(1, (t - (dur - 0.9)) / 0.9);
+      if (f < 0.5) y.position.lerpVectors(ic, kenar, f * 2);
+      else y.position.lerpVectors(kenar, yer, (f - 0.5) * 2);
+      y.rotation.y = 0;
+      poz = 'yuru';
+    }
+    return poz;
+  }
+  update(dt: number, t: number) {
+    for (let i = 0; i < 2; i++) {
+      const k = this.binen(i);
+      const top = this.toplar[i];
+      if (!k) {
+        top.visible = false;
+        this.daldi[i] = false;
+        continue;
+      }
+      const bt = k.binT;
+      k.binPoz = this.yerKoy(i, bt, this.binisler[i].dur);
+      if (bt > 0.85 && !this.daldi[i]) {
+        this.daldi[i] = true;
+        this.ses?.('toplar');
+      }
+      if (bt < 0.85) this.daldi[i] = false;
+      // oynarken elindeki topu havaya atar, top ötede topların arasına düşer
+      const oyun = bt > 1.2 && bt < this.binisler[i].dur - 1.2;
+      top.visible = oyun;
+      if (oyun) {
+        const u = ((t + i * 0.7) % 1.4) / 1.4;
+        const p = this.yerler[i].position;
+        const sx = i ? 1 : -1;
+        top.position.set(p.x - sx * u * 0.5, 0.95 + Math.sin(u * Math.PI) * 0.75 - u * 0.5, p.z - u * 0.3);
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Oyun evi
+export class OyunEvi extends Esya {
+  private yol = new THREE.Group(); // çocuğu kapıdan içeri, pencereye, sonra dışarı götürür
+  constructor() {
+    super('oyunevi');
+    this.yaricap = 1.2;
+    const g = this.group;
+    const s = new THREE.Group();
+    const W = 1.5;
+    const D = 1.3;
+    const H = 1.25;
+    const T = 0.06;
+    const Y0 = 0.08;
+    const duvar = mat(0xffe0b2);
+    const beyaz = mat(0xffffff);
+    s.add(mesh(box(W + 0.2, Y0, D + 0.2), mat(0xc69c6d), { y: Y0 / 2 })); // döşeme
+    s.add(mesh(box(W, H, T), duvar, { y: Y0 + H / 2, z: -D / 2 }));
+    for (const sx of [-1, 1]) s.add(mesh(box(T, H, D), duvar, { x: (sx * W) / 2, y: Y0 + H / 2 }));
+    // ön duvar: solda kapı (x -0.6..-0.1), sağda pencere (x 0.15..0.6, y 0.7..1.12)
+    const on = (x0: number, x1: number, y0: number, y1: number) => s.add(mesh(box(x1 - x0, y1 - y0, T), duvar, { x: (x0 + x1) / 2, y: Y0 + (y0 + y1) / 2, z: D / 2 }));
+    on(-W / 2, -0.6, 0, H);
+    on(-0.6, -0.1, 1.0, H);
+    on(-0.1, 0.15, 0, H);
+    on(0.15, 0.6, 0, 0.7);
+    on(0.15, 0.6, 1.12, H);
+    on(0.6, W / 2, 0, H);
+    // kapı kenarı, pencere çerçevesi, kepenkler, çiçeklik
+    const z = D / 2 + 0.035;
+    s.add(mesh(box(0.06, 1.0, 0.03), beyaz, { x: -0.6, y: Y0 + 0.5, z }));
+    s.add(mesh(box(0.06, 1.0, 0.03), beyaz, { x: -0.1, y: Y0 + 0.5, z }));
+    s.add(mesh(box(0.56, 0.06, 0.03), beyaz, { x: -0.35, y: Y0 + 1.0, z }));
+    for (const y of [0.7, 1.12]) s.add(mesh(box(0.51, 0.05, 0.03), beyaz, { x: 0.375, y: Y0 + y, z }));
+    for (const x of [0.15, 0.6]) s.add(mesh(box(0.05, 0.47, 0.03), beyaz, { x, y: Y0 + 0.91, z }));
+    const yesil = mat(0x66bb6a);
+    for (const x of [0.03, 0.72]) s.add(mesh(box(0.18, 0.42, 0.025), yesil, { x, y: Y0 + 0.91, z }));
+    s.add(mesh(box(0.5, 0.1, 0.12), mat(0x8d6e63), { x: 0.375, y: Y0 + 0.64, z: D / 2 + 0.08 }));
+    const cicek = [0xff4f7b, 0xffd166, 0xb39ddb];
+    for (let i = 0; i < 3; i++) s.add(mesh(ico(0.06, 0), mat(cicek[i], { flat: true }), { x: 0.22 + i * 0.15, y: Y0 + 0.73, z: D / 2 + 0.08, shadow: false }));
+    // açık kapı (dışarı doğru açılmış)
+    const mente = new THREE.Group();
+    mente.position.set(-0.6, Y0, D / 2 + 0.03);
+    mente.rotation.y = -2.1;
+    mente.add(mesh(box(0.48, 0.97, 0.04), mat(0x42a5f5), { x: 0.24, y: 0.49 }));
+    mente.add(mesh(sph(0.03, 6, 4), mat(0xffca28), { x: 0.42, y: 0.5, z: 0.03, shadow: false }));
+    s.add(mente);
+    // çatı: önde üçgen alınlık (yuvarlak pencereli), iki eğik çatı
+    const tri = new THREE.Shape();
+    tri.moveTo(-W / 2, 0);
+    tri.lineTo(0, 0.67);
+    tri.lineTo(W / 2, 0);
+    tri.closePath();
+    const alin = new THREE.ExtrudeGeometry(tri, { depth: T, bevelEnabled: false });
+    for (const zz of [D / 2 - T, -D / 2]) s.add(mesh(alin, duvar, { y: Y0 + H, z: zz }));
+    s.add(mesh(cyl(0.12, 0.12, 0.03, 12), beyaz, { y: Y0 + H + 0.27, z: D / 2 + 0.01, rx: Math.PI / 2 }));
+    s.add(mesh(cyl(0.085, 0.085, 0.035, 12), mat(0x9fd3f0, { rough: 0.2 }), { y: Y0 + H + 0.27, z: D / 2 + 0.015, rx: Math.PI / 2 }));
+    const kirmizi = mat(0xef5350);
+    const a = Math.atan2(0.67, W / 2 + 0.12);
+    const ls = Math.hypot(0.67, W / 2 + 0.12) + 0.06;
+    for (const sx of [-1, 1]) s.add(mesh(box(ls, 0.07, D + 0.28), kirmizi, { x: (sx * (W / 2 + 0.12)) / 2, y: Y0 + H + 0.67 / 2 + 0.04, rz: -sx * a }));
+    s.add(mesh(box(0.16, 0.36, 0.16), mat(0xb5523b), { x: 0.42, y: Y0 + H + 0.55, z: -0.25 })); // baca
+    s.add(mesh(sph(0.06, 8, 6), mat(0xffca28), { y: Y0 + H + 0.73, z: D / 2 + 0.1 }));
+    freeze(s);
+    g.add(s);
+    g.add(this.yol);
+    this.binisler.push({
+      anchor: this.yol,
+      at: V(0, 0, 0),
+      ry: 0,
+      poz: 'yuru',
+      dur: 8,
+      giris: V(-0.35, 0, 1.08),
+      bak: V(-0.35, 0.5, 0),
+      inis: V(-0.35, 0, 1.08),
+      inisRy: 0,
+    });
+    this.yolKoy(0);
+    this.hazir();
+  }
+  /** Kapıdan girer, pencereye gider, el sallar, geri dönüp çıkar. */
+  private yolKoy(t: number, dur = 8): Poz {
+    const y = this.yol;
+    const kapiDis = V(-0.35, 0, 1.05);
+    const kapiIc = V(-0.35, 0.08, 0.1);
+    const pencere = V(0.38, -0.07, 0.3); // içeride biraz çömelir ki yüzü pencereden görünsün (bacakları duvarın arkasında)
+    const git = (a: THREE.Vector3, b: THREE.Vector3, f: number) => {
+      y.position.lerpVectors(a, b, f);
+      y.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    };
+    if (t < 0.8) git(kapiDis, kapiIc, t / 0.8);
+    else if (t < 1.7) git(kapiIc, pencere, (t - 0.8) / 0.9);
+    else if (t < dur - 1.7) {
+      y.position.copy(pencere);
+      y.rotation.y = 0;
+      return 'el';
+    } else if (t < dur - 0.8) git(pencere, kapiIc, (t - (dur - 1.7)) / 0.9);
+    else git(kapiIc, kapiDis, Math.min(1, (t - (dur - 0.8)) / 0.8));
+    return 'yuru';
+  }
+  update() {
+    const k = this.binen(0);
+    if (k) k.binPoz = this.yolKoy(k.binT, this.binisler[0].dur);
+  }
+}
+
+const ESYALAR: Record<string, () => Esya> = {
+  kaydirak: () => new Kaydirak(),
+  salincak: () => new Salincak(),
+  tahterevalli: () => new Tahterevalli(),
+  trambolin: () => new Trambolin(),
+  yayliat: () => new YayliAt(),
+  kumhavuzu: () => new KumHavuzu(),
+  tunel: () => new Tunel(),
+  atlikarinca: () => new Atlikarinca(),
+  tophavuzu: () => new TopHavuzu(),
+  oyunevi: () => new OyunEvi(),
+};
 export function esyaYap(id: string): Esya | null {
-  if (id === 'kaydirak') return new Kaydirak();
-  if (id === 'salincak') return new Salincak();
-  if (id === 'tahterevalli') return new Tahterevalli();
-  if (id === 'trambolin') return new Trambolin();
-  return null;
+  return ESYALAR[id]?.() ?? null;
 }
 
 /** Oyun alanının renkli çiti (direkler sırayla kırmızı, sarı, mavi, yeşil). */
@@ -399,4 +925,94 @@ export function bayrakIpi(len: number, h = 1.9) {
     }
   }
   return g;
+}
+
+// ------------------------------------------------------------------ Çit süsleri
+/** Oyun alanının çitindeki küçük bir süs. Yerel +z çitin dışına bakar; çocukların yürüdüğü yollara taşmaz.
+ * Gölge düşürmez (küçük, ucuz). Fırıldak döner, balonlar sallanır; dokununca kıpırdar. */
+export class CitSus {
+  group = new THREE.Group();
+  born = -10;
+  private sevT = -10;
+  private don: THREE.Object3D | null = null; // fırıldağın kanatları
+  private sallan: THREE.Object3D | null = null; // balon demeti
+  private faz = Math.random() * 6;
+
+  constructor(public id: string) {
+    const g = this.group;
+    const s = new THREE.Group();
+    const o = { shadow: false };
+    if (id === 'saksi') {
+      // çitin dışına asılı çiçek kutusu
+      const tahta = mat(0xa1683a);
+      s.add(mesh(box(0.52, 0.15, 0.16), tahta, { y: 0.4, z: 0.15, ...o }));
+      for (const x of [-0.18, 0.18]) s.add(mesh(box(0.04, 0.16, 0.08), mat(0x8d5a2b), { x, y: 0.48, z: 0.08, ...o }));
+      s.add(mesh(box(0.48, 0.03, 0.13), mat(0x5d4037, { rough: 1 }), { y: 0.48, z: 0.15, ...o }));
+      const renk = [0xff4f7b, 0xffd166, 0xffffff, 0xb39ddb, 0xff8a65];
+      for (let i = 0; i < 5; i++) {
+        const x = -0.2 + i * 0.1;
+        s.add(mesh(ico(0.045, 0), mat(0x5cae5a, { flat: true }), { x: x + 0.03, y: 0.52, z: 0.12 + (i % 2) * 0.05, ...o }));
+        s.add(mesh(ico(0.055, 0), mat(renk[i], { flat: true }), { x, y: 0.58 + (i % 2) * 0.04, z: 0.15 + ((i + 1) % 2) * 0.03, ...o }));
+        s.add(mesh(sph(0.02, 5, 4), mat(0xffc107), { x, y: 0.6 + (i % 2) * 0.04, z: 0.2, ...o }));
+      }
+    } else if (id === 'firildak') {
+      // çit direğine bağlı rüzgâr fırıldağı
+      s.add(mesh(cyl(0.012, 0.012, 0.6, 4), mat(0xffffff), { y: 0.7, z: 0.06, ...o }));
+      const k = new THREE.Group();
+      k.position.set(0, 1.0, 0.09);
+      const renk = [0xef5350, 0xffca28, 0x42a5f5, 0x66bb6a];
+      // iki yüzlü kanat (ön + arka üçgen): DoubleSide gerekmez, freeze hepsini tek çizime birleştirir
+      const kanat = new THREE.BufferGeometry().setFromPoints([V(0, 0, 0.003), V(0.17, 0.02, 0.003), V(0.02, 0.17, 0.003), V(0, 0, -0.003), V(0.02, 0.17, -0.003), V(0.17, 0.02, -0.003)]);
+      kanat.computeVertexNormals();
+      for (let i = 0; i < 4; i++) k.add(mesh(kanat, mat(renk[i]), { rz: (i * Math.PI) / 2, ...o }));
+      k.add(mesh(sph(0.025, 6, 4), mat(0xffffff), { z: 0.01, ...o }));
+      freeze(k);
+      g.add(k);
+      this.don = k;
+    } else if (id === 'balon') {
+      // çite bağlı üç balon
+      const d = new THREE.Group();
+      d.position.y = 0.6;
+      const renk = [0xef5350, 0x42a5f5, 0xffca28];
+      const yer: [number, number, number][] = [[-0.13, 0.95, 0.02], [0.12, 1.05, -0.04], [0, 1.22, 0.06]];
+      yer.forEach(([x, y, z], i) => {
+        d.add(mesh(sph(0.15, 9, 7), mat(renk[i], { rough: 0.35 }), { x, y, z, sy: 1.18, ...o }));
+        d.add(mesh(cone(0.03, 0.05, 4), mat(renk[i], { rough: 0.35 }), { x, y: y - 0.19, z, rx: Math.PI, ...o }));
+        const l = Math.hypot(x, y - 0.2, z);
+        d.add(mesh(cyl(0.004, 0.004, l, 3), mat(0xffffff), { x: x / 2, y: (y - 0.2) / 2 + 0.1, z: z / 2, rz: -Math.atan2(x, y - 0.2), rx: Math.atan2(z, y - 0.2), ...o }));
+      });
+      freeze(d);
+      g.add(d);
+      this.sallan = d;
+    } else if (id === 'fener') {
+      // çitin dışında direkli fener (yanmış gibi parlar; ışık kaynağı değil)
+      const koyu = mat(0x37474f, { rough: 0.5 });
+      s.add(mesh(cyl(0.035, 0.05, 1.75, 6), koyu, { y: 0.875, ...o }));
+      s.add(mesh(cyl(0.09, 0.11, 0.08, 6), koyu, { y: 0.04, ...o }));
+      s.add(mesh(box(0.3, 0.03, 0.03), koyu, { y: 1.68, z: 0.13, ry: Math.PI / 2, ...o }));
+      s.add(mesh(cyl(0.006, 0.006, 0.12, 3), koyu, { y: 1.62, z: 0.26, ...o }));
+      s.add(mesh(cyl(0.09, 0.08, 0.2, 6), mat(0xffe08a, { emissive: 0xffc04d, ei: 0.9 }), { y: 1.44, z: 0.26, ...o }));
+      s.add(mesh(cone(0.13, 0.1, 6), mat(0xc62828), { y: 1.59, z: 0.26, ...o }));
+      s.add(mesh(cyl(0.07, 0.09, 0.04, 6), mat(0xc62828), { y: 1.33, z: 0.26, ...o }));
+    }
+    freeze(s);
+    g.add(s);
+  }
+
+  /** Dokununca: fırıldak hızlanır, balonlar zıplar, diğerleri kıpırdar. */
+  sev(t: number) {
+    this.sevT = t;
+  }
+
+  update(dt: number, t: number) {
+    const a = t - this.sevT;
+    const coskun = a < 2 ? 1 - a / 2 : 0;
+    if (this.don) this.don.rotation.z -= dt * (2.2 + Math.sin(t * 0.7 + this.faz) * 1.2 + coskun * 14);
+    if (this.sallan) {
+      this.sallan.rotation.z = Math.sin(t * 1.3 + this.faz) * 0.07;
+      this.sallan.rotation.x = Math.sin(t * 0.9 + this.faz) * 0.05;
+      this.sallan.position.y = 0.6 + Math.sin(a * 9) * 0.08 * coskun;
+    }
+    if (!this.don && !this.sallan) this.group.rotation.z = Math.sin(a * 18) * 0.06 * coskun;
+  }
 }

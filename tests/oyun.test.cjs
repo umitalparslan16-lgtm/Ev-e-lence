@@ -143,3 +143,75 @@ test('tahterevalliye dokununca Elif ile Yusuf birlikte biner', async () => {
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
+
+// 3. adım (7 Aralık 2026): yaylı at, kum havuzu, tırtıl tünel, atlıkarınca, top havuzu, oyun evi.
+test('yeni eşyalar: dokununca çocuk gelip oynar; kum havuzu, atlıkarınca ve top havuzuna ikisi birden biner', async () => {
+  const yeni = ['yayliat', 'tunel', 'oyunevi', 'kumhavuzu', 'atlikarinca', 'tophavuzu'];
+  // farklı yönlere çevrilmiş olsunlar (çocuğun giriş ve iniş noktaları da eşyayla döner)
+  const page = await openGarden({ oyun: yeni.map((id, i) => ({ id, yer: [0, 2, 4, 6, 8, 10][i], yon: i % 4 })) });
+  for (const id of yeni) assert.ok(await page.$eval('.g3d', (e, id) => !!e.world.oyunlar.get(id), id), `${id} bahçede kurulmalı`);
+  // çocuklar oyun alanının kapısından girmiş olsun (bahçenin öbür ucundan yürümek bu testin konusu değil)
+  await page.$eval('.g3d', (e) => e.world.kids.forEach((k, i) => k.group.position.set(-14.7, 0, -1.8 + i * 0.6)));
+  for (const [id, ad] of [['yayliat', 'Yaylı at'], ['tunel', 'Tırtıl tünel'], ['oyunevi', 'Oyun evi']]) {
+    await page.click(`.shop-item[aria-label="${ad}"]`); // alınmış eşyaya basınca bir çocuk gelip oynar
+    await binmeyiBekle(page, id, 1, 30, `${ad}: bir çocuk gelip oynamalı`);
+  }
+  for (const [id, ad] of [['kumhavuzu', 'Kum havuzu'], ['atlikarinca', 'Atlıkarınca'], ['tophavuzu', 'Top havuzu']]) {
+    await page.click(`.shop-item[aria-label="${ad}"]`);
+    await page.click(`.shop-item[aria-label="${ad}"]`); // ikinci dokunuş öbür çocuğu çağırır
+    await binmeyiBekle(page, id, 2, 40, `${ad}: ikisi de binmeli`);
+  }
+  // atlıkarınca ikisi oturunca döner
+  const r0 = await page.$eval('.g3d', (e) => e.world.oyunlar.get('atlikarinca').don.rotation.y);
+  const t0 = await page.$eval('.g3d', (e) => e.world.time);
+  await page.waitForFunction((t0) => document.querySelector('.g3d').world.time - t0 > 1.5, t0, { timeout: 60000 });
+  const r1 = await page.$eval('.g3d', (e) => e.world.oyunlar.get('atlikarinca').don.rotation.y);
+  assert.ok(Math.abs(r1 - r0) > 0.2, `atlıkarınca dönmeli: ${r0} → ${r1}`);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('çit süsleri: her alışta bir tane daha asılır; yerler dolunca alınamaz; iki kez dokunmak iki kez ödetmez', async () => {
+  const page = await openGarden({ seeds: 3, cit: ['saksi', 'saksi', 'saksi', 'saksi'] });
+  const kutu = '.shop-item[aria-label="Çiçek kutusu"]';
+  assert.match(await page.textContent(kutu), /4\/6/);
+  await page.click(kutu);
+  assert.match(await page.textContent('.al-pencere'), /Sende 3 ⭐ var, alınca 2 ⭐ kalır/);
+  await page.$eval('.al-evet', (b) => {
+    b.click();
+    b.click();
+  });
+  await waitState(page, (s) => s.cit.length === 5, 'süs alındı');
+  await page.waitForTimeout(400);
+  let s = await getState(page);
+  assert.equal(s.cit.length, 5, 'iki dokunuş tek süs');
+  assert.equal(s.seeds, 2, 'iki dokunuş tek ödeme');
+  await page.click(kutu);
+  await page.click('.al-evet');
+  s = await waitState(page, (s) => s.cit.length === 6, 'altıncı süs alındı');
+  assert.equal(s.seeds, 1);
+  // 3B: altı çiçek kutusu çitte
+  await page.waitForFunction(() => [...document.querySelector('.g3d').world.citler.keys()].filter((k) => k.startsWith('saksi#')).length === 6, null, {
+    timeout: 10000,
+  });
+  // yerler doldu: pencere açılmaz, yıldız gitmez
+  assert.match(await page.textContent(kutu), /✔️ 6\/6/);
+  await page.click(kutu);
+  await page.waitForTimeout(300);
+  assert.equal(await page.$('.al-pencere'), null, 'dolu süste pencere açılmamalı');
+  // fener 2 ⭐: 1 ⭐ ile alınamaz
+  await page.click('.shop-item[aria-label="Fener"]');
+  assert.match(await page.textContent('.al-eksik'), /1 ⭐ daha biriktir/);
+  assert.equal(await page.$('.al-evet'), null);
+  await page.click('.al-pencere button:has-text("Tamam")');
+  s = await getState(page);
+  assert.equal(s.seeds, 1);
+  assert.equal(s.cit.length, 6);
+  // süse dokununca kıpırdar
+  const p = await bahceNokta(page, 'cit', { ad: 'saksi#0', hedef: { type: 'cit', name: 'saksi#0' } });
+  const t = await page.$eval('.g3d', (e) => e.world.time);
+  await page.mouse.click(p.x, p.y);
+  await page.waitForFunction((t) => document.querySelector('.g3d').world.citler.get('saksi#0').sevT >= t, t, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});

@@ -1,13 +1,17 @@
 // Bahçedeki çocuklar: Elif ve Yusuf. Basit "görev sırası" ile hareket ederler:
-// yürü, sula, sevin, el salla, bin (salıncak, kaydırak, tahterevalli, trambolin), bekle.
+// yürü, sula, sevin, el salla, bin (oyun alanının eşyaları, salıncaklı ağaç), bekle.
 import * as THREE from 'three';
 import { mat, mesh, sph, cyl, box, C, wateringCan, freeze } from './models';
 
 export type KidLook = { girl: boolean; shirt: number; pants: number; hair: number; accent: number };
 
 /** Bir oyun eşyasına binince duruş: tutun (salıncak ipleri), otur (tutamağa tutunur), tirman (merdiven),
- * kay (kaydıraktan kayarken kollar havada), zipla (trambolin). */
-export type Poz = 'tutun' | 'otur' | 'tirman' | 'kay' | 'zipla';
+ * kay (kaydıraktan kayarken kollar havada), zipla (trambolin), at (yaylı ata biner: bacaklar iki yanda),
+ * kaz (kumda oturup kürekle kazar), emekle (tünelde dört ayak; eşya çocuğu öne yatırır), top (top havuzunda
+ * belden aşağısı topların içinde, top atar), el (oyun evinin penceresinden el sallar), yuru (eşyanın içinde yürür). */
+export type Poz = 'tutun' | 'otur' | 'tirman' | 'kay' | 'zipla' | 'at' | 'kaz' | 'emekle' | 'top' | 'el' | 'yuru';
+/** Bu duruşlarda sevinirken / el sallarken bacaklar oturur gibi kalır. */
+const OTURAN = new Set<Poz>(['tutun', 'otur', 'tirman', 'kay', 'at', 'kaz']);
 
 /** Bir şeye binme: çocuk anchor'a bağlanır (anchor hareket ettikçe o da gider), süre bitince inis noktasına iner. */
 export type BinGorev = { t: 'bin'; anchor: THREE.Object3D; at: THREE.Vector3; ry: number; poz: Poz; dur: number; inis: THREE.Vector3; inisRy: number };
@@ -31,6 +35,7 @@ export class Kid {
   private armR: THREE.Group;
   private head: THREE.Group;
   private can: THREE.Group;
+  private kurek: THREE.Group; // kum havuzunda elindeki kürek
   private tasks: Task[] = [];
   private tt = 0; // görevdeki süre
   private walkPhase = 0;
@@ -120,13 +125,22 @@ export class Kid {
     this.can.position.set(0.05, -0.32, 0.06);
     this.can.visible = false;
     this.armR.add(this.can);
+    // kürek (kum havuzunda sağ elde)
+    this.kurek = new THREE.Group();
+    this.kurek.add(mesh(cyl(0.014, 0.014, 0.26, 5), mat(0xffca28), { y: -0.12, shadow: false }));
+    this.kurek.add(mesh(box(0.1, 0.012, 0.12), mat(0x42a5f5), { y: -0.27, z: 0.03, rx: 0.5, shadow: false }));
+    this.kurek.position.set(0, -0.3, 0.02);
+    this.kurek.rotation.x = 0.9;
+    this.kurek.visible = false;
+    this.armR.add(this.kurek);
     // hareketsiz alt parçaları birleştir (daha az çizim)
     freeze(h);
     freeze(this.legL);
     freeze(this.legR);
     freeze(this.armL);
-    freeze(this.armR, new Set([this.can]));
+    freeze(this.armR, new Set([this.can, this.kurek]));
     freeze(this.can);
+    freeze(this.kurek);
     freeze(r, new Set([this.legL, this.legR, this.armL, this.armR, h]));
     this.group.traverse((o) => (o.userData.tap = { type: 'kid', name }));
   }
@@ -189,17 +203,20 @@ export class Kid {
     return Math.abs(d);
   }
 
-  private pose(o: { lL?: number; lR?: number; aL?: number; aR?: number; aLz?: number; aRz?: number; y?: number; head?: number }, dt: number) {
+  private pose(o: { lL?: number; lR?: number; lLz?: number; lRz?: number; aL?: number; aR?: number; aLz?: number; aRz?: number; y?: number; head?: number; hx?: number }, dt: number) {
     const k = Math.min(1, dt * 12);
     const lerp = (a: number, b: number) => a + (b - a) * k;
     this.legL.rotation.x = lerp(this.legL.rotation.x, o.lL ?? 0);
     this.legR.rotation.x = lerp(this.legR.rotation.x, o.lR ?? 0);
+    this.legL.rotation.z = lerp(this.legL.rotation.z, o.lLz ?? 0);
+    this.legR.rotation.z = lerp(this.legR.rotation.z, o.lRz ?? 0);
     this.armL.rotation.x = lerp(this.armL.rotation.x, o.aL ?? 0);
     this.armR.rotation.x = lerp(this.armR.rotation.x, o.aR ?? 0);
     this.armL.rotation.z = lerp(this.armL.rotation.z, o.aLz ?? 0.08);
     this.armR.rotation.z = lerp(this.armR.rotation.z, o.aRz ?? -0.08);
     this.root.position.y = o.y ?? lerp(this.root.position.y, 0);
     this.head.rotation.z = lerp(this.head.rotation.z, o.head ?? 0);
+    this.head.rotation.x = lerp(this.head.rotation.x, o.hx ?? 0);
   }
 
   private binTT = 0; // binişin, araya giren sevinmeden önceki süresi
@@ -216,6 +233,7 @@ export class Kid {
       this.tt = 0;
     };
     this.can.visible = task?.t === 'water';
+    this.kurek.visible = !!this.binik && this.binPoz === 'kaz' && task?.t === 'bin';
     if (task !== this.cur) {
       const once = this.cur;
       this.cur = task;
@@ -271,13 +289,13 @@ export class Kid {
       }
       case 'cheer': {
         const j = Math.abs(Math.sin(this.tt * 7.5));
-        const oturuyor = !!this.binik && this.binPoz !== 'zipla';
+        const oturuyor = !!this.binik && OTURAN.has(this.binPoz);
         this.pose({ aL: 0, aR: 0, aLz: 2.6 + Math.sin(this.tt * 15) * 0.2, aRz: -2.6 - Math.sin(this.tt * 15) * 0.2, y: this.binik ? 0 : j * 0.28, lL: oturuyor ? -1.45 : -j * 0.3, lR: oturuyor ? -1.45 : -j * 0.3 }, dt);
         if (this.tt > task.dur) done();
         break;
       }
       case 'wave': {
-        const oturuyor = !!this.binik && this.binPoz !== 'zipla';
+        const oturuyor = !!this.binik && OTURAN.has(this.binPoz);
         this.pose({ aRz: -2.7 + Math.sin(this.tt * 12) * 0.35, aL: 0, head: Math.sin(this.tt * 3) * 0.12, lL: oturuyor ? -1.4 : 0, lR: oturuyor ? -1.4 : 0 }, dt);
         if (this.tt > task.dur) done();
         break;
@@ -329,6 +347,37 @@ export class Kid {
             const u = (this.tt % 0.8) / 0.8;
             const h = Math.sin(u * Math.PI);
             this.pose({ lL: -h * 0.5, lR: -h * 0.5, aL: 0, aR: 0, aLz: 0.3 + h * 2.2, aRz: -0.3 - h * 2.2, y: h * 0.55, head: Math.sin(time * 4) * 0.08 }, dt);
+            break;
+          }
+          case 'at': // yaylı at: bacaklar atın iki yanında, eller tutamakta
+            this.pose({ lL: -0.55, lR: -0.55, lLz: 0.5, lRz: -0.5, aL: -1.25, aR: -1.25, aLz: 0.12, aRz: -0.12, head }, dt);
+            break;
+          case 'kaz': {
+            // kumda oturur, sağ elindeki kürekle kazar, kuma bakar
+            const s = Math.sin(time * 5.5);
+            this.pose({ lL: -1.45, lR: -1.45, lLz: 0.18, lRz: -0.18, aL: -0.55, aR: -0.75 + s * 0.45, aRz: -0.15, head: Math.sin(time * 1.3) * 0.08, hx: 0.35 }, dt);
+            break;
+          }
+          case 'emekle': {
+            // eşya gövdeyi öne yatırır; kollar ve bacaklar yere iner, sırayla adım atar, baş öne bakar
+            const s = Math.sin(time * 7);
+            this.pose({ lL: -1.3 + s * 0.3, lR: -1.3 - s * 0.3, aL: -1.3 - s * 0.3, aR: -1.3 + s * 0.3, aLz: 0.05, aRz: -0.05, hx: -0.85 }, dt);
+            break;
+          }
+          case 'top': {
+            // belden aşağısı topların içinde: kollar sırayla havaya (top atar)
+            const s = Math.sin(time * 4.4);
+            this.pose({ aL: -2.3 + s * 0.6, aR: -2.3 - s * 0.6, aLz: 0.35, aRz: -0.35, head: s * 0.1, hx: -0.15 }, dt);
+            break;
+          }
+          case 'el': // pencereden el sallar (öbür eli pervazda)
+            this.pose({ aRz: -2.7 + Math.sin(time * 12) * 0.35, aL: -0.9, head: Math.sin(time * 3) * 0.12 }, dt);
+            break;
+          case 'yuru': {
+            // eşya çocuğu taşır (oyun evinin içinde), burada yalnız adımlar
+            this.walkPhase += dt * 11;
+            const s = Math.sin(this.walkPhase);
+            this.pose({ lL: s * 0.7, lR: -s * 0.7, aL: -s * 0.6, aR: s * 0.6, y: Math.abs(Math.cos(this.walkPhase)) * 0.04 }, dt);
             break;
           }
         }

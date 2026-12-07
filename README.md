@@ -32,9 +32,12 @@ Yıldızlar bahçede çiçek/ağaç ekmeye harcanır. Ebeveynin onayladığı he
 altın yıldızlar canlılar içindir: kedi yavrusuna hediye ve süs (taç, tasma, gözlük…; kedi takar, istenince
 değiştirilir), uygulama her açıldığında bir kez ikram (süt ya da balık) ve bahçeye gelen yeni dostlar (kaplumbağa,
 tavşan, tavuk ile civcivleri, kuzu; bilerek pahalı). Bahçedeki dükkânın sekmeleri: 🌱 Tohum, 🐱 Kedicik, 🐰 Dostlar,
-🛝 Oyun. Oyun alanı bahçenin solunda, salıncaklı ağacın yanındaki kapıdan girilen çitli alandır: kaydırak, çift
-salıncak, tahterevalli ve trambolin ⭐ ile alınır, çocuk parlayan 12 yerden birine koyar; yerini değiştirmek ve
-çevirmek ücretsizdir. Eşyaya dokununca Elif ya da Yusuf gelip oynar (tahterevalliye ikisi birlikte).
+🛝 Oyun. Oyun alanı bahçenin solunda, salıncaklı ağacın yanındaki kapıdan girilen çitli alandır: yaylı at, kum
+havuzu, tırtıl tünel, trambolin, çift salıncak, tahterevalli, atlıkarınca, kaydırak, top havuzu ve oyun evi ⭐ ile
+alınır, çocuk parlayan 12 yerden birine koyar; yerini değiştirmek ve çevirmek ücretsizdir. Eşyaya dokununca Elif ya
+da Yusuf gelip oynar (tahterevalliye ikisi birlikte; kum havuzu, atlıkarınca ve top havuzuna ikinci dokunuşla öbürü de
+gelir). Kaydırakta, trambolinde ve top havuzunda ses çıkar (yalnız ekranda görünürken). Çit süsleri (çiçek kutusu,
+fırıldak, balonlar, fener) ⭐ ile tekrar tekrar alınır ve çitteki sıradaki yere kendiliğinden asılır.
 Her satın alma önce bir pencerede sorulur; yıldız yetmiyorsa pencere kaç yıldız daha biriktirilmesi gerektiğini
 gösterir. Bütün ürünler ve fiyatlar `src/lib/katalog.ts` içindedir. Bahçede geçen süre günlük süreye sayılmaz.
 

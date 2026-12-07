@@ -7,6 +7,9 @@ import miyavUrl from '../assets/ses/miyav.mp3';
 import mirrUrl from '../assets/ses/mirr.mp3';
 import suUrl from '../assets/ses/su.mp3';
 import sicramaUrl from '../assets/ses/sicrama.mp3';
+import kayUrl from '../assets/ses/kay.mp3';
+import boingUrl from '../assets/ses/boing.mp3';
+import toplarUrl from '../assets/ses/toplar.mp3';
 
 // Ses çalma: önce uygulamaya gömülü dosya, yoksa internetteki kaynak.
 export type AudioKind = 'husary' | 'minshawy' | 'wbw';
@@ -125,16 +128,19 @@ export const sfx = {
   pop: () => tone([880], 0.08, 'triangle', 0.08),
 };
 
-// ---- Ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su (src/assets/ses/) ----
+// ---- Ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su, oyun alanı (src/assets/ses/) ----
 // Hepsi tek ayarla açılıp kapanır (settings.kusSesi, Ebeveyn köşesi › Ayarlar › Ses efektleri). Kıraat, kelime,
 // çocuğun kaydı çalarken ve mikrofon kaydı sürerken HİÇBİRİ çalmaz. Hüdhüd'ün kendi sesleri (KUS) Hüdhüd konuşurken
-// de çalmaz; bahçe sesleri (kedi, su) konuşmanın altında kalabilir (dosyada konuşmadan alçak).
+// de çalmaz; bahçe sesleri (kedi, su, oyun alanı) konuşmanın altında kalabilir (dosyada konuşmadan alçak).
+// Oyun alanı sesleri (kay, boing, toplar) eşya ekranda görünüyorsa çalar (GardenView.oyunSesi).
 // Dosyalar: scripts/kus-sesi.py (ötüş, neşeli seri), scripts/ses-temizle.py (diğerleri; ElevenLabs denemelerinden).
-export type Efekt = 'otus' | 'neseli' | 'kanat' | 'miyav' | 'mirr' | 'su' | 'sicrama';
-const DOSYA: Record<Efekt, string> = { otus: otusUrl, neseli: neseliUrl, kanat: kanatUrl, miyav: miyavUrl, mirr: mirrUrl, su: suUrl, sicrama: sicramaUrl };
+export type Efekt = 'otus' | 'neseli' | 'kanat' | 'miyav' | 'mirr' | 'su' | 'sicrama' | 'kay' | 'boing' | 'toplar';
+const DOSYA: Record<Efekt, string> = { otus: otusUrl, neseli: neseliUrl, kanat: kanatUrl, miyav: miyavUrl, mirr: mirrUrl, su: suUrl, sicrama: sicramaUrl,
+  kay: kayUrl, boing: boingUrl, toplar: toplarUrl };
 const KUS: Efekt[] = ['otus', 'neseli', 'kanat'];
 /** Aynı ses en erken bu kadar sonra yeniden çalar (ms): üst üste binmesin, art arda dokununca kulak yormasın. */
-const ARA: Record<Efekt, number> = { otus: 1500, neseli: 1500, kanat: 700, miyav: 900, mirr: 1500, su: 1500, sicrama: 300 };
+const ARA: Record<Efekt, number> = { otus: 1500, neseli: 1500, kanat: 700, miyav: 900, mirr: 1500, su: 1500, sicrama: 300,
+  kay: 1500, boing: 1600, toplar: 1500 };
 
 /** Hüdhüd şu an konuşuyor mu (voice.ts yazar; döngüsel içe aktarma olmasın diye burada). */
 export const konusma = { on: false };

@@ -3,7 +3,7 @@
 // Yerleşim (yukarıdan, kamera +z tarafında):
 //   arkada ev (sol) ve ahır (sağ) · ortada tarla (büyüdükçe önce yana, sonra öne genişler)
 //   solda salıncaklı ağaç ve bank · sağda kedi köşesi (kulübe, minder, hediyeler) · sağ önde gölet
-//   sol çitin dışında oyun alanı (salıncaklı ağacın yanındaki kapıdan girilir; 3 × 4 yer)
+//   sol çitin dışında oyun alanı (salıncaklı ağacın yanındaki kapıdan girilir; 3 × 4 yer, çitinde süsler)
 // Tarla ne kadar büyürse büyüsün kedi köşesine ve gölete ulaşmaz; çocuklar göletin, kedi köşesinin,
 // ağacın ve bankın etrafından dolaşır; oyun alanında eşyaların arasındaki yollardan yürür.
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import * as M from './models';
 import * as P from './props';
 import { freeze } from './models';
 import { Kid, type Task, type BinGorev } from './kid';
-import { esyaYap, renkliCit, bayrakIpi, type Esya } from './oyunAlani';
+import { esyaYap, renkliCit, bayrakIpi, CitSus, type Esya, type OyunSesi } from './oyunAlani';
 import { susModel, ikramModel } from './susler';
 import { Dost, Kuzu, Tavuk, Tavsan, Kaplumbaga, type Alan } from './dostlar';
 import { efekt } from '../lib/audio';
@@ -26,6 +26,7 @@ export type GardenView = {
   dostlar: string[];
   oyun: { id: string; yer: number; yon: number }[]; // oyun alanının eşyaları (yer -1: henüz konmadı)
   yerSec: { id: string; mod: 'koy' | 'tasi' } | null; // oyun alanında yer seçiliyor (parlayan yerler)
+  cit: string[]; // oyun alanının çit süsleri (alındıkları sırayla; aynı süsün n. tanesi CIT_YER'deki n. yerde)
 };
 export type GardenEvents = {
   plot: (slot: number) => void;
@@ -80,6 +81,26 @@ const KAPI_DIS = V(-12.2, 0, KAPI_Z); // kapının oyun alanı tarafı
 const OA_MERKEZ = V(-16.1, 0, -1.6);
 const pedPos = (i: number) => V(-13.3 - (i % 3) * OA_PITCH, 0, -5.8 + Math.floor(i / 3) * OA_PITCH);
 const oyunAlaninda = (x: number, z: number) => x < OA.x1 - 0.1 && x > OA.x0 && z > OA.z0 && z < OA.z1;
+/** Çit süslerinin yerleri [x, z, dönüş] (dönüş: süsün önü çitin dışına baksın). Önce en çok görünen yerler gelir;
+ * hepsi çitin üstünde ya da dışında, çocukların yürüdüğü yollar boş kalır. */
+const CIT_ON = (x: number): [number, number, number] => [x, OA.z1, 0]; // ön çit (kameraya bakar)
+const CIT_SOL = (z: number): [number, number, number] => [OA.x0, z, -Math.PI / 2]; // sol çit
+const CIT_YER: Record<string, [number, number, number][]> = {
+  saksi: [-16.87, -15.33, -18.4, -13.8, -19.93, -12.27].map(CIT_ON),
+  firildak: [...[-16.1, -19.17, -13.04].map(CIT_ON), ...[2.4, -3.8, -6.2].map(CIT_SOL)],
+  balon: [
+    [-11.5, -0.4, Math.PI / 2], // kapının iki yanı
+    [-11.5, -2.8, Math.PI / 2],
+    [OA.x0, OA.z1, -Math.PI / 4], // ön köşeler
+    [OA.x0, OA.z0, -Math.PI * 0.75],
+  ],
+  fener: [
+    [OA.x0 - 0.35, OA.z1 + 0.35, -Math.PI / 4],
+    [-11.9, OA.z1 + 0.35, 0],
+    [OA.x0 - 0.35, -1.6, -Math.PI / 2],
+    [OA.x0 - 0.35, OA.z0 - 0.35, -Math.PI * 0.75],
+  ],
+};
 
 /** Hediyelerin kedi köşesindeki yeri (köşeye göre): x, z, dönüş. */
 const TOY_SPOT: Record<string, [number, number, number]> = {
@@ -149,6 +170,7 @@ export class World {
   private dostlar = new Map<string, Dost>();
   private oyunlar = new Map<string, Esya>(); // oyun alanına konmuş eşyalar
   private oyunDurum = new Map<string, { yer: number; yon: number }>();
+  private citler = new Map<string, CitSus>(); // çit süsleri ("saksi#0", "saksi#1"…)
   private pedler: { isik: THREE.Mesh; halka: THREE.Mesh }[] = [];
   private pedMat = new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.4, depthWrite: false });
   private yerSec: GardenView['yerSec'] = null;
@@ -802,6 +824,8 @@ export class World {
       if (!e) {
         e = esyaYap(o.id) ?? undefined;
         if (!e) continue;
+        const es = e;
+        es.ses = (ad) => this.oyunSesi(es, ad);
         this.scene.add(e.group);
         this.oyunlar.set(o.id, e);
       }
@@ -826,6 +850,34 @@ export class World {
       this.esyayaBak(e);
       for (const k of this.kids) k.react('cheer');
       setTimeout(() => this.oyna(e.id, false), 1300);
+    }
+    // Çit süsleri: her biri kendi sırasındaki yerine
+    const sayac = new Map<string, number>();
+    let yeniCit: CitSus | null = null;
+    for (const id of v.cit) {
+      const n = sayac.get(id) ?? 0;
+      sayac.set(id, n + 1);
+      const ad = `${id}#${n}`;
+      const yer = CIT_YER[id]?.[n];
+      if (this.citler.has(ad) || !yer) continue;
+      const c = new CitSus(id);
+      c.group.position.set(yer[0], 0, yer[1]);
+      c.group.rotation.y = yer[2];
+      c.group.traverse((o) => (o.userData.tap = { type: 'cit', name: ad }));
+      this.scene.add(c.group);
+      this.citler.set(ad, c);
+      if (!this.first) {
+        c.born = this.time;
+        c.group.scale.setScalar(0.001);
+        this.sparkle(c.group.position.clone().setY(1.1), '✨');
+        yeniCit = c;
+      }
+    }
+    if (yeniCit) {
+      const wide = this.camera.aspect < 0.9 ? 1 : 0.8;
+      const p = yeniCit.group.position;
+      this.bak(V(THREE.MathUtils.clamp(p.x, OA.x0 + 2, OA.x1 - 2), 0.6, THREE.MathUtils.clamp(p.z, OA.z0 + 2, OA.z1 - 1)), 0.25, 0.95, 10 * wide);
+      for (const k of this.kids) k.react('cheer');
     }
 
     if (yeniSus) {
@@ -1025,6 +1077,12 @@ export class World {
       this.birak(k);
       k.plan([{ t: 'cheer', dur: 1.2 }], true);
     }
+  }
+
+  /** Eşyanın bir ses anı: eşya ekranda görünüyorsa çalar (ekran dışındaki oyun sessizdir). */
+  private oyunSesi(e: Esya, ad: OyunSesi) {
+    const p = e.group.position.clone().setY(0.6).project(this.camera);
+    if (Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 && p.z < 1) void efekt(ad);
   }
 
   private esyayaBak(e: Esya) {
@@ -1415,6 +1473,12 @@ export class World {
         this.oyna(tap.name);
         this.ev.oyun(tap.name);
       }
+    } else if (tap.type === 'cit' && tap.name) {
+      const c = this.citler.get(tap.name);
+      if (c) {
+        c.sev(this.time);
+        this.sparkle(c.group.position.clone().setY(1.2), '✨');
+      }
     } else if (tap.type === 'pond') {
       // gölete dokununca: küçük sıçrama sesi, halka ve damlalar
       efekt('sicrama');
@@ -1525,6 +1589,11 @@ export class World {
       let d = e.hedefRy - e.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) > 1e-3) e.group.rotation.y += d * Math.min(1, dt * 7);
+    }
+    for (const c of this.citler.values()) {
+      c.update(dt, t);
+      const a = t - c.born;
+      if (a < 1.2) c.group.scale.setScalar(a < 1 ? elastic(Math.max(0.001, a)) : 1);
     }
     {
       const ys = this.yerSec;
@@ -1638,11 +1707,12 @@ export class World {
   }
 
   /** Bir parselin / çocuğun ekrandaki yeri (testler için). */
-  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond' | 'dost' | 'ped' | 'oyun', slot = 0, ad = '') {
+  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond' | 'dost' | 'ped' | 'oyun' | 'cit', slot = 0, ad = '') {
     const p = new THREE.Vector3();
     if (what === 'plot') p.copy(this.plotPos(slot)).setY(0.2);
     else if (what === 'ped') p.copy(pedPos(slot)).add(V(0.6, 0.05, 0.6)); // eşyanın kendisinden biraz yana
     else if (what === 'oyun') p.copy(this.oyunlar.get(ad)!.group.position).setY(0.45);
+    else if (what === 'cit') new THREE.Box3().setFromObject(this.citler.get(ad)!.group).getCenter(p); // süsün ortası
     else if (what === 'dost') p.copy(this.dostlar.get(ad)!.group.position).setY(0.2);
     else if (what === 'pond') p.set(POND.x - 0.3, 0.05, POND.z + 0.25); // ördeklerin yolundan uzak bir nokta
     else if (what === 'cat') this.cat.group.getWorldPosition(p).setY(p.y + 0.3);

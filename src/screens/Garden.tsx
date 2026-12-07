@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { World, GardenView, Focus } from '../garden3d/world';
-import { useStore, satinAl, alinir, sahip, giy, ikramVar, yerlestir, cevir, getState, type State } from '../lib/store';
+import { useStore, satinAl, alinir, sahip, kacTane, giy, ikramVar, yerlestir, cevir, getState, type State } from '../lib/store';
 import { bolumu, urun, PARA_ICO, OYUN_YER, type Urun } from '../lib/katalog';
 import { say, type LineId } from '../lib/voice';
 import { sfx, efekt } from '../lib/audio';
@@ -57,6 +57,39 @@ const IKON: Record<string, preact.JSX.Element> = {
       <ellipse cx="20" cy="26.6" rx="12" ry="3.1" fill="#263238" />
       <circle cx="20" cy="12" r="3.6" fill="#ff8a65" />
       <path d="M17 18.5q3 2.5 6 0" stroke="#ff8a65" stroke-width="1.8" fill="none" stroke-linecap="round" />
+    </svg>
+  ),
+  tophavuzu: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <ellipse cx="20" cy="27" rx="17" ry="8" fill="#1e88e5" />
+      <ellipse cx="20" cy="24" rx="17" ry="8" fill="#42a5f5" />
+      <ellipse cx="20" cy="24" rx="13" ry="5.4" fill="#0d47a1" />
+      <circle cx="12" cy="22" r="3" fill="#ef5350" />
+      <circle cx="18" cy="20" r="3" fill="#ffca28" />
+      <circle cx="24" cy="21" r="3" fill="#66bb6a" />
+      <circle cx="29" cy="23" r="3" fill="#ab47bc" />
+      <circle cx="15" cy="25.5" r="3" fill="#ff7043" />
+      <circle cx="22" cy="26" r="3" fill="#29b6f6" />
+      <circle cx="27" cy="13" r="3" fill="#ec407a" />
+    </svg>
+  ),
+  kumhavuzu: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M3 27l7-9h20l7 9-7 6H10z" fill="#a1887f" />
+      <path d="M6.5 26.5 11.5 20h17l5 6.5-4.5 4H11z" fill="#ffe082" />
+      <path d="M14 26v-5h2v1.5h1.5V21h2v1.5H21V21h2v5z" fill="#ffb74d" />
+      <path d="M26 19.5l1.2 6.5h4.6l1.2-6.5z" fill="#ef5350" />
+      <path d="M26.5 19.5q3.5-4 6 0" stroke="#e53935" stroke-width="1.3" fill="none" />
+    </svg>
+  ),
+  firildak: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M20 18v20" stroke="#8d6e63" stroke-width="2.5" stroke-linecap="round" />
+      <path d="M20 17 20 3l9 7z" fill="#ef5350" />
+      <path d="M20 17h14l-7 9z" fill="#ffca28" />
+      <path d="M20 17v14l-9-7z" fill="#42a5f5" />
+      <path d="M20 17H6l7-9z" fill="#66bb6a" />
+      <circle cx="20" cy="17" r="2" fill="#fff" />
     </svg>
   ),
 };
@@ -120,7 +153,7 @@ function Garden3D({
 
   useEffect(() => {
     world.current?.sync(view);
-  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.yerSec?.id, view.yerSec?.mod]);
+  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.cit.length, view.yerSec?.id, view.yerSec?.mod]);
 
   return (
     <div class="g3d" ref={host}>
@@ -144,6 +177,14 @@ function AlPenceresi({ u, s, onAl, onKapat }: { u: Urun; s: State; onAl: () => v
   const r = alinir(s, u);
   const var_ = s[u.para];
   const ico = PARA_ICO[u.para];
+  // "Al" bir kez çalışır: hızlı iki dokunuş (pencere kapanmadan) iki kez ödetmesin. Tekrar alınabilen şeylerde
+  // (çit süsleri) satinAl ikinci alışı kendisi durduramaz, bu yüzden burada da korunur.
+  const alindi = useRef(false);
+  const alBirKez = () => {
+    if (alindi.current) return;
+    alindi.current = true;
+    onAl();
+  };
   useEffect(() => {
     say(r === 'tamam' ? 'alalimMi' : r === 'doydu' ? 'doydu' : 'biriktir');
   }, []);
@@ -173,7 +214,7 @@ function AlPenceresi({ u, s, onAl, onKapat }: { u: Urun; s: State; onAl: () => v
               <button class="btn big" onClick={onKapat} aria-label="Vazgeç">
                 ✖️
               </button>
-              <button class="btn primary big al-evet" onClick={onAl} aria-label="Al">
+              <button class="btn primary big al-evet" onClick={alBirKez} aria-label="Al">
                 ✔️ Al
               </button>
             </div>
@@ -273,7 +314,7 @@ export function Garden() {
         const yer = Array.from({ length: OYUN_YER }, (_, i) => i).find((i) => !dolu.has(i));
         if (yer !== undefined) yerlestir(u.id, yer);
       }
-    }
+    } else if (u.bolum === 'cit') sonra('susGeldi', 1100); // süs çitte belirir, kamera ona bakar
     if (is3d) bahceyeBak(); // yeni şeyin bahçede belirdiğini görsün
   }
 
@@ -323,6 +364,9 @@ export function Garden() {
 
   const oyuncaklar = sirala(s, bolumu('oyuncak'));
   const susler = sirala(s, bolumu('sus'));
+  // oyun alanı: konmayı bekleyen önde, sonra alınmamışlar, yerindekiler sonda
+  const sira = (u: Urun) => { const o = s.oyun.find((x) => x.id === u.id); return !o ? 1 : o.yer < 0 ? 0 : 2; };
+  const oyunlar = bolumu('oyun').map((u, i) => ({ u, i })).sort((a, b) => sira(a.u) - sira(b.u) || a.i - b.i).map((x) => x.u);
   const doydu = !ikramVar();
   const seciliYerde = !!secili && s.oyun.some((o) => o.id === secili && o.yer >= 0);
 
@@ -333,7 +377,7 @@ export function Garden() {
 
       {is3d ? (
         <Garden3D
-          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, yerSec }}
+          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, cit: s.cit, yerSec }}
           world={world}
           onPlot={plant}
           onCat={pet}
@@ -361,7 +405,7 @@ export function Garden() {
               {happy && <span class="hearts">💕</span>}
             </button>
             <div class="toys">
-              {[...s.toys, ...s.giyili.map((g) => urun(g)?.ico ?? ''), ...s.dostlar.map((d) => urun(d)?.ico ?? ''), ...s.oyun.map((o) => urun(o.id)?.ico ?? '')].map((t) => (
+              {[...s.toys, ...s.giyili.map((g) => urun(g)?.ico ?? ''), ...s.dostlar.map((d) => urun(d)?.ico ?? ''), ...s.oyun.map((o) => urun(o.id)?.ico ?? ''), ...s.cit.map((c) => urun(c)?.ico ?? '')].map((t) => (
                 <span>{t}</span>
               ))}
             </div>
@@ -468,7 +512,7 @@ export function Garden() {
               </div>
             )}
             <div class="shop toy-shop">
-              {bolumu('oyun').map((u) => {
+              {oyunlar.map((u) => {
                 const o = s.oyun.find((x) => x.id === u.id);
                 return <Kutu u={u} s={s} cls={secili === u.id ? 'sel' : ''} durum={o ? (o.yer < 0 ? '📍 koy' : '✔️') : undefined} onClick={() => oyunTik(u)} />;
               })}
@@ -483,7 +527,23 @@ export function Garden() {
                 </button>
               </div>
             )}
-            {!s.oyun.length && <p class="hint">Oyun alanına ⭐ ile kaydırak, salıncak, tahterevalli, trambolin alabilirsin.</p>}
+            {!s.oyun.length && <p class="hint">Oyun alanına ⭐ ile kaydırak, salıncak, top havuzu, atlıkarınca… alabilirsin.</p>}
+
+            <h4 class="dk-baslik">🎏 Çit süsleri</h4>
+            <div class="shop toy-shop">
+              {sirala(s, bolumu('cit')).map((u) => {
+                const n = kacTane(s, u.id);
+                const dolu = sahip(s, u);
+                return (
+                  <Kutu
+                    u={u}
+                    s={s}
+                    durum={n ? `${dolu ? '✔️ ' : ''}${n}/${u.adet}` : undefined}
+                    onClick={() => (dolu ? world.current?.focus('oyun') : setPencere(u))}
+                  />
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

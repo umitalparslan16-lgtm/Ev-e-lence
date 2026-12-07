@@ -1,6 +1,6 @@
 // Ses efektleri (6 Aralık 2026, kullanıcının isteği): Hüdhüd'ün ötüşü (gelince, dokununca), kanat pırpırı,
 // kutlamada neşeli seri (Hüdhüd sevinir, sonra konuşur), bahçede kedi miyavlaması, hediyeye sevinen kedi, sulama,
-// gölete sıçrama. Hüdhüd konuşurken ve kayıt sırasında Hüdhüd'ün sesleri asla çalmaz; hepsi tek ayarla kapanır.
+// gölete sıçrama; oyun alanında kaydırak, trambolin, top havuzu (yalnız ekranda görünürken). Hüdhüd konuşurken ve kayıt sırasında Hüdhüd'ün sesleri asla çalmaz; hepsi tek ayarla kapanır.
 // Kuşa dokununca yalnız öter, balondaki yazıya dokununca o yazıyı söyler.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,7 +56,7 @@ test('efekt dosyaları küçük; kuşa dokununca öter ve kanadı pırpırlanır
   // Telefon her güncellemede indirir: dosyalar küçük kalsın
   const dir = path.join(SITE, 'assets'); // bulutta derlenmiş dosyalar SITE_DIR'de
   const boy = {};
-  for (const ad of ['hudhud-otus', 'hudhud-neseli', 'kanat', 'miyav', 'mirr', 'su', 'sicrama']) {
+  for (const ad of ['hudhud-otus', 'hudhud-neseli', 'kanat', 'miyav', 'mirr', 'su', 'sicrama', 'kay', 'boing', 'toplar']) {
     const f = fs.readdirSync(dir).find((x) => x.startsWith(ad + '-') && x.endsWith('.mp3'));
     assert.ok(f, `${ad}.mp3 derlemede olmalı`);
     boy[ad] = fs.statSync(path.join(dir, f)).size;
@@ -261,6 +261,53 @@ test('bahçe sesleri: kedi miyavlar, hediyeye sevinir, gölete sıçrar, sulamad
     { timeout: 120000 }
   );
   await caldi(page, /\/su-/, i, 'sulamada su sesi gelmeli (25 oyun saniyesi içinde)', 500);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('oyun alanı sesleri: kaydırakta kayma, trambolinde zıplama, top havuzunda toplar; ekranda görünmüyorsa sessiz', async () => {
+  const page = await openApp(env, {
+    init: casus,
+    state: {
+      v: 5, childName: 'Test', setupDone: true, recSynced: true, seeds: 0, garden: [], toys: [],
+      oyun: [{ id: 'trambolin', yer: 4, yon: 0 }, { id: 'kaydirak', yer: 0, yon: 0 }, { id: 'tophavuzu', yer: 8, yon: 0 }],
+    },
+  });
+  await start(page);
+  await page.click('.home-tile.garden');
+  await page.waitForSelector('.g3d-canvas', { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  await page.click('.dk-sekme:has-text("Oyun")');
+  // çocuklar oyun alanının kapısından girmiş olsun (bahçenin öbür ucundan yürümek bu testin konusu değil)
+  await page.$eval('.g3d', (e) => e.world.kids.forEach((k, i) => k.group.position.set(-14.7, 0, -1.8 + i * 0.6)));
+  /** Bir ses çalana kadar oyunun saatiyle en çok sn saniye bekler (bulut yavaş çizer). */
+  const oyundaBekle = async (re, i, sn) => {
+    const t0 = await page.$eval('.g3d', (e) => e.world.time);
+    await page.waitForFunction(
+      ([src, i, t0, sn]) => window.__calan.slice(i).some((s) => new RegExp(src).test(s)) || document.querySelector('.g3d').world.time - t0 > sn,
+      [re.source, i, t0, sn],
+      { timeout: 150000 }
+    );
+    return (await calan(page)).slice(i).some((s) => re.test(s));
+  };
+  for (const [ad, re] of [['Trambolin', /\/boing-/], ['Kaydırak', /\/kay-/], ['Top havuzu', /\/toplar-/]]) {
+    const i = (await calan(page)).length;
+    await page.click(`.shop-item[aria-label="${ad}"]`); // kamera eşyaya gider, bir çocuk gelip oynar
+    assert.ok(await oyundaBekle(re, i, 30), `${ad}: oynarken ses gelmeli`);
+  }
+  // Kamera kediye bakarken oyun alanı ekranda değil: oradaki oyun sessiz kalır
+  await page.click('.dk-sekme:has-text("Kedicik")');
+  await page.$eval('.g3d', (e) => e.world.focus('cat', true));
+  await page.waitForTimeout(300);
+  const gorunur = await page.$eval('.g3d', (e) => {
+    const p = e.world.oyunlar.get('trambolin').group.position.clone().setY(0.6).project(e.world.camera);
+    return Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05 && p.z < 1;
+  });
+  assert.equal(gorunur, false, 'kedi görünüşünde trambolin ekran dışında olmalı');
+  const i = (await calan(page)).length;
+  await page.$eval('.g3d', (e) => e.world.oyna('trambolin', false));
+  await page.$eval('.g3d', (e) => e.world.oyna('trambolin', false)); // zaten biniyorsa sevinir; değilse öbürü gelir
+  assert.equal(await oyundaBekle(/\/(boing|kay|toplar)-/, i, 12), false, 'ekran dışındaki oyun ses çıkarmamalı');
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
