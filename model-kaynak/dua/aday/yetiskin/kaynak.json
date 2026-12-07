@@ -1,0 +1,65 @@
+{
+ "item": "NAMAZ_DUALARI_539",
+ "adres": "https://archive.org/details/NAMAZ_DUALARI_539",
+ "baslik": "NAMAZDA OKUNAN DUALAR",
+ "lisans": null,
+ "yukleyen": null,
+ "not": "Namazda okunan dualar (archive.org, ~2014, okuyan belli değil, lisans yazılmamış)",
+ "dosyalar": [
+  {
+   "asil": "00_Amentu_Duasi.mp3",
+   "dosya": "00_Amentu_Duasi.mp3",
+   "boyut": 975934
+  },
+  {
+   "asil": "01_Subhaneke_Duasi.mp3",
+   "dosya": "01_Subhaneke_Duasi.mp3",
+   "boyut": 733936
+  },
+  {
+   "asil": "02_Ettehiyyatu_Duasi.mp3",
+   "dosya": "02_Ettehiyyatu_Duasi.mp3",
+   "boyut": 1248444
+  },
+  {
+   "asil": "03_Allahumme_Salli_Duasi.mp3",
+   "dosya": "03_Allahumme_Salli_Duasi.mp3",
+   "boyut": 838844
+  },
+  {
+   "asil": "04_Allahmme_Barik_Duasi.mp3",
+   "dosya": "04_Allahmme_Barik_Duasi.mp3",
+   "boyut": 853559
+  },
+  {
+   "asil": "05_kunut_dualari_allahummeiyyake.mp3",
+   "dosya": "05_kunut_dualari_allahummeiyyake.mp3",
+   "boyut": 779162
+  },
+  {
+   "asil": "06_kunut_dualari_allahummeinna.mp3",
+   "dosya": "06_kunut_dualari_allahummeinna.mp3",
+   "boyut": 1023250
+  },
+  {
+   "asil": "07_Rabbena_Duasi.mp3",
+   "dosya": "07_Rabbena_Duasi.mp3",
+   "boyut": 973095
+  },
+  {
+   "asil": "08_rabbenagfirli_duasi.mp3",
+   "dosya": "08_rabbenagfirli_duasi.mp3",
+   "boyut": 196859
+  },
+  {
+   "asil": "09_ezan_duasi.mp3",
+   "dosya": "09_ezan_duasi.mp3",
+   "boyut": 506235
+  },
+  {
+   "asil": "Bakara_255_Ayetelkursi.mp3",
+   "dosya": "Bakara_255_Ayetelkursi.mp3",
+   "boyut": 1118459
+  }
+ ]
+}
