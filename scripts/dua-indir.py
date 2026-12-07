@@ -27,7 +27,7 @@ def al(url, deneme=4):
 def sec(dosyalar, onek):
     mp3 = [f for f in dosyalar if f['name'].lower().endswith('.mp3')]
     if onek != '*':
-        mp3 = [f for f in mp3 if re.match(re.escape(onek) + r'\b', os.path.basename(f['name']))]
+        mp3 = [f for f in mp3 if re.match(re.escape(onek) + r'(?!\d)', os.path.basename(f['name']))]
     gruplar = {}
     for f in mp3:  # aynı sesin türevlerini (ör. _64kb) bir araya topla
         anahtar = re.sub(r'(_vbr|_64kb|_128kb)?\.mp3$', '', f['name'], flags=re.I)
@@ -49,6 +49,8 @@ def main():
             'yukleyen': meta.get('metadata', {}).get('creator'),
             'not': k.get('not'),
             'dosyalar': [],
+            # kaynakta neler var (indirilmeyenler dahil): plan yaparken bakmak için
+            'hepsi': sorted(f['name'] for f in meta.get('files', []) if f['name'].lower().endswith('.mp3')),
         }
         print(f"== {k['ad']}: {bilgi['baslik']} ({len(meta.get('files', []))} dosya)", flush=True)
         for onek in k['dosyalar']:

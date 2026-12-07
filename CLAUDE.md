@@ -331,7 +331,9 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
   (dokununca Hüdhüd "Bu kuş İhlas'ı ezberlediğin gün geldi, bir dinleyelim mi?" der: tatlı bir tekrar kapısı).
   - **Görsel örnek (7 Aralık 2026, kullanıcı istedi; kod depoda değil, yalnız deneme):** az köşeli 3B hüthüt (duruş,
     gagalama, uçuş; atlıkarınca/kaydırak çatısına, trambolin çemberine, çite konmuş, çimende gagalayan, havada sürü) ve
-    karşılaştırma için aynı yerde Canva resmi (2B, kameraya dönük). Kullanıcının seçimi bekleniyor. Denemedeki 3B kuş
+    karşılaştırma için aynı yerde Canva resmi (2B, kameraya dönük). **Karar (7 Aralık 2026): şimdilik eklenmiyor.**
+    Kullanıcı 3B kuşu beğenmedi; Canva resmini beğendi ama resim çoğu hareketi (gagalama, dönme, her yönden görünme)
+    yapamıyor, 3B'si ise ağır olur. Fikir ileride yeniden açılabilir. Denemedeki 3B kuş
     ağır (kuş başı 8 çizim / ~3.600 üçgen); oyuna girerse ~500-700 üçgene indirilmeli ve bütün kuşlar birkaç çizimde
     toplanmalı (InstancedMesh ya da tek ağ), yoksa bahçe bütçesi aşılır.
 - **Ezber (büyük başlık, şimdi değil ama planı kurulmalı):** dualar ve kısa sureler.
@@ -349,13 +351,16 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     telaffuz riski).
   - **Bulunan adaylar (7 Aralık 2026)**, `model-kaynak/dua/aday/` (her klasörde `kaynak.json`: adres, lisans). İndirme
     `data/dua-kaynak.json` → `.github/workflows/dua-sesleri.yml` → `scripts/dua-indir.py` (bulut ortamından archive.org
-    kapalı; iş akışı açık ağda indirip depoya yazar). Kullanıcıya örnekler gönderildi, **seçimi bekleniyor**.
+    kapalı; iş akışı açık ağda indirip depoya yazar; `kaynak.json` › `hepsi` kaynaktaki bütün dosyaları listeler).
     - `cocuk/`: archive.org "Çocuk sesinden sureler ve dualar - Qur'an for Kids" (CC BY-NC-ND 3.0, çocuğun adı yok).
       Sübhâneke, Ettehiyyâtü, Salli, Bârik, Rabbenâ I-II, Kunut I-II (+ Fâtiha). Ölçüm: perde ~270 Hz (gerçekten çocuk),
       müzik yok, duraklar temiz; çok yüksek kaydedilmiş (-10 LUFS), oyuna girerse -16'ya indirilmeli. Tecvidi ebeveyn dinler.
       Takımda Türkçe meal parçaları da var (indirilmedi).
-    - `yetiskin/`: archive.org "Namazda okunan dualar" (okuyan ve lisans belli değil; yankılı). Âmentü, Sübhâneke,
-      Ettehiyyâtü, Salli, Bârik, Kunut 1-2, Rabbenâ, Rabbenağfirlî, ezan duası, Âyete'l-kürsî.
+    - `yetiskin/`: archive.org "Namazda okunan dualar" (okuyan ve lisans belli değil; biraz yankılı). Sübhâneke,
+      Ettehiyyâtü, Salli, Bârik, Kunut 1-2, Rabbenâ, Rabbenağfirlî, ezan duası, Âyete'l-kürsî. Âmentü kaydı başka bir
+      sesti, kullanıcı beğenmedi, silindi. Hepsinin aynı kişi olduğu kesin değil: okuyuş perdesi 01-07 ve Âyete'l-kürsî'de
+      ~200 Hz (Sübhâneke ile aynı), 08 Rabbenağfirlî ve 09 ezan duasında ~176 Hz. Basit ses ölçümü kişiyi ayırt edemedi
+      (çocuğu bile benzer buldu); oyuna koymadan önce ebeveyn dinleyip aynı kişi mi diye onaylamalı.
     - Açık kaydı bulunamayanlar: Eûzü-Besmele, Kelime-i tevhid, yemek ve uyku duası → ebeveynin sesiyle kayıt. Kelime-i
       şehadet Ettehiyyâtü'nün sonundan kesilebilir. "Küçük Hafızlar - Çocuklar İçin Namaz Sure ve Duaları" (çocuk sesli,
       ticari, yalnız müzik uygulamalarında) indirilebilir değil.
@@ -367,9 +372,30 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     2. Namaz duaları: Sübhâneke, Ettehiyyâtü, Allahümme salli, Allahümme bârik, Rabbenâ âtinâ, Rabbenağfirlî,
        Kunut 1, Kunut 2
     3. Sureler: Fâtiha, Fîl, Kureyş, Mâûn, Kevser, Kâfirûn, Nasr, Tebbet, İhlâs, Felak, Nâs, Asr
-    4. Sonra: Âyete'l-kürsî, Âmentü, Âmenerrasûlü (Bakara 285-286)
+    4. Sonra: Âyete'l-kürsî, Âmenerrasûlü (Bakara 285-286). Âmentü listeden çıkarıldı (kullanıcı: "gerek yok").
     5. İsteğe bağlı günlük dualar (yemek, uyku duası): ebeveyn açarsa listede görünür.
-  - Hâlâ açık: ezberin bahçedeki ödülü (her ezber bir kuş mu, başka bir şey mi); bahçe kuşlarının seçimine bağlı.
+  - **Ses seçenekleri (7 Aralık 2026, kullanıcı):** Kur'an'daki iki kâri seçeneği gibi iki ses: **👧 Çocuk** (`cocuk/`
+    takımı) ve **🧔 Hoca** (`yetiskin/` takımındaki Sübhâneke'yi okuyan kişi). Bir duada seçilen ses yoksa kendiliğinden
+    öbür sese geçer (ekranda küçük not). İkisinde de yoksa: Kur'an'dan olanlarda uygulamanın kârisi (Husarî muallim),
+    diğerlerinde (Eûzü, Kelime-i tevhid/şehadet, yemek, uyku) ebeveynin kendi kaydı. Çocuk takımında kısa sureler de var
+    (01-11, hangileri olduğu `kaynak.json` › `hepsi`). Oyuna girerken sesler -16 LUFS'a indirilir, baştaki/sondaki
+    sessizlik kesilir; kelime zamanlaması yok (ileride "kaybolan kelimeler" için gerekirse elle ya da hizalamayla çıkarılır).
+  - **Ekran planı (7 Aralık 2026, taslak görsel gönderildi; kullanıcı "şu an oyuna ekleme, sadece planı oluştur" dedi).**
+    Taslaklar gerçek uygulamanın içine geçici HTML koyarak çekildi (depoda kod yok):
+    1. **Ana ekran:** "Günün görevi" ile "Bahçem" arasına üçüncü kutu **📿 Ezberim** (mor tonlu; altında şu an
+       ezberlenen ve büyüme simgesi, ör. "Sübhâneke 🌿"; ilk günlerde "yeni" rozeti). Kutular üçlü sıraya geçer.
+       Hüdhüd selamda ezberi de anar.
+    2. **Ezber rafı (📿 Ezberim ekranı):** üstte "şimdi ezberlediğin" büyük kart (ad, kaçıncı gün, 5 adım dairesi:
+       🎧 Dinle · 🧩 Parça parça · 🔗 Birleştir · 👻 Kaybolan kelimeler · 🎙️ Ezbere oku; bitenlerde ✓, sıradakinde turuncu
+       halka) ve "▶️ Devam et". Altında 3 sütunlu raf: ✨ ezberledi (onaylı, sarı), 🌳 biliyor / 👪 onayda, 🌿 şimdi (mor
+       çerçeve), 🌱 sırada (soluk). Pekiştirme zamanı gelen kartta "🔁 tekrar" rozeti. En altta simgelerin anlamı.
+    3. **Çalışma ekranı:** üstte adım çipleri (o anki adım yazılı), altında ses seçimi (👧 Çocuk sesi / 🧔 Hoca sesi),
+       okuma ekranındaki gibi mushaf kartı. "Kaybolan kelimeler" adımında bazı kelimeler soluk, bazıları kesik çizgiyle
+       saklı ("Saklı kelime: 6 · her turda biraz daha saklanır"). Düğmeler: 🎧 dinle, büyük 🎙️ kayıt, 👁️ göster.
+    4. **Ebeveyn köşesi › 📿 Ezber sekmesi:** onay bekleyen ezber (▶️ Dinle · 🌟 Onayla · 🔁 Tekrar), ezber sesi seçimi
+       (👧 Çocuk / 🧔 Hoca; "seçilen seste olmayan dua öbür sesle çalar"), sıra listesi (▲▼ ile değiştirilir, durum
+       etiketi, ✔ biliyor kutusu), "Günlük dualar (yemek, uyku)" anahtarı (kapalıysa listede görünmez).
+  - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok; başka bir ödül düşünülmeli).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.

@@ -1,17 +1,48 @@
 {
-  "_not": "Ezber için dua sesi adayları (7 Aralık 2026). Bu dosya değişince .github/workflows/dua-sesleri.yml bunları archive.org'dan indirip model-kaynak/dua/aday/ içine koyar. Uygulamaya girmez; ebeveyn dinleyip seçer.",
+  "_not": "Ezber için dua sesi adayları (7 Aralık 2026). Bu dosya değişince .github/workflows/dua-sesleri.yml bunları archive.org'dan indirip model-kaynak/dua/aday/ içine koyar (var olan yeniden indirilmez; kaynak.json'da 'hepsi' = kaynaktaki bütün mp3'ler). Uygulamaya girmez.",
   "kaynaklar": [
     {
       "ad": "cocuk",
       "item": "SureVeDua_SurahDuas",
-      "not": "Çocuk sesinden sureler ve dualar - Qur'an for Kids (archive.org, CC BY-NC-ND 3.0, okuyan çocuğun adı yok)",
-      "dosyalar": ["01", "20", "22", "24", "26", "28", "29", "31", "33"]
+      "not": "Çocuk sesinden sureler ve dualar - Qur'an for Kids (archive.org, CC BY-NC-ND 3.0, okuyan çocuğun adı yok). Kısa sureler 01-11, dualar 20-33 (aradaki tek sayılar Türkçe meal, indirilmez).",
+      "dosyalar": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "20",
+        "22",
+        "24",
+        "26",
+        "28",
+        "29",
+        "31",
+        "33"
+      ]
     },
     {
       "ad": "yetiskin",
       "item": "NAMAZ_DUALARI_539",
-      "not": "Namazda okunan dualar (archive.org, ~2014, okuyan belli değil, lisans yazılmamış)",
-      "dosyalar": ["*"]
+      "not": "Namazda okunan dualar (archive.org, ~2014, okuyan ve lisans belli değil). Kullanıcı Sübhâneke'yi okuyan sesi beğendi; Âmentü (00, başka ses) kullanıcının isteğiyle çıkarıldı.",
+      "dosyalar": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "Bakara_255"
+      ]
     }
   ]
 }
