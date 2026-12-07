@@ -15,6 +15,7 @@ bu betik o anı ölçer.
 """
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,9 +63,17 @@ def indir(url, yol):
             time.sleep(2 * 2**deneme)
 
 
+def ffmpeg():
+    if shutil.which('ffmpeg'):
+        return 'ffmpeg'
+    import imageio_ffmpeg  # GitHub Actions: pip install imageio-ffmpeg
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def coz(yol):
     ham = subprocess.run(
-        ['ffmpeg', '-v', 'error', '-i', str(yol), '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'],
+        [ffmpeg(), '-v', 'error', '-i', str(yol), '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'],
         check=True, capture_output=True,
     ).stdout
     return np.frombuffer(ham, dtype=np.int16).astype(np.float32) / 32768
