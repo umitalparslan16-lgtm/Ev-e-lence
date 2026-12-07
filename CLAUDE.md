@@ -360,7 +360,11 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       Ettehiyyâtü, Salli, Bârik, Kunut 1-2, Rabbenâ, Rabbenağfirlî, ezan duası, Âyete'l-kürsî. Âmentü kaydı başka bir
       sesti, kullanıcı beğenmedi, silindi. Hepsinin aynı kişi olduğu kesin değil: okuyuş perdesi 01-07 ve Âyete'l-kürsî'de
       ~200 Hz (Sübhâneke ile aynı), 08 Rabbenağfirlî ve 09 ezan duasında ~176 Hz. Basit ses ölçümü kişiyi ayırt edemedi
-      (çocuğu bile benzer buldu); oyuna koymadan önce ebeveyn dinleyip aynı kişi mi diye onaylamalı.
+      (çocuğu bile benzer buldu). Kullanıcı dinledi: **Rabbenâ (07) aynı hoca; 08 Rabbenağfirlî başka ses ve okuyuşu
+      yanlış → silindi.** Yerine 07'nin son bölümü (43.7 sn → son, ~17 sn) `07d_Rabbenagfirli_hoca_kesit.mp3` olarak
+      kesildi: kelime ritmi karşılaştırmasında (MFCC + DTW) 08'e en yakın bölüm buydu ve Rabbenağfirlî genelde Rabbenâ
+      âtinâ'dan sonra okunur. **Kullanıcının kulakla onayı bekleniyor.** 07'nin başındaki ~5 sn'lik bölümün ne olduğu
+      bilinmiyor; 09 ezan duası da büyük ihtimalle başka ses (listede yok).
     - Açık kaydı bulunamayanlar: Eûzü-Besmele, Kelime-i tevhid, yemek ve uyku duası → ebeveynin sesiyle kayıt. Kelime-i
       şehadet Ettehiyyâtü'nün sonundan kesilebilir. "Küçük Hafızlar - Çocuklar İçin Namaz Sure ve Duaları" (çocuk sesli,
       ticari, yalnız müzik uygulamalarında) indirilebilir değil.
@@ -396,6 +400,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     4. **Ebeveyn köşesi › 📿 Ezber sekmesi:** onay bekleyen ezber (▶️ Dinle · 🌟 Onayla · 🔁 Tekrar), ezber sesi seçimi
        (👧 Çocuk / 🧔 Hoca; "seçilen seste olmayan dua öbür sesle çalar"), sıra listesi (▲▼ ile değiştirilir, durum
        etiketi, ✔ biliyor kutusu), "Günlük dualar (yemek, uyku)" anahtarı (kapalıysa listede görünmez).
+  - **Adım sayısı (7 Aralık 2026):** kullanıcı 5 adımı fazla buldu, "3 ya da 4'e düşse daha mı iyi" diye sordu. Önerim
+    **3 adım**: 1) 🎧 Dinle ve tekrarla (parça parça; Hüdhüd/okuyucu bir parça okur, çocuk tekrarlar, her yeni parça
+    öncekilere eklenerek okunur: birleştirme ayrı adım değil, kendiliğinden), 2) 👻 Saklı kelimeler (yazı tur tur azalır),
+    3) 🎙️ Ezbere oku (yazı gizli, kayıt, ebeveyn onayı 🌟). Çok kısa olanlarda (Eûzü-Besmele, Kelime-i tevhid) 2. adım
+    atlanır. Pekiştirme adım sayılmaz, raftaki "🔁 tekrar" rozetiyle gelir. **Kullanıcının kararı bekleniyor;** taslak
+    görsel 5 adımlıydı, karardan sonra yeniden çizilir.
   - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok; başka bir ödül düşünülmeli).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
