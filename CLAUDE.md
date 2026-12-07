@@ -345,8 +345,20 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
   - Ses: sureler ve Kur'an'dan olan dualar (Rabbena âtinâ = Bakara 201, Rabbenağfirlî = İbrahim 41, Âyete'l-kürsî = Bakara
     255) uygulamadaki Husarî/Minşâvî muallim okuyuşundan, kelime zamanlamaları hazır (quran-align). Kur'an dışı dualar
     (Sübhâneke, Ettehiyyâtü, Salli-Bârik, Kunut, Âmentü): kullanıcı internetten güzel, çocuklara uygun, mümkünse **çocuk
-    sesli** kayıt bulunmasını istedi ("telif hakkı için çok korkma"); araştırılıyor (7 Aralık 2026). Bulunamazsa ebeveynin
-    sesi ya da kullanıcının vereceği bir hoca kaydı. ElevenLabs ile üretmek uygun değil (kutsal metin, telaffuz riski).
+    sesli** kayıt bulunmasını istedi ("telif hakkı için çok korkma"). ElevenLabs ile üretmek uygun değil (kutsal metin,
+    telaffuz riski).
+  - **Bulunan adaylar (7 Aralık 2026)**, `model-kaynak/dua/aday/` (her klasörde `kaynak.json`: adres, lisans). İndirme
+    `data/dua-kaynak.json` → `.github/workflows/dua-sesleri.yml` → `scripts/dua-indir.py` (bulut ortamından archive.org
+    kapalı; iş akışı açık ağda indirip depoya yazar). Kullanıcıya örnekler gönderildi, **seçimi bekleniyor**.
+    - `cocuk/`: archive.org "Çocuk sesinden sureler ve dualar - Qur'an for Kids" (CC BY-NC-ND 3.0, çocuğun adı yok).
+      Sübhâneke, Ettehiyyâtü, Salli, Bârik, Rabbenâ I-II, Kunut I-II (+ Fâtiha). Ölçüm: perde ~270 Hz (gerçekten çocuk),
+      müzik yok, duraklar temiz; çok yüksek kaydedilmiş (-10 LUFS), oyuna girerse -16'ya indirilmeli. Tecvidi ebeveyn dinler.
+      Takımda Türkçe meal parçaları da var (indirilmedi).
+    - `yetiskin/`: archive.org "Namazda okunan dualar" (okuyan ve lisans belli değil; yankılı). Âmentü, Sübhâneke,
+      Ettehiyyâtü, Salli, Bârik, Kunut 1-2, Rabbenâ, Rabbenağfirlî, ezan duası, Âyete'l-kürsî.
+    - Açık kaydı bulunamayanlar: Eûzü-Besmele, Kelime-i tevhid, yemek ve uyku duası → ebeveynin sesiyle kayıt. Kelime-i
+      şehadet Ettehiyyâtü'nün sonundan kesilebilir. "Küçük Hafızlar - Çocuklar İçin Namaz Sure ve Duaları" (çocuk sesli,
+      ticari, yalnız müzik uygulamalarında) indirilebilir değil.
   - Metin: Kur'an'dan olanlar Tanzil metninden; diğerleri kullanıcının kitabından, her metni kullanıcı onaylar.
   - **Kararlar (7 Aralık 2026, kullanıcı):** klasik liste konur, **sırayı ebeveyn Ebeveyn köşesinden değiştirir**
     ("sıralamasını biz düzenleriz"). Duaların altında **Türkçe okunuş yazmaz**. Ezberin kendisi henüz yapılmayacak
