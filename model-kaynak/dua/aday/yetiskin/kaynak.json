@@ -4,7 +4,7 @@
  "baslik": "NAMAZDA OKUNAN DUALAR",
  "lisans": null,
  "yukleyen": null,
- "not": "Namazda okunan dualar (archive.org, ~2014, okuyan ve lisans belli değil). Kullanıcı Sübhâneke'yi okuyan sesi beğendi; Âmentü (00, başka ses) kullanıcının isteğiyle çıkarıldı.",
+ "not": "Namazda okunan dualar (archive.org, ~2014, okuyan ve lisans belli değil). Kullanıcı Sübhâneke'yi okuyan sesi beğendi; Âmentü (00, başka ses) kullanıcının isteğiyle çıkarıldı. 08 Rabbenağfirlî de başka bir sesti ve okuyuşu yanlıştı (kullanıcı), silindi; yerine 07 Rabbenâ kaydının son bölümü (43.7 sn → son) aynı hocanın Rabbenağfirlî adayı olarak kesildi: 07d_Rabbenagfirli_hoca_kesit.mp3.",
  "dosyalar": [
   {
    "asil": "01_Subhaneke_Duasi.mp3",
@@ -40,11 +40,6 @@
    "asil": "07_Rabbena_Duasi.mp3",
    "dosya": "07_Rabbena_Duasi.mp3",
    "boyut": 973095
-  },
-  {
-   "asil": "08_rabbenagfirli_duasi.mp3",
-   "dosya": "08_rabbenagfirli_duasi.mp3",
-   "boyut": 196859
   },
   {
    "asil": "09_ezan_duasi.mp3",
