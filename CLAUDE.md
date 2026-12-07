@@ -387,6 +387,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     sessizlik kesilir; kelime zamanlaması yok (ileride "kaybolan kelimeler" için gerekirse elle ya da hizalamayla çıkarılır).
   - **Ekran planı (7 Aralık 2026, taslak görsel gönderildi; kullanıcı "şu an oyuna ekleme, sadece planı oluştur" dedi).**
     Taslaklar gerçek uygulamanın içine geçici HTML koyarak çekildi (depoda kod yok):
+    (Aşağıdaki 2. ve 3. madde ilk 5 adımlı taslağı anlatıyor; adımlar artık yukarıdaki 3 adım.)
     1. **Ana ekran:** "Günün görevi" ile "Bahçem" arasına üçüncü kutu **📿 Ezberim** (mor tonlu; altında şu an
        ezberlenen ve büyüme simgesi, ör. "Sübhâneke 🌿"; ilk günlerde "yeni" rozeti). Kutular üçlü sıraya geçer.
        Hüdhüd selamda ezberi de anar.
@@ -404,8 +405,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     **3 adım**: 1) 🎧 Dinle ve tekrarla (parça parça; Hüdhüd/okuyucu bir parça okur, çocuk tekrarlar, her yeni parça
     öncekilere eklenerek okunur: birleştirme ayrı adım değil, kendiliğinden), 2) 👻 Saklı kelimeler (yazı tur tur azalır),
     3) 🎙️ Ezbere oku (yazı gizli, kayıt, ebeveyn onayı 🌟). Çok kısa olanlarda (Eûzü-Besmele, Kelime-i tevhid) 2. adım
-    atlanır. Pekiştirme adım sayılmaz, raftaki "🔁 tekrar" rozetiyle gelir. **Kullanıcının kararı bekleniyor;** taslak
-    görsel 5 adımlıydı, karardan sonra yeniden çizilir.
+    atlanır. Pekiştirme adım sayılmaz, raftaki "🔁 tekrar" rozetiyle gelir. **Kullanıcı onayladı: "3 adım olsun"**;
+    taslak yeniden çizildi (6 ekran): ana ekran, raf (3 adım dairesi), ebeveyn köşesi ve her adımın ekranı.
+    Adım 1'de üstte parça numaraları (bitenler yeşil, yeni parça turuncu halkalı), öğrenilen ayetler koyu, yeni parça
+    sarı zeminli, sonrakiler çok soluk; düğmeler 🎧 · 🎙️ · ▶️ (sonraki parça). Adım 2 saklı kelimeler (önceki taslaktaki
+    gibi). Adım 3'te bütün kelimeler kesik çizgiyle gizli, yalnız ayet numaraları görünür, kart kayıt sırasında kırmızı
+    çerçeveli; 👁️ ile tek kelimeye bakılabilir; kayıt bitince ebeveyn onayına gider.
   - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok; başka bir ödül düşünülmeli).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
