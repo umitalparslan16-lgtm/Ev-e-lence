@@ -112,5 +112,41 @@
   "model": "eleven_text_to_sound_v3",
   "sure": 1.0,
   "etki": 0.6
+ },
+ "kay-1.mp3": {
+  "tarif": "A child sliding down a smooth plastic playground slide: one short light friction whoosh, playful and soft, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
+ },
+ "kay-2.mp3": {
+  "tarif": "A child sliding down a smooth plastic playground slide: one short light friction whoosh, playful and soft, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
+ },
+ "boing-1.mp3": {
+  "tarif": "A gentle springy trampoline bounce: one soft stretchy boing of a trampoline mat with a faint spring creak, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 0.8,
+  "etki": 0.6
+ },
+ "boing-2.mp3": {
+  "tarif": "A gentle springy trampoline bounce: one soft stretchy boing of a trampoline mat with a faint spring creak, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 0.8,
+  "etki": 0.6
+ },
+ "toplar-1.mp3": {
+  "tarif": "A child jumping into a ball pit: a short burst of many light hollow plastic balls rustling and clacking together, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
+ },
+ "toplar-2.mp3": {
+  "tarif": "A child jumping into a ball pit: a short burst of many light hollow plastic balls rustling and clacking together, close up, isolated on a completely silent background, studio-clean, no voices, no ambience, no music, no hum, no hiss",
+  "model": "eleven_text_to_sound_v3",
+  "sure": 1.2,
+  "etki": 0.6
  }
 }
