@@ -412,7 +412,13 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     sarı zeminli, sonrakiler çok soluk; düğmeler 🎧 · 🎙️ · ▶️ (sonraki parça). Adım 2 saklı kelimeler (önceki taslaktaki
     gibi). Adım 3'te bütün kelimeler kesik çizgiyle gizli, yalnız ayet numaraları görünür, kart kayıt sırasında kırmızı
     çerçeveli; 👁️ ile tek kelimeye bakılabilir; kayıt bitince ebeveyn onayına gider.
-  - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok; başka bir ödül düşünülmeli).
+  - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok). 7 Aralık 2026'da kullanıcıya önerilenler (karar
+    bekleniyor): 1) **Ezber ağaçları / "Dua bahçesi"**: her ezber bahçede kendi fidanıyla başlar, adımlarla büyür, onaylanınca
+    çiçek/meyve açıp parıldar (raftaki 🌱🌿🌳✨ bahçede gerçek olur), tabelada adı; dokununca Hüdhüd o duayı çaldırır
+    (doğal tekrar kapısı). 2) **Yalnız ezberle açılan özel eşyalar** (ör. 3 ezber şadırvan, 6 nilüfer + köprü, 10 kameriye,
+    bütün namaz duaları gökkuşağı). 3) **Büyük yıldız ödülü** (ör. 5 🌟 + 5 ⭐). 4) **Ezber yolu**: her ezber yola bir
+    fener/çiçek kemeri ekler. 5) Kedi ve dostların kutlaması + yalnız ezberle gelen kedi süsü. Önerim: 1 + 2, yanında
+    biraz 3. Ağaçlar az köşeli ve tek ağda birleşik olmalı (20+ ezberde de bütçe aşılmasın).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
