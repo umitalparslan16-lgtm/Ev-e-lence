@@ -1,0 +1,40 @@
+name: Kârinin bitiş anları (everyayah)
+
+# Ayet listesi (src/data/quran.json) ya da ölçüm betiği değişince kâri seslerinin zarfı çıkarılır ve kârinin
+# okumayı bitirdiği an hesaplanıp depoya yazılır (src/data/kari-bitis.json). Dinle ekranı ayeti o anda
+# "dinlendi" sayar. Bulut ortamından everyayah'a ulaşılamadığı için ölçüm burada yapılır.
+on:
+  push:
+    branches: [ccr-fdbb5702-f2x808]
+    paths: ['src/data/quran.json', 'scripts/kari-bitis.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kari-bitis
+  cancel-in-progress: false
+
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Araçlar
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          python3 -c "import numpy" 2>/dev/null || pip install -q numpy
+      - name: Zarf (sesleri indir, ölç)
+        run: python3 scripts/kari-bitis.py --zarf
+      - name: Kârinin bitişi
+        run: python3 scripts/kari-bitis.py
+      - name: Depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add model-kaynak/kari-analiz src/data/kari-bitis.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Kârinin bitiş anları (everyayah ölçümü, otomatik)"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push && exit 0; sleep 5; done
+          exit 1
