@@ -1,0 +1,34 @@
+name: Dua sesi adayları (archive.org)
+
+# data/dua-kaynak.json değişince dua sesi adayları archive.org'dan indirilip depoya kaydedilir
+# (model-kaynak/dua/aday/). Uygulamaya girmez; ebeveyn dinleyip seçer. Bulut ortamından archive.org'a
+# ulaşılamadığı için indirme burada yapılır.
+on:
+  push:
+    branches: [ccr-fdbb5702-f2x808]
+    paths: ['data/dua-kaynak.json', 'scripts/dua-indir.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dua-sesleri
+  cancel-in-progress: false
+
+jobs:
+  indir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Adayları indir
+        run: python3 scripts/dua-indir.py
+      - name: Depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add model-kaynak/dua/aday
+          if git diff --cached --quiet; then echo "Yeni dosya yok"; exit 0; fi
+          git commit -m "Dua sesi adayları (archive.org, otomatik)"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push && exit 0; sleep 5; done
+          exit 1
