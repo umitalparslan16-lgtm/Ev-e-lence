@@ -363,7 +363,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       (çocuğu bile benzer buldu). Kullanıcı dinledi: **Rabbenâ (07) aynı hoca; 08 Rabbenağfirlî başka ses ve okuyuşu
       yanlış → silindi.** Yerine 07'nin son bölümü (43.7 sn → son, ~17 sn) `07d_Rabbenagfirli_hoca_kesit.mp3` olarak
       kesildi: kelime ritmi karşılaştırmasında (MFCC + DTW) 08'e en yakın bölüm buydu ve Rabbenağfirlî genelde Rabbenâ
-      âtinâ'dan sonra okunur. **Kullanıcının kulakla onayı bekleniyor.** 07'nin başındaki ~5 sn'lik bölümün ne olduğu
+      âtinâ'dan sonra okunur. **Kullanıcı dinledi, onayladı: doğru, aynı hoca.** Hoca sesinde Rabbenağfirlî bu kesit; Rabbenâ
+      âtinâ için 07'nin bu kesitten önceki kısmı kullanılır (oyuna girerken ayrıca kesilir). 07'nin başındaki ~5 sn'lik bölümün ne olduğu
       bilinmiyor; 09 ezan duası da büyük ihtimalle başka ses (listede yok).
     - Açık kaydı bulunamayanlar: Eûzü-Besmele, Kelime-i tevhid, yemek ve uyku duası → ebeveynin sesiyle kayıt. Kelime-i
       şehadet Ettehiyyâtü'nün sonundan kesilebilir. "Küçük Hafızlar - Çocuklar İçin Namaz Sure ve Duaları" (çocuk sesli,
