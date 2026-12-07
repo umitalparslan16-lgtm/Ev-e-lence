@@ -62,6 +62,17 @@ test('deneme sayfası: resimli kuşlar çizilir, kareler yüklenir, konuşur, u�
   await waitFrame(page, /^uc[12]$/, 'dokununca havalanmalı');
   await page.waitForFunction(() => document.querySelector('.dn-big .hh2d-b').dataset.f.match(/^(dur|kirp)$/), null, { timeout: 6000 });
   assert.equal((await frames(page)).length, 3);
+
+  // Kendiliğinden küçük bir zıplamanın ortasında dokununca da havalanır (7 Aralık 2026: dokunuş yok sayılıyordu;
+  // bulut yavaş çizdiği için zıplama uzun sürüyor, ses testi bu yüzden bir kez kırıldı)
+  await page.$eval('.dn-big .hh2d', (e) => e.kus.hop());
+  assert.equal(await page.$eval('.dn-big .hh2d', (e) => e.kus.busy), true, 'zıplıyor olmalı');
+  await page.dispatchEvent('.dn-big .hh2d', 'pointerdown');
+  await page
+    .waitForFunction(() => /^uc[12]$/.test(document.querySelector('.dn-big .hh2d-b').dataset.f), null, { timeout: 6000 })
+    .catch(() => assert.fail('zıplarken dokununca da havalanmalı'));
+  await page.waitForFunction(() => document.querySelector('.dn-big .hh2d-b').dataset.f.match(/^(dur|kirp)$/), null, { timeout: 6000 });
+  assert.equal(await page.$eval('.dn-big .hh2d', (e) => e.kus.busy), false, 'konunca yeniden dokunulabilmeli');
   assert.deepEqual(page.errors, []);
 });
 

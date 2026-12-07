@@ -34,6 +34,7 @@ class Kus {
   private talking = false;
   private flying = false;
   private busy = false; // uçuş/zıplama sürüyor
+  private zipla: Animation | null = null; // kendiliğinden küçük zıplama (dokununca yarıda kesilir)
   private kare: Kare = 'dur';
   private flapT = 0;
   private alive = true;
@@ -130,7 +131,7 @@ class Kus {
   private hop() {
     if (this.busy) return;
     this.busy = true;
-    this.anim(
+    const a = (this.zipla = this.anim(
       this.g,
       [
         { transform: 'translateY(0) scale(1, 1)' },
@@ -140,10 +141,13 @@ class Kus {
         { transform: 'translateY(0) scale(1, 1)' },
       ],
       { duration: 520, easing: 'ease-in-out' }
-    ).finished.then(
-      () => (this.busy = false),
-      () => (this.busy = false)
-    );
+    ));
+    const bitti = () => {
+      if (this.zipla !== a) return; // dokununca kesildi: kuş artık havalanıyor
+      this.zipla = null;
+      this.busy = false;
+    };
+    a.finished.then(bitti, bitti);
   }
 
   /** Ekranın kenarından uçarak gelip konar. */
@@ -230,6 +234,13 @@ class Kus {
 
   /** Dokunuldu: havalanıp küçük bir tur atar (ya da zıplar). */
   poke() {
+    // küçük zıplamanın ortasında dokununca da karşılık versin (çocuk dokundu, bir şey olmadı demesin)
+    if (this.zipla) {
+      const a = this.zipla;
+      this.zipla = null;
+      this.busy = false;
+      a.cancel();
+    }
     if (this.busy || this.flying) return;
     otus();
     if (!this.o.fly) return this.hop();
@@ -282,6 +293,7 @@ export function HudhudResim({
   useEffect(() => {
     kus.current = new Kus(host.current!, g.current!, b.current!, { size, fly: canFly, flip });
     kus.current.set({ talking, flying });
+    (host.current as HTMLElement & { kus?: Kus }).kus = kus.current; // testler için (bahçedeki .g3d.world gibi)
     return () => {
       kus.current?.dispose();
       kus.current = null;

@@ -170,6 +170,8 @@ Kullanıcı **B'yi istiyor**, ama telefon kasacaksa A da olur dedi. Konuşulan y
   - Hareketler: CSS nefes/sallanma, konuşurken gaga karesi 70-170 ms'de bir değişir + baş sallama, 2-5 sn'de bir göz
     kırpma, ara sıra zıplama, uçarak gelme (10 sn'de bir), dokununca havalanıp tur, `flying` iken havada kanat çırpma
     (iki kare, 105 ms). Hepsi `transform` + kare değiştirme; WebGL yok. Özellikler: size, talking, flip, fly, flying.
+    Kendiliğinden zıplarken dokununca da havalanır (7 Aralık 2026; önceden dokunuş yok sayılıyordu, ses testi bulutta bu
+    yüzden bir kez kırıldı). Testler kuşa `.hh2d` öğesinin `kus` alanıyla ulaşır (bahçedeki `.g3d.world` gibi).
   - Kuş kendiliğinden sağa bakar (`flip` ile sola); rehberde konuşma balonuna dönük durur.
   - Canva tam boy dosyayı buradan indirtmiyor (media.canva.com kapalı, yalnız 200 px önizleme). Çalışan yol: kullanıcı
     indirip GitHub'da `model-kaynak/...` klasörüne yükler (bağlantı: `github.com/<depo>/upload/<dal>/<klasör>`;
