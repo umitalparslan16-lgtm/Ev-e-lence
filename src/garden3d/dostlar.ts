@@ -38,6 +38,10 @@ export abstract class Dost {
   tepe() {
     return this.group.position.clone().setY(0.9);
   }
+  /** Dokunulacak nokta (testler): gövdenin üstü. */
+  dokun() {
+    return this.group.position.clone().setY(0.2);
+  }
   abstract update(dt: number, t: number): void;
   /** Doğuş: zıplayarak büyüme. */
   protected olcek(t: number) {
@@ -784,5 +788,8 @@ export class Keci extends Dost {
   }
   tepe() {
     return this.group.position.clone().setY(0.95);
+  }
+  dokun() {
+    return this.group.position.clone().setY(0.4 + this.govde.position.y); // gövde bacakların üstünde
   }
 }

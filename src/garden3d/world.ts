@@ -1930,7 +1930,7 @@ export class World {
     else if (what === 'oyun') p.copy(this.oyunlar.get(ad)!.group.position).setY(0.45);
     else if (what === 'cit') new THREE.Box3().setFromObject(this.citler.get(ad)!.group).getCenter(p); // süsün ortası
     else if (what === 'avlu') p.copy(this.avlular.get(ad)!.dokun());
-    else if (what === 'dost') p.copy(this.dostlar.get(ad)!.group.position).setY(0.2);
+    else if (what === 'dost') p.copy(this.dostlar.get(ad)!.dokun());
     else if (what === 'pond') p.set(POND.x - 0.3, 0.05, POND.z + 0.25); // ördeklerin yolundan uzak bir nokta
     else if (what === 'cat') this.cat.group.getWorldPosition(p).setY(p.y + 0.3);
     else this.kids.find((k) => k.name === what)!.group.getWorldPosition(p).setY(p.y + 0.6);

@@ -219,6 +219,8 @@ test('yeni dostlar ve süsler: keçi ağıla, japon balıkları gölete gelir; k
   const dostlar = await page.$eval('.g3d', (e) => [...e.world.dostlar.keys()].sort());
   assert.deepEqual(dostlar, ['japon', 'keci']);
   await page.waitForTimeout(3000);
+  // keçi dursun: bulutta kare hızı düşük, hoplayıp yürüyen keçiye dokunuş bazen kaçıyor (dokunuşun kendisi denetlenir)
+  await page.$eval('.g3d', (e) => Object.assign(e.world.dostlar.get('keci'), { hedef: null, bekle: 999, ot: 0, hop: { t0: -10, n: 0, don: false } }));
   const p = await bahceNokta(page, 'dost', { ad: 'keci', hedef: { type: 'dost', name: 'keci' } });
   await page.mouse.click(p.x, p.y);
   await page.waitForSelector('.g3d-float.heart', { timeout: 3000 });
