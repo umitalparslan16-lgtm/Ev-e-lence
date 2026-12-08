@@ -26,7 +26,10 @@
       "cezimSoru": 1,
       "seddeSoru": 1,
       "dogru2": 2,
-      "okuBitti": 1
+      "okuBitti": 1,
+      "ezt_amenerrasulu": 1,
+      "avluPiknik": 1,
+      "avluCesme": 1
     }
   },
   "retry_budget": 30,
