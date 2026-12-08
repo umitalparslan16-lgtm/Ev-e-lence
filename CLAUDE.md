@@ -42,7 +42,7 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
     everyayah buluttan kapalı; `src/data/quran.json` değişince yeniden ölçer, zarf `model-kaynak/kari-analiz/`).
     Ölçülmemiş dosyada Husarî için son kelimenin zamanı, Minşâvî için dosyanın sonu kullanılır. Minşâvî'de sınır perdeyle
     bulunur (kâri ~160-240 Hz, çocuk korosu ~320-450 Hz); kâriyi kesmemek için en geç güvenli nokta seçilir, 4 dosyada
-    (002009, 002015, 002020, 002024) çocuk tekrarı güvenle ayrılamadı. Minşâvî'nin bazı dosyaları Husarî'ninkinden çok
+    (002009, 002015, 002020, 002024; 8 Aralık 2026'da yeni duraklarda 002026, 002028, 002029, 002032) çocuk tekrarı güvenle ayrılamadı. Minşâvî'nin bazı dosyaları Husarî'ninkinden çok
     uzun (ör. 002018: 70 sn, Husarî 14 sn); dosya başka ayetleri de içeriyor olabilir, dinlenip bakılmadı.
   - Günlük süre dolunca gelen "mola" cümlesi kıraat çalarken ya da kayıt sürerken bekler (Hüdhüd konuşunca kıraat durur,
     ayet yarıda kalıyordu; uzun Minşâvî kayıtlarında görev bu yüzden de sayılmayabiliyordu). `kiraatAn` (audio.ts).
@@ -138,6 +138,8 @@ telefona yüklenmezler.
   Üçgen payı az (~14 bin): yeni şeyler az köşeli, süsler gölgesiz; gerekirse başka yerden tasarruf et, bütçeyi büyütme.
   **Redmi'de denendi (7 Aralık 2026, kullanıcı: "akıcı"):** 159 çizim / 151 bin üçgenlik dolu bahçe telefonda akıcı.
   Bütçeyi büyütmek gerekirse bu ölçüm dayanaktır; yine de önce kullanıcıya sorup telefonda yeniden denetmeden büyütme.
+- **Hızlandırılmış beklemeler bulutta yarışır:** ezber testlerinde "Senin sıran" halkası `__ezHiz = 0.05` ile 0.15 sn'de
+  dolar; "henüz kapalı" gibi bir ara hâli denetleyen test o an için hızı 1 yapmalı (8 Aralık 2026'da yalnız bulutta kırıldı).
 - **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
   0.05 sn ilerler. Çocuğun yürüyüp bir yere varmasını bekleyen testler gerçek saniyeyle değil oyunun saatiyle
   (`world.time`) beklemeli (6 Aralık 2026'da sulama sesi testi yalnız bulutta, bu yüzden kırıldı).
