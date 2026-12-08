@@ -25,7 +25,10 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 4. Kullanıcıya **Chrome site verilerini silmesini söyleme**: çocuğun bütün ilerlemesi silinir.
 5. Göçlerde (migration) ve kural değişikliklerinde **çocuğun yıldızı asla azaltılmaz.**
 6. **Telefon kasmamalı.** Performans en üst öncelik; her 3B ekleme Redmi 12 Plus düşünülerek yapılır.
-7. ElevenLabs kredisi az (Starter planı, ayda ~30.500 karakter). Gereksiz ses üretme; önce `--plan` ile say.
+7. ElevenLabs: 8 Aralık 2026'da kullanıcı yeni hesaba geçti (**Pro**, ayda 610.000 kredi, her ayın ~8'inde yenilenir).
+   Kredi artık bol, yine de gereksiz ses üretme; önce `--plan` ile say. GitHub secret ve Claude'un ElevenLabs bağlantısı
+   yeni hesapta. Anahtarı denetlemek için `.github/workflows/elevenlabs-dene.yml` (elle ya da dosya değişince; "Merhaba."
+   ~4 kredi). Anahtarda `user_read` izni yok (hesap bilgisi iş akışından okunamaz; kredi Claude bağlantısından görülür).
 8. `npx prettier` çalıştırma (bütün dosyaları yeniden biçimlendiriyor).
 9. Çocuğun adının ses dosyalarında herkese açık olması kabul edildi.
 10. Kullanıcı "şimdi yapma, sadece düşünüyoruz" dediğinde kod yazma; fikri aşağıdaki listeye not et.
@@ -498,9 +501,9 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       (Dinle'deki ders, `kiraatAn`). Dua sesleri ilk ezberde indirilip saklanır (kurulumda hepsi inmez). Mor tema (çocuğun
       rengi). Türkçe okunuş yazılmaz.
     - **Hüdhüd'ün kısa tanıtımı** (her dua için 1-2 cümle, ör. "Sübhâneke'yi namaza başlarken okuruz"): kullanıcı istedi.
-      Cümleler `hudhud-lines.json` › `ezt_<id>` (~2.100 karakter); ElevenLabs kredisi yetmediği için `voice-config.json` ›
-      `ertele: ["ezt_"]` ile **ses üretimi ertelendi** (uygulamada balonda yazıyla görünür). Kredi yenilenince (Aralık başında
-      sıfırlanıyor; sıradaki ~4 Ocak 2027) `ertele` listesinden çıkar. Metinleri kullanıcı onaylamalı.
+      Cümleler `hudhud-lines.json` › `ezt_<id>` (~2.100 karakter); eski hesabın kredisi yetmediği için `voice-config.json` ›
+      `ertele: ["ezt_"]` ile **ses üretimi ertelendi** (uygulamada balonda yazıyla görünür). 8 Aralık 2026'dan beri kredi var
+      (yeni Pro hesap): metinleri kullanıcı onaylayınca `ertele` listesinden çıkar.
     - **Aşamalar:** 1) çekirdek: veri (metin, parçalar, sesler -16 LUFS), 📿 kutusu + raf, 3 adım, kendini dinle/gönder,
       ebeveyn onayı + sıra + ses, yıldızlar, tören, testler. 2) Dua bahçesi: yol, kemer, ağaçlar (5 aşama + LOD), 📿 sekmesi,
       dokununca dua, sulama + çocukların sulaması, "Ağacımı gör". 3) albüm, tespih, tanıtımlar (onaylanırsa), "biliyor" yolu.
