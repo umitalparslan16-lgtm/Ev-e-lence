@@ -483,7 +483,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       zorunlu hizalama; bulutta Hugging Face kapalı olduğu için GitHub'da) ve Husarî muallimin kelime zamanlarını (quran-align)
       alır: `model-kaynak/dua/hizalama/*.json`, `data/ezber-husary-zaman.json`. Sonra yerelde `python3 scripts/ezber-ses.py
       --rapor` parçaları keser (-16 LUFS) → `public/ezber/<ses>/*.mp3` ve uygulamanın verisi `src/data/ezber.json`
-      (`ses: { cocuk?, hoca? }`, her parça [dosya, baş, son]). Hizalama puanı eşiğin altındaysa o ses kullanılmaz. Surelerde
+      (`ses: { cocuk?, hoca? }`, her parça [dosya, baş, son]). Hizalama puanı eşiğin altındaysa o ses kullanılmaz (8 Aralık
+      2026'da hepsi -0.06 ile -0.27 arası, eşik -1.2). Çocuk kayıtlarının başında duanın Türkçe adı ve tekbir, bazılarının
+      sonunda ek ("bi-rahmetike yâ erhamerrâhimîn") var; hizalama ilk/son kelimeyi bazen oraya kaydırıyor. `ezber-ses.py`
+      › `duzelt` bunu konuşma bölümlerine (sessizlikle ayrılmış) göre düzeltir, `yeniden` de okuyucu durup baştan aldığında
+      parçayı ikinci okuyuştan başlatır (hoca Rabbenâ'da "ve fi'l-âhirati haseneten" iki kez okunuyor). Düzeltmeler
+      `--rapor` çıktısında yazar. Ses dosyaları toplam ~10 MB (telefon yalnız çalışılan duanınkini indirir). Surelerde
       ve kaydı olmayan Kur'an dualarında "hoca" sesi Husarî muallimdir (`husary:SSSAAA`; `scripts/fetch-audio.mjs` indirir,
       `public/ezber/husary/` depoya girmez).
     - Kurallar `src/lib/ezber.ts` (sıra, hâl, adımlar, ödüller `ODUL`/`turOdulu`, sulama `ARALIK` = 1,2,4,8,15,30,60 gün arası,

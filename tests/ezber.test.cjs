@@ -80,7 +80,8 @@ async function raf(page) {
 async function calis(page) {
   await raf(page);
   await page.click('.ez-simdi .btn');
-  await page.waitForSelector('.ezber-calis');
+  // Ekran açılır açılmaz dua bir sonraki karede başlatılır: içeriği gelene kadar bekle
+  await page.waitForSelector('.ezber-calis .ez-wrap > *');
 }
 
 /** Çalışma ekranında açık olan bölümü (1. adım planı, saklı kelimeler turu, sulama) sonuna kadar götürür. */

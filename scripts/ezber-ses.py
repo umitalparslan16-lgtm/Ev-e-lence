@@ -76,6 +76,95 @@ def aralik(kel, sure):
     return out
 
 
+HAREKE = set(chr(c) for c in range(0x064B, 0x0660)) | {"\u0670", "\u06E1", "\u06E5", "\u06E6", "\u0640", "\u0653"}
+
+
+def sade(w):
+    """Karşılaştırma için Arapça kelime: harekesiz, elif/ye/te çeşitleri bir."""
+    w = "".join(c for c in w if c not in HAREKE and c != "~")
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه"), ("ؤ", "و"), ("ئ", "ي")):
+        w = w.replace(a, b)
+    return w
+
+
+def bolum_bul(bol, t):
+    return next((i for i, (a, b) in enumerate(bol) if a - 0.05 <= t <= b + 0.05), None)
+
+
+def yay(kel, idx, a, b):
+    """idx'teki kelimeleri [a, b] aralığına eski sürelerine göre yayar."""
+    sure = [max(kel[i][2] - kel[i][1], 0.2) for i in idx]
+    t, top = a, sum(sure)
+    for i, d in zip(idx, sure):
+        u = (b - a) * d / top
+        kel[i] = [kel[i][0], round(t, 3), round(t + u, 3), kel[i][3]]
+        t += u
+
+
+def duzelt(kel, bol, rapor, ad):
+    """Hizalamanın kayıt kenarlarındaki kaymalarını konuşma bölümlerine göre düzeltir (yerinde):
+    - Baştaki kelime(ler) duanın adını söyleyen Türkçe başlığa ya da tekbire yapışmışsa (arkasından 2 sn'den uzun boşluk ve
+      başka bölüm), sonraki kelimenin bölümünün başına taşınır (önündeki çok kısa bölüm de hecenin parçası sayılır).
+    - Sondaki kelime(ler) duadan sonra okunan eke (ör. "bi-rahmetike yâ erhamerrâhimîn") kaymışsa, önceki kelimenin
+      bölümünde kalan yere taşınır.
+    - Kelime bulunduğu konuşma bölümünün dışına (sessizliğe ya da dosyanın sonuna) taşmaz."""
+    kel[:] = [list(w) for w in kel]
+    n = len(kel)
+    for k in range(1, min(4, n)):
+        bk, bo = bolum_bul(bol, kel[k][1]), bolum_bul(bol, (kel[k - 1][1] + kel[k - 1][2]) / 2)
+        if kel[k][1] - kel[k - 1][2] > 2.0 and bk is not None and bo != bk:
+            j = bk
+            while j > 0 and bol[j - 1][1] - bol[j - 1][0] < 1.0 and bol[j][0] - bol[j - 1][1] < 0.6:
+                j -= 1
+            if kel[k][1] - bol[j][0] > 0.3:
+                eski = kel[0][1]
+                yay(kel, range(k), bol[j][0], kel[k][1] - 0.05)
+                rapor.append(f"  düzeltme {ad}: baştaki {k} kelime {eski:.2f} sn'den {kel[0][1]:.2f} sn'ye")
+            break
+    for k in range(n - 1, max(0, n - 4), -1):
+        bo, bk = bolum_bul(bol, kel[k - 1][2]), bolum_bul(bol, (kel[k][1] + kel[k][2]) / 2)
+        if kel[k][1] - kel[k - 1][2] > 2.0 and bo is not None and bo != bk:
+            if bol[bo][1] - kel[k - 1][2] > 0.3:
+                eski = kel[k][1]
+                yay(kel, range(k, n), kel[k - 1][2] + 0.05, bol[bo][1])
+                rapor.append(f"  düzeltme {ad}: sondaki {n - k} kelime {eski:.2f} sn'den {kel[k][1]:.2f} sn'ye")
+            break
+    # İlk kelime bir sessizliği aşıyorsa (ör. tekbirin sonundan başlıyor) asıl bölümünün başından başlar; son kelime de
+    # sessizliği aşıyorsa kendi bölümünün sonunda biter.
+    ba, bs = bolum_bul(bol, kel[0][1]), bolum_bul(bol, kel[0][2])
+    if ba is not None and bs is not None:
+        j = bs
+        while j > 0 and bol[j - 1][1] - bol[j - 1][0] < 1.0 and bol[j][0] - bol[j - 1][1] < 0.6:
+            j -= 1  # hecenin önündeki çok kısa bölüm (ör. "Rab-") kelimeye dahil
+        if ba < j:
+            rapor.append(f"  düzeltme {ad}: ilk kelime {kel[0][1]:.2f} yerine {bol[j][0]:.2f} sn'den")
+            kel[0][1] = bol[j][0]
+    ba, bs = bolum_bul(bol, kel[-1][1]), bolum_bul(bol, kel[-1][2])
+    if ba is not None and bs is not None and bs > ba:
+        rapor.append(f"  düzeltme {ad}: son kelime {kel[-1][2]:.2f} yerine {bol[ba][1]:.2f} sn'de biter")
+        kel[-1][2] = bol[ba][1]
+    for w in kel:
+        i = bolum_bul(bol, w[1])
+        if i is not None and w[2] > bol[i][1] + 0.05 and bolum_bul(bol, w[2]) is None:
+            w[2] = bol[i][1]
+
+
+def yeniden(gruplar, bol, wh, rapor, ad):
+    """Okuyucu durup baştan almışsa (ör. hoca Rabbenâ'da "ve fi'l-âhirati haseneten"i iki kez okur) parça ikinci okuyuştan
+    başlar: parça uzun bir sessizliği aşıyor ve sessizlikten sonraki bölüm parçanın ilk kelimesiyle başlıyorsa."""
+    for g in gruplar:
+        if not g:
+            continue
+        ilk = sade(g[0][0])
+        for i, (a, b) in enumerate(bol[1:], 1):
+            if g[0][1] < bol[i - 1][1] and a - bol[i - 1][1] > 1.5 and a < g[-1][2] and i < len(wh):
+                yazi = (wh[i].get("metin") or "").split()
+                if yazi and sade(yazi[0]) == ilk:
+                    rapor.append(f"  düzeltme {ad}: '{g[0][0]}' parçası tekrar okunmuş, {g[0][1]:.2f} yerine {a:.2f} sn'den")
+                    g[0] = [g[0][0], a, g[0][2] if g[0][2] > a else a + 0.5, g[0][3]]
+                    break
+
+
 def kes(kaynak, bas, son, hedef):
     """Kaynağı [bas, son] arasından keser, -16 LUFS'a eşitler, mono mp3 yazar."""
     filt = f"atrim={bas:.3f}:{son:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,areverse,afade=t=in:d=0.12,areverse"
@@ -102,7 +191,8 @@ def kayit_sesi(ses, did, yol, uretilen, rapor):
     if best["skor"] < ESIK:
         rapor.append(f"  -> puan düşük, kullanılmadı")
         return {}
-    kel = best["kelimeler"]
+    kel = [list(w) for w in best["kelimeler"]]
+    duzelt(kel, h["bolumler"], rapor, f"{ses}/{did}")
     # Hangi duanın kelimeleri nerede: varyant adına göre
     plan = []  # (dua, kelime başlangıcı)
     ad = best["ad"]
@@ -121,8 +211,9 @@ def kayit_sesi(ses, did, yol, uretilen, rapor):
         d = DUA[hedef_dua]
         ps, i, gruplar = parcalar(d), ofs, []
         for ws, *_ in ps:
-            gruplar.append(kel[i: i + len(ws)])
+            gruplar.append([list(w) for w in kel[i: i + len(ws)]])
             i += len(ws)
+        yeniden(gruplar, h["bolumler"], h.get("whisper", []), rapor, f"{ses}/{hedef_dua}")
         ar = aralik(gruplar, h["sure"])
         bas, son = max(0.0, ar[0][0] - 0.25), min(h["sure"], ar[-1][1] + 0.35)
         src = os.path.join(ADAY, yol)
