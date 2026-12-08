@@ -10,6 +10,7 @@ import { Read } from './screens/Read';
 import { Play } from './screens/Play';
 import { Garden } from './screens/Garden';
 import { Parent } from './screens/Parent';
+import { EzberRaf, EzberCalis } from './screens/Ezber';
 
 /**
  * Günlük süreyi sayar; ayarlanan süre dolunca bir kez nazikçe mola önerir.
@@ -70,7 +71,9 @@ export function App() {
       {r.name === 'read' && <Read page={r.page} />}
       {r.name === 'play' && <Play page={r.page} />}
       {r.name === 'garden' && <Garden />}
-      {r.name === 'parent' && <Parent />}
+      {r.name === 'parent' && <Parent sekme={r.sekme} />}
+      {r.name === 'ezber' && <EzberRaf />}
+      {r.name === 'ezberCalis' && <EzberCalis id={r.id} is={r.is} key={`${r.id}-${r.is ?? ''}`} />}
       {rest && (
         <div class="overlay" onClick={() => setRest(false)}>
           <div class="celebrate">

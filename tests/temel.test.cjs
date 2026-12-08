@@ -52,7 +52,9 @@ test('bütün ekranlar hatasız açılır ve ilerleme yeniden açınca korunur',
 
   // Ebeveyn köşesinin bütün sekmeleri
   await openParent(page);
-  for (let i = 0; i < 4; i++) {
+  const sekmeler = await page.$$eval('.tab', (t) => t.length);
+  assert.ok(sekmeler >= 6, `ebeveyn köşesinde ${sekmeler} sekme`);
+  for (let i = 0; i < sekmeler; i++) {
     await page.click(`.tab >> nth=${i}`);
     await page.waitForTimeout(200);
   }

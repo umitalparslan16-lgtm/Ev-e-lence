@@ -30,5 +30,9 @@
     }
   },
   "retry_budget": 30,
-  "char_budget": 4500
+  "char_budget": 4500,
+  "ertele": [
+    "ezt_"
+  ],
+  "_ertele": "Bu önekli cümleler kredi yenilenene kadar üretilmez (uygulamada yazıyla görünür). Kredi gelince listeden çıkar."
 }

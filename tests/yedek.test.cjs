@@ -17,13 +17,14 @@ after(async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-const recKeys = ['rec:1:1', 'rec:1:2', 'voice:hosgeldin'];
+// Ayet okumaları, Hüdhüd için ebeveyn sesi, ezbere okuma (albüm) ve ebeveynin dua parça kaydı
+const recKeys = ['rec:1:1', 'rec:1:2', 'voice:hosgeldin', 'ezb:euzu', 'ezs:tevhid:0'];
 let backupPath;
 
 async function settingsTab(page) {
   await start(page);
   await openParent(page);
-  await page.click('.tab >> nth=2');
+  await page.click('.tab:has-text("Ayarlar")');
   await page.waitForSelector('.backup');
 }
 
@@ -96,7 +97,7 @@ test('yedek başka telefonda geri yüklenir; eski yedek için uyarı çıkar', a
   page.once('dialog', (d) => ((msg = d.message()), d.dismiss()));
   await page.setInputFiles('.backup input[type=file]', backupPath);
   await page.waitForTimeout(500);
-  assert.match(msg, /Yedekte: ⭐ 10 · 🌟 3 · 3 ses kaydı/);
+  assert.match(msg, /Yedekte: ⭐ 10 · 🌟 3 · 5 ses kaydı/);
   assert.match(msg, /⚠️/, 'yedek daha az yıldızlıysa uyarmalı');
   assert.equal((await getState(page)).seeds, 40);
 

@@ -7,6 +7,8 @@ import type { Recording } from './recorder';
 // Telefonun paylaşma menüsü .json dosyası kabul etmediği için dosya .txt uzantılıdır (içi JSON).
 
 const MARK = 'hudhud-yedek';
+/** Yedeğe giren kayıtlar: ayet okumaları, Hüdhüd için ebeveyn sesi, ezbere okumalar (albüm), ebeveynin dua parça kayıtları. */
+const KAYIT = ['rec:', 'voice:', 'ezb:', 'ezs:'];
 const LAST = 'hudhud-son-yedek';
 
 type BackupFile = {
@@ -39,7 +41,7 @@ export async function makeBackup(): Promise<File> {
   for (const [k, v] of await entries()) {
     const key = String(k);
     const r = v as Recording | undefined;
-    if (!(key.startsWith('rec:') || key.startsWith('voice:')) || !(r?.blob instanceof Blob)) continue;
+    if (!KAYIT.some((p) => key.startsWith(p)) || !(r?.blob instanceof Blob)) continue;
     recs[key] = { at: r.at, type: r.blob.type, data: await blobToB64(r.blob) };
   }
   const now = new Date();
@@ -106,7 +108,7 @@ export async function readBackup(file: File): Promise<{ info: BackupInfo; data: 
 /** Yedeği yükler: önce kayıtlar, sonra ilerleme. Yedekte olmayan mevcut kayıtlar silinmez. */
 export async function restoreBackup(data: BackupFile) {
   for (const [k, r] of Object.entries(data.recs)) {
-    if (!(k.startsWith('rec:') || k.startsWith('voice:'))) continue;
+    if (!KAYIT.some((p) => k.startsWith(p))) continue;
     await set(k, { blob: b64ToBlob(r.data, r.type), at: r.at } as Recording);
   }
   adoptState(data.state);

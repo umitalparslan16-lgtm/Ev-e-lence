@@ -88,7 +88,7 @@ test('oyundaki Hüdhüd resimli kuştur (3B çizim yok); deneme sayfası Ebeveyn
   assert.equal(await page.$$eval('canvas', (c) => c.length), 0);
 
   await openParent(page);
-  await page.click('.tab >> nth=3');
+  await page.click('.tab:has-text("Hakkında")');
   await Promise.all([page.waitForURL(/deneme\.html$/), page.click('.deneme-link')]);
   await page.waitForSelector('.hh2d img');
   // Geri dönüş bağlantısı uygulamaya götürür

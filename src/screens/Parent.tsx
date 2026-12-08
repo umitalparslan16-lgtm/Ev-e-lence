@@ -5,6 +5,7 @@ import { Recorder, loadRec, saveRec, deleteRec, recKey, voiceKey, listRecKeys, p
 import { LINES, lineText, say, trVoices, voiceInfo, type LineId } from '../lib/voice';
 import { sfx, stopAll } from '../lib/audio';
 import { TopBar, Screen } from '../components/UI';
+import { EzberEbeveyn } from './EzberEbeveyn';
 import { makeBackup, sendBackup, lastBackup, readBackup, restoreBackup, isProtected } from '../lib/backup';
 
 /** Basit ebeveyn kilidi: çarpma sorusu. */
@@ -29,9 +30,9 @@ function Gate({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-export function Parent() {
+export function Parent({ sekme }: { sekme?: string }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'rec' | 'voice' | 'set' | 'about'>('rec');
+  const [tab, setTab] = useState<'rec' | 'ezber' | 'voice' | 'set' | 'about'>((sekme as any) ?? 'rec');
   useEffect(() => () => (stopBlob(), stopAll()), []);
   return (
     <Screen class="parent">
@@ -44,6 +45,7 @@ export function Parent() {
             {(
               [
                 ['rec', 'Kayıtlar'],
+                ['ezber', '📿 Ezber'],
                 ['voice', 'Hüdhüd sesi'],
                 ['set', 'Ayarlar'],
                 ['about', 'Hakkında'],
@@ -55,6 +57,7 @@ export function Parent() {
             ))}
           </div>
           {tab === 'rec' && <Recordings />}
+          {tab === 'ezber' && <EzberEbeveyn />}
           {tab === 'voice' && <VoiceLines />}
           {tab === 'set' && <SettingsPanel />}
           {tab === 'about' && <About />}

@@ -38,6 +38,23 @@ export type Settings = {
   readyVoice: boolean; // hazır (Emel) sesi kullan
   needApproval: boolean; // yeni durak için ebeveynin kayıtları onaylaması gereksin
   kusSesi: boolean; // ses efektleri: Hüdhüd'ün ötüşü ve kanadı, kedi, su (adı ilk ses kuşun ötüşü olduğu için böyle kaldı)
+  ezberSes: 'cocuk' | 'hoca'; // ezberde okuyucunun sesi (duada o ses yoksa öbürü)
+  gunlukDua: boolean; // ezber rafında günlük dualar (yemek, uyku) görünsün
+};
+
+/** Bir duanın ezber durumu (src/lib/ezber.ts). */
+export type EzDurum = {
+  adim: 1 | 2 | 3; // 1 dinle ve söyle, 2 saklı kelimeler, 3 ezbere oku
+  parca: number; // 1. adımda öğrenilen parça sayısı
+  tur: number; // 2. adımda biten tur
+  bas: string; // başladığı gün
+  son?: string; // en son çalıştığı gün
+  gonderildi?: number; // 3. adımın kaydı anne-babaya gönderildi (zaman), onay bekliyor
+  onay?: string; // ebeveynin onayladığı gün: ezberlendi
+  zor: number[]; // ebeveynin "zorlandı" dediği parçalar (ısınmada daha sık gelir)
+  biliyor?: boolean; // ebeveyn "biliyor" dedi: doğrudan 3. adım, ödülün yarısı
+  sula?: { n: number; gun: string }; // pekiştirme: kaçıncı sulama, ne zaman
+  toren?: boolean; // onaylandı, tören henüz gösterilmedi
 };
 
 /** Oyun alanında bir eşya: yer 0..OYUN_YER-1 (-1: henüz konmadı), yon 0..3 (90°'lik dönüş). */
@@ -66,12 +83,16 @@ export type State = {
   dostlar: string[]; // bahçeye gelen yeni hayvanlar
   oyun: OyunEsya[]; // oyun alanının eşyaları (yer -1: alındı, henüz yerine konmadı)
   cit: string[]; // oyun alanının çit süsleri, alındıkları sırayla (aynı süs birden çok kez; n. tanesi o süsün n. yerinde)
+  ezber: Record<string, EzDurum>; // başlanan dualar
+  ezberSira: string[]; // ebeveynin belirlediği sıra (boşsa varsayılan sıra; listede olmayanlar sona)
+  ezberSesi: Record<string, 'cocuk' | 'hoca'>; // duaya özel seçilen ses (yoksa genel ayar)
   settings: Settings;
   day: { date: string; seconds: number; repeats: string[]; breakShown: boolean };
 };
 
 const KEY = 'hudhud-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD
+export const bugun = today;
 
 const fresh = (): State => ({
   v: 5,
@@ -96,7 +117,11 @@ const fresh = (): State => ({
   dostlar: [],
   oyun: [],
   cit: [],
-  settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true },
+  ezber: {},
+  ezberSira: [],
+  ezberSesi: {},
+  settings: { reciter: 'husary', slow: false, help: true, sessionMin: 15, voiceName: '', fontScale: 1, readyVoice: true, needApproval: true, kusSesi: true,
+    ezberSes: 'cocuk', gunlukDua: false },
   day: { date: today(), seconds: 0, repeats: [], breakShown: false },
 });
 
@@ -485,8 +510,10 @@ export type Route =
   | { name: 'listen'; page: number }
   | { name: 'read'; page: number }
   | { name: 'play'; page: number }
-  | { name: 'garden' }
-  | { name: 'parent' };
+  | { name: 'garden'; bak?: string }
+  | { name: 'parent'; sekme?: string }
+  | { name: 'ezber' }
+  | { name: 'ezberCalis'; id: string; is?: 'tekrar' | 'sula' };
 
 let route: Route = { name: 'home' };
 export const getRoute = () => route;

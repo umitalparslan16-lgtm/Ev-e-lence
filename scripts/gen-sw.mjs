@@ -20,12 +20,14 @@ for (const f of files.sort()) hash.update(f).update(readFileSync(join(dist, f)))
 const version = hash.digest('hex').slice(0, 10);
 const list = ['./', ...files.map((f) => './' + f)];
 // Önce uygulamanın kendisi (sayfa, kod, Hüdhüd sesleri); Kur'an sesleri değişmediği için eski önbellekten kopyalanır.
-const core = list.filter((f) => !f.startsWith('./audio/'));
+// Ezber sesleri (./ezber/) kurulumda inmez: çocuk o duaya gelince indirilir ve sürümler arası kalan ayrı önbellekte durur.
+const core = list.filter((f) => !f.startsWith('./audio/') && !f.startsWith('./ezber/'));
 const rest = list.filter((f) => f.startsWith('./audio/'));
 
 writeFileSync(
   join(dist, 'sw.js'),
   `const V = 'hudhud-${version}';
+const EZ = 'hudhud-ezber';
 const CORE = ${JSON.stringify(core)};
 const REST = ${JSON.stringify(rest)};
 // cache: 'reload' -> tarayıcının HTTP önbelleğindeki eski index.html'i değil, yayındaki yeni dosyayı al
@@ -50,7 +52,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== EZ).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 self.addEventListener('fetch', (e) => {
@@ -59,6 +61,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const remoteAudio = /everyayah\\.com|qurancdn\\.com/.test(url.host);
   if (url.origin !== location.origin && !remoteAudio) return;
+  const ezber = url.origin === location.origin && url.pathname.includes('/ezber/');
   // Range isteklerinde (ses sarma) önbellekteki tam dosyayı ver
   e.respondWith(
     caches.match(req.url, { ignoreSearch: true }).then(
@@ -67,7 +70,7 @@ self.addEventListener('fetch', (e) => {
         fetch(req).then((res) => {
           if (res.ok && (remoteAudio || url.origin === location.origin) && res.status === 200) {
             const copy = res.clone();
-            caches.open(V).then((c) => c.put(req.url, copy));
+            caches.open(ezber ? EZ : V).then((c) => c.put(req.url, copy));
           }
           return res;
         })

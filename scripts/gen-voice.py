@@ -62,7 +62,10 @@ def speech(text):
 
 
 jobs = {}  # dosya adı -> konuşma metni
+ERTELE = tuple(cfg.get("ertele", []))  # bu önekli cümleler şimdilik üretilmez (kredi azken; uygulamada yazıyla görünür)
 for lid, text in lines.items():
+    if ERTELE and lid.startswith(ERTELE):
+        continue
     if "{ad}" in text:
         jobs[lid] = speech(text.replace("{ad}", cfg["name"]))
         jobs[f"{lid}-noname"] = speech(without_name(text))

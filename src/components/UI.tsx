@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HudhudResim } from './HudhudResim';
 import { useBubble, say, hush, lineText, balonuSoyle, type LineId } from '../lib/voice';
 import { useStore, go, pendingStops, type Route } from '../lib/store';
+import { bekleyenler } from '../lib/ezber';
 import { sfx, stopAll, efekt } from '../lib/audio';
 
 /** Hüdhüd ve konuşma balonu. Kuşa dokununca öter (HudhudResim); balona dokununca balondaki cümleyi söyler
@@ -41,7 +42,7 @@ export function TopBar({ back, title, parent }: { back?: Route; title?: string; 
       ) : parent ? (
         <button class="icon-btn" aria-label="Ebeveyn köşesi" onClick={() => go({ name: 'parent' })}>
           👪
-          {pendingStops(s).length > 0 && <span class="badge">{pendingStops(s).length}</span>}
+          {pendingStops(s).length + bekleyenler(s).length > 0 && <span class="badge">{pendingStops(s).length + bekleyenler(s).length}</span>}
         </button>
       ) : (
         <span class="icon-spacer" />

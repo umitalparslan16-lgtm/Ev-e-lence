@@ -4,6 +4,7 @@ import { useStore, update, go, isUnlocked, starsOf, currentPage, progOf, getStat
 import { say, setBubble, lineText, type LineId } from '../lib/voice';
 import { HudhudResim } from '../components/HudhudResim';
 import { Guide, Stars, TopBar, Screen, Celebrate } from '../components/UI';
+import { EzberKutu, EzberToren } from './Ezber';
 
 export function Setup() {
   const [name, setName] = useState('');
@@ -77,13 +78,15 @@ export function Home() {
     <Screen class="home">
       <TopBar parent />
       <Guide />
-      <div class="home-tiles">
+      <div class="home-tiles uc">
         {showNews && <Celebrate line="acildi" icon="🎉" onDone={() => setShowNews(false)} />}
+        {!showNews && <EzberToren />}
         <button class="home-tile task" onClick={() => go({ name: task.line === 'tekrarOku' ? 'read' : 'station', page: task.page })}>
           <span class="ht-ico">🎯</span>
           <b>Günün görevi</b>
           <span class="ht-sub">{task.line === 'gorevOnay' ? '👪 onay bekliyor' : task.line === 'tekrarOku' ? `🔁 ${task.page}. durak` : `${task.page}. durak ▶️`}</span>
         </button>
+        <EzberKutu />
         <button class="home-tile garden" onClick={() => go({ name: 'garden' })}>
           <span class="ht-ico">🏡</span>
           <b>Bahçem</b>
