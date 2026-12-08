@@ -39,8 +39,10 @@ ISARET = HAREKE + SHADDA + SUKUN + DAGGER + MADDA + chr(0x654) + chr(0x655) + TE
 # Diğerleri Türk mushaf imlasından bilinen yazılışlar; yeni sayfada çıkarlarsa raporda ayrıca gösterilir.
 KUCUK_KALIR = {
     "ذلك", "ذلكم", "اولئك", "لكن", "الرحمن", "رحمن", "هذا", "هذه", "هؤلاء", "هذان", "اله", "الهكم", "الهك",
-    "الهنا", "ابرهيم", "اسمعيل", "اسحق",
+    "الهنا", "ابرهيم", "اسمعيل", "اسحق", "ملئكة", "ملئكته",
 }
+# Yalnız ilk küçük elifi kalan kelimeler: ٱلسَّمَٰوَٰتِ → السَّمٰوَاتِ
+ILKI_KALIR = {"سموت", "السموت"}
 ONEK = ["", "و", "ف", "ب", "ل", "ك", "وب", "ول", "فب", "فل", "ال", "وال", "بال", "لل", "فال", "ا", "وا", "فا"]
 
 
@@ -75,6 +77,9 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
     w = "".join(c for c in w if c not in ATILAN)
     sk = iskelet(w)
     kucuk = listede(sk, KUCUK_KALIR) if DAGGER in w else None
+    ilki = listede(sk, ILKI_KALIR)
+    if ilki:
+        kucuk = True
     if bas and w.startswith(VASL):
         # Ayet başında vasıl elifi okunur: ال → اَل, ٱهْدِنَا → اِهْدِنَا, ٱدْعُوا → اُدْعُوا
         hh = harfler(w)
@@ -93,22 +98,27 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
             h[i] = [ELIF, KALAN]
             del h[i + 1]
         i += 1
-    # 0b. esreden sonra ءُو + ن → ؤُن: مُسْتَهْزِءُونَ → مُسْتَهْزِؤُنَ
-    for i in range(1, len(h) - 2):
-        if (h[i][0] == HEMZE and h[i][1] == DAMMA and KASRA in h[i - 1][1] and h[i + 1][0] == VAV
-                and not h[i + 1][1] and h[i + 2][0] == NUN):
+    # 0b. ءُو → ؤُ (vav düşer): مُسْتَهْزِءُونَ → مُسْتَهْزِؤُنَ, يُرَآءُونَ → يُرَآؤُنَ, يَءُودُهُۥ → يَؤُدُهٗ
+    for i in range(1, len(h) - 1):
+        if h[i][0] == HEMZE and h[i][1] == DAMMA and h[i + 1][0] == VAV and not h[i + 1][1]:
             h[i][0] = VAV_HEMZE
             del h[i + 1]
             if ozel is not None:
-                ozel.append("ءُو → ؤُ")
+                ozel.append(f"ءُو → ؤُ ({sk})")
             break
+    # 0c. Nidâ: يَٰٓ → يَٓا (يَٰٓأَيُّهَا → يَٓااَيُّهَا, يَٰٓـَٔادَمُ → يَٓااٰدَمُ)
+    if len(h) > 2 and h[0][0] == YA and all(x in h[0][1] for x in (FATHA, DAGGER, MADDA)):
+        h[0][1] = FATHA + MADDA
+        h.insert(1, [ELIF, SUKUNSUZ])
+        if ozel is not None and sk != "يايها":
+            ozel.append(f"nidâ yâ ({sk}): يَٓا olarak bitişik yazıldı")
     # 1. Kelime başındaki idğam şeddesi atılır (Tanzil komşu kelimenin idğamını yazar): مِّن → مِنْ
     h[0][1] = h[0][1].replace(SHADDA, "")
     # 2. ىٰ (elif-i maksûre): üstün küçük elife döner, önceki harfe geçer: عَلَىٰ → عَلٰى
     for i in range(1, len(h)):
         if h[i][0] == ELIF_MAKSURE and DAGGER in h[i][1]:
             h[i - 1][1] = h[i - 1][1].replace(FATHA, "") + KALAN + (MADDA if MADDA in h[i][1] else "")
-            h[i][1] = h[i][1].replace(DAGGER, "").replace(MADDA, "")
+            h[i][1] = h[i][1].replace(DAGGER, "").replace(MADDA, "") or SUKUNSUZ
     # 3. َوٰ (salât, zekât, hayât): küçük elif vavdan önceki harfe geçer: ٱلصَّلَوٰةَ → الصَّلٰوةَ
     for i in range(1, len(h)):
         if h[i][0] == VAV and h[i][1] == DAGGER and FATHA in h[i - 1][1]:
@@ -117,7 +127,14 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
     # 4. Diğer küçük elifler: kelime listede değilse tam elif olur: ٱلْكِتَٰبُ → الْكِتَابُ
     #    Listedeyse küçük elif kalır, üstün düşer: ذَٰلِكَ → ذٰلِكَ
     yeni = []
+    kalan_ilk = False
     for c, m in h:
+        if DAGGER in m and ilki and kalan_ilk:
+            yeni.append([c, m.replace(DAGGER, "").replace(MADDA, "")])
+            yeni.append([ELIF, MADDA if MADDA in m else ""])
+            continue
+        if DAGGER in m and ilki:
+            kalan_ilk = True
         if DAGGER in m and not kucuk:
             yeni.append([c, m.replace(DAGGER, "").replace(MADDA, "")])
             yeni.append([ELIF, MADDA if MADDA in m else ""])
@@ -134,22 +151,22 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
     # 5. Sıla: هِۦ → ه~ (çeker esre), هُۥ → هٗ (ters ötre)
     for i in range(1, len(h)):
         if h[i][0] == SILA_YA:
-            h[i - 1][1] = esre_cek(h[i - 1][1])
+            h[i - 1][1] = esre_cek(h[i - 1][1]) + (MADDA if MADDA in h[i][1] else "")
         if h[i][0] == SILA_VAV:
-            h[i - 1][1] = h[i - 1][1].replace(DAMMA, TERS_OTRE)
+            h[i - 1][1] = h[i - 1][1].replace(DAMMA, TERS_OTRE) + (MADDA if MADDA in h[i][1] else "")
     h = [x for x in h if x[0] not in (SILA_YA, SILA_VAV)]
     # 6. Uzun i: esreli harften sonra işaretsiz ي → çeker esre: ف~يهِ. Ortadaki / esreden sonraki ى → ي
     for i in range(len(h)):
-        if h[i][0] == ELIF_MAKSURE and (h[i][1] or i < len(h) - 1 or (i and KASRA in h[i - 1][1])):
+        if h[i][0] == ELIF_MAKSURE and (h[i][1].replace(SUKUNSUZ, "") or i < len(h) - 1 or (i and KASRA in h[i - 1][1])):
             h[i][0] = YA
         if h[i][0] == YA and h[i][1] in ("", MADDA) and i and KASRA in h[i - 1][1]:
             if i == len(h) - 1 and sonra_vasl:
                 # Vasıldan önce uzun i kısa okunur. İlk 4 sayfada "fî" esreyle (فِي الْاَرْضِ), "ellezî" çeker
                 # esreyle (الَّذ~ي اسْتَوْقَدَ) yazılmış; genel kural belli değil, rapora düşer.
-                if ozel is not None:
-                    ozel.append(f"vasıldan önce uzun i ({sk}): mushafla karşılaştırın")
                 if listede(sk.replace(ELIF_MAKSURE, YA), {"في"}):
                     continue
+                if ozel is not None:
+                    ozel.append(f"vasıldan önce uzun i ({sk}): çeker esreyle yazıldı, mushafla karşılaştırın")
             h[i - 1][1] = esre_cek(h[i - 1][1]) + h[i][1]  # فِىٓ → ف~ٓي
             h[i][1] = ""
     # 7. Sükûn: işaretsiz ünsüze sükûn (uzatma harfleri, elif ve şeddeli harften önceki harf hariç)
@@ -162,7 +179,12 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
         if c == YA and (CEKER_ESRE in onceki or KASRA in onceki):
             continue
         if i + 1 < len(h) and SHADDA in h[i + 1][1]:
-            continue  # ال + güneş harfi: lâm okunmaz
+            if c == LAM and i and h[i - 1][0] == ELIF and not h[i - 1][1].replace(FATHA, ""):
+                continue  # ال + güneş harfi: lâm okunmaz (الرَّحْمٰنِ)
+            # Kelime içi idğam: Türk mushafında sükûn yazılır, şedde yazılmaz: عَبَدتُّمْ → عَبَدْتُمْ
+            h[i + 1][1] = h[i + 1][1].replace(SHADDA, "")
+            if ozel is not None:
+                ozel.append(f"kelime içi idğam ({sk}): sükûnla yazıldı")
         h[i][1] = SUKUN
     out = unicodedata.normalize("NFC", "".join(c + m for c, m in h))
     out = out.replace(KALAN, DAGGER).replace(SUKUNSUZ, "")
@@ -171,16 +193,11 @@ def cevir_kelime(w, rapor=None, bas=False, sonra_vasl=False, ozel=None):
     return out
 
 
-# يَٰٓأَيُّهَا → يَٓااَيُّهَا (Türk mushafında "yâ eyyühe" böyle)
-YA_EYYUHE = ("".join(map(chr, (0x64A, 0x64E, 0x622, 0x627, 0x64E, 0x64A, 0x64F, 0x651, 0x647, 0x64E, 0x627))),
-             "".join(map(chr, (0x64A, 0x64E, 0x653, 0x627, 0x627, 0x64E, 0x64A, 0x64F, 0x651, 0x647, 0x64E, 0x627))))
-
-
 def cevir(metin, rapor=None, ozel=None):
     ws = metin.split(" ")
     s = " ".join(cevir_kelime(w, rapor, i == 0, i + 1 < len(ws) and ws[i + 1].startswith(VASL), ozel)
                  for i, w in enumerate(ws))
-    return s.replace(*YA_EYYUHE)
+    return s
 
 
 def oku(p):
@@ -252,7 +269,7 @@ def main():
         if z:
             tim["ayahs"][k] = z
     with open(tp, "w", encoding="utf-8") as f:
-        json.dump(tim, f, ensure_ascii=False)
+        json.dump(tim, f, ensure_ascii=False, indent=0)
     print("data/ dosyalarına yazıldı")
 
 

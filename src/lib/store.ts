@@ -397,6 +397,11 @@ export function clearRedo(key: string) {
 export const clearNews = () => update((d) => void (d.news = 0));
 /** Ayar değişince (ör. onay şartı kapatılınca) açılabilecek durakları aç. */
 export const refreshUnlocked = () => bumpUnlocked(false);
+/**
+ * Açılışta: yeni sürümle gelen durak, önceki durak bitmiş (ve onaylanmış) ise açılır. Onay şartı açıksa ana ekranda
+ * "Yeni durak açıldı" diye müjdelenir (8 Aralık 2026: 10 durağı bitiren çocuğa 11. durak böyle gelir).
+ */
+export const yeniDuraklar = () => bumpUnlocked(getState().settings.needApproval);
 
 export function rollDay() {
   if (getState().day.date !== today()) {

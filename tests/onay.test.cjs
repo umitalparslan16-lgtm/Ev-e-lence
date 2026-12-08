@@ -73,3 +73,58 @@ test('onay şartı kapalıyken üç görev bitince sonraki durak hemen açılır
   assert.equal(s.settings.needApproval, false);
   assert.equal((await getState(page)).gold, 0);
 });
+
+test('yeni sürümle gelen duraklar: 10. durak bitip onaylandıysa 11. durak açılır, müjdelenir; yeni durağın üç bölümü açılır', async () => {
+  // 8 Aralık 2026: Bakara 25-37 (mushaf 5-6. sayfa) 8 yeni durak olarak eklendi. 10 durağı bitirmiş çocuk, yeni sürüm
+  // açılınca 11. durağı kutlamayla bulmalı.
+  const bakara = Array.from({ length: 24 }, (_, i) => `2:${i + 1}`);
+  const hepsi = [...fatiha, ...bakara];
+  const prog = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, done]));
+  const page = await openApp(env, {
+    state: {
+      v: 5,
+      childName: 'Test',
+      setupDone: true,
+      recSynced: true,
+      unlocked: 10,
+      seeds: 30,
+      totalStars: 30,
+      gold: 31,
+      ayahStars: hepsi,
+      approved: hepsi,
+      prog,
+    },
+  });
+  await start(page).catch(() => {});
+  await page.waitForSelector('.overlay .celebrate'); // "Müjde … Yeni durak açıldı!"
+  const s = await getState(page);
+  assert.equal(s.unlocked, 11, '11. durak açıldı');
+  assert.equal(s.totalStars, 30, 'yıldızlar değişmez');
+  assert.equal(s.gold, 31, 'altın yıldızlar değişmez');
+  await page.click('.overlay .btn.primary');
+  await page.waitForSelector('.overlay .celebrate', { state: 'detached' });
+
+  // Harita: 18 durak (+2 "yakında"); 11. durak açık ve şimdiki, 12. kilitli; 5. ve 6. sayfa levhaları
+  assert.equal(await page.$$eval('.stop:not(.soon)', (l) => l.length), 18);
+  assert.ok(await page.$('.stop.open.current[aria-label="11. durak Bakara 25"]'), '11. durak şimdiki');
+  assert.ok(await page.$('.stop.locked[aria-label="12. durak Bakara 26"]'), '12. durak kilitli');
+  const levhalar = await page.$$eval('.page-sign', (l) => l.map((e) => e.textContent.trim()));
+  assert.ok(levhalar.some((t) => t.startsWith('📖 Sayfa 5')) && levhalar.some((t) => t.startsWith('📖 Sayfa 6')), levhalar.join(','));
+
+  // Yeni durağın Dinle, Oku, Oyna bölümleri hatasız açılır; Bakara 25 tek ayet, 34 kelime
+  await page.click('.stop.current');
+  await page.waitForSelector('.section-tile.c1');
+  await page.click('.section-tile.c1');
+  await page.waitForSelector('.ayah');
+  assert.deepEqual(await page.$$eval('.ayah', (l) => l.map((e) => e.dataset.key)), ['2:25']);
+  assert.equal(await page.$$eval('.ayah .w', (l) => l.length), 34, 'Bakara 25: 34 kelime');
+  await page.click('.topbar button');
+  await page.click('.section-tile.c2');
+  await page.waitForSelector('.mic');
+  await page.click('.topbar button');
+  await page.click('.section-tile.c3');
+  await page.waitForSelector('.game');
+  await page.locator('.game button:not([aria-label])').first().click();
+  await page.waitForTimeout(400);
+  assert.deepEqual(page.errors, []);
+});

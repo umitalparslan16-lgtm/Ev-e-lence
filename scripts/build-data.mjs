@@ -72,6 +72,16 @@ const stops = [
   { title: 'Bakara 20', mp: 4, part: 2, parts: 4, items: range(2, 20, 20) },
   { title: 'Bakara 21-22', mp: 4, part: 3, parts: 4, items: range(2, 21, 22) },
   { title: 'Bakara 23-24', mp: 4, part: 4, parts: 4, items: range(2, 23, 24) },
+  // Mushaf sayfa 5: Bakara 25-29 (8 Aralık 2026; metin scripts/turk-imla.py ile Tanzil'den çevrildi)
+  { title: 'Bakara 25', mp: 5, part: 1, parts: 4, items: range(2, 25, 25) },
+  { title: 'Bakara 26', mp: 5, part: 2, parts: 4, items: range(2, 26, 26) },
+  { title: 'Bakara 27', mp: 5, part: 3, parts: 4, items: range(2, 27, 27) },
+  { title: 'Bakara 28-29', mp: 5, part: 4, parts: 4, items: range(2, 28, 29) },
+  // Mushaf sayfa 6: Bakara 30-37
+  { title: 'Bakara 30-31', mp: 6, part: 1, parts: 4, items: range(2, 30, 31) },
+  { title: 'Bakara 32-33', mp: 6, part: 2, parts: 4, items: range(2, 32, 33) },
+  { title: 'Bakara 34-35', mp: 6, part: 3, parts: 4, items: range(2, 34, 35) },
+  { title: 'Bakara 36-37', mp: 6, part: 4, parts: 4, items: range(2, 36, 37) },
 ];
 const pages = stops.map((st, i) => ({ no: i + 1, ...st }));
 for (const p of pages)

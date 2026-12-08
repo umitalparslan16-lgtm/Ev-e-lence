@@ -55,6 +55,30 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 - **Ezber yıldızları** (8 Aralık 2026): onayda kısa 4 🌟 + 4 ⭐ … büyük 10 + 10; her tur 2-3 ⭐, günlük sınır yok; sulama 1 ⭐.
   Ayrıntı: Yol haritası › Ezber › SON PLAN, kod `src/lib/ezber.ts`.
 
+## Duraklar ve Kur'an metni (8 Aralık 2026: 18 durak, mushaf 1-6. sayfa, Bakara 37'ye kadar)
+
+- Duraklar `scripts/build-data.mjs` › `stops` (elle yazılır; mushaf sayfası kelime sayısına göre dengeli 4, olmazsa 3
+  parçaya bölünür, ayet bölünmez). `npm run data` → `src/data/quran.json` (eski durakların verisi değişmemeli).
+- Metin: `data/mushaf-tr.txt` (Türk/Diyanet imlası), denetim için `data/tanzil-uthmani-ref.txt`, Husarî kelime zamanları
+  `data/timing-husary-muallim.json`. İlk 4 sayfa elle çevrildi; 5. sayfadan itibaren `scripts/turk-imla.py` Tanzil'den
+  çevirir: önce `--dene` (ilk 4 sayfanın 326 kelimesini birebir vermeli), sonra `python3 scripts/turk-imla.py 2:38-48`
+  (rapor: küçük elif kararları ve özel kurallar) ve `--yaz`. Ham kaynak `model-kaynak/kuran/` (bütün Kur'an Tanzil metni
+  + bütün Husarî zamanları; `.github/workflows/kuran-kaynak.yml` › `scripts/kuran-kaynak.py`, buluttan tanzil.net ve
+  GitHub sürüm dosyaları kapalı). Bir daha indirmeye gerek yok.
+- Dönüştürücünün kuralları (betikte tek tek yazılı): vasıl/hemzeli elif düz elif, ayet başında vasıl elifi harekeli,
+  `ءَا` → `اٰ`, `ءُو` → `ؤُ`, kelime başı idğam şeddesi atılır, kelime içi idğamda sükûn, uzun i çeker esre (`~`; vasıldan
+  önce "fî" esreli), sıla `ۦ` → `~`, `ۥ` → ters ötre, nidâ `يَٓا` bitişik, küçük elif çoğu kelimede tam elif; Allah, zâlike,
+  ülâike, lâkin, rahmân, hâzâ, melâike, ilâh, salât/zekât (`ٰو`), `ىٰ` ve semâvât'ın ilki küçük kalır (`KUCUK_KALIR`).
+  Ezber metinleriyle (elle yazılmış) karşılaştırmada kalan farklar o metinlerin kendi yazım tercihleri (med yeri `لَٓا`,
+  `مَأْكُولٍ`); okuma sayfaları için ölçü ilk 4 sayfa.
+- **5-6. sayfa (Bakara 25-37, 11-18. duraklar): kullanıcının mushafıyla karşılaştırması bekleniyor** (görseller
+  `sayfa-5-kontrol.png`, `sayfa-6-kontrol.png` gönderildi). Bulduğu fark düzeltilince kural betiğe de işlenmeli.
+- Sesler (Husarî, Minşâvî, kelime sesleri) yayında `fetch-audio` ile iner; kârinin bitiş anı `kari-bitis.yml` ile
+  `quran.json` değişince ölçülür (bot gönderimi yayın başlatmaz: ölçüm gelince bir gönderim daha gerekir).
+- Açılışta `yeniDuraklar()` (main.tsx): yeni sürümle gelen durak, önceki durak bitmiş/onaylanmışsa açılır ve onay şartı
+  açıksa ana ekranda "Müjde … Yeni durak açıldı!" kutlaması çıkar. Test: `onay` › "yeni sürümle gelen duraklar".
+- Sıradaki sayfa: 7 (Bakara 38-48), 8 (49-57). Hüdhüd'ün durak cümleleri genel; yeni durak ses kredisi istemez.
+
 ## Hüdhüd'ün sesi (ElevenLabs)
 
 - Cümleler `data/hudhud-lines.json`, ayarlar `data/voice-config.json`. Üretim yayın iş akışında
@@ -96,6 +120,7 @@ telefona yüklenmezler.
   deneme sayfası, resimli kuşun kareleri/hareketleri + oyunda yalnız resimli kuş, ana ekranda WebGL yok + yeni sürümde sayfaların kendini yenilemesi (`deneme`), ses efektleri ve ne zaman susacakları (`ses-efektleri`),
   bahçe dükkânı: satın alma kuralları, süsler, ikram, dostlar, bahçe süresinin sayılmaması (`dukkan`),
   oyun alanı: alma, yere koyma, taşıma/çevirme (ücretsiz, dolu yerde yer değiştirir), çocukların binmesi, çit süsleri (`oyun`).
+  Yeni sürümle gelen durakların açılması ve müjdesi, yeni durağın üç bölümü (`onay`).
   Dinle: kâri bitince ayetin sayılması, kuyrukta çıkma/dokunma, son ayette beklemeden kutlama, atlanan ayetler, molanın
   kıraati kesmemesi (`dinle`;
   kıraat sesleri sahte sessiz WAV ile değiştirilip hızlı çalınır).
@@ -228,8 +253,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
 2. **Tekrar sistemi** (7 Aralık 2026: kullanıcı "şu an ihtiyaç yok, **daha sonra hatırlat**" dedi; uygun bir anda,
    ör. ezber planı konuşulurken ya da büyük bir iş bitince, kullanıcıya hatırlat; 8 Aralık 2026'da ezberin son planıyla birlikte
    hatırlatıldı: ezberdeki 💧 sulama düzeni duraklara da uygulanabilir): Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
-   sonraki turlarda daha sık çıkar. İçeriği uzatmak (Bakara 25'ten devam) **acil değil**; ihtiyaç oldukça yapılır.
-   Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
+   sonraki turlarda daha sık çıkar. İçerik: 8 Aralık 2026'da kullanıcı istedi, Bakara 25-37 (18 durağa) eklendi
+   (yukarıda "Duraklar ve Kur'an metni"). Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
    bahçe oyunlarını derinleştirmek, nazik motivasyon (rozetler, "3 gün üst üste" gibi; kaçırınca ceza/üzgün yüz yok).
    - 7 Aralık 2026: **motivasyon şimdilik gerek yok.** **Hafif müzik ve ortam sesleri** sıradaki aday ("önce belki buna
