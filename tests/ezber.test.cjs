@@ -425,10 +425,14 @@ test('sesi olan duada okuyucu parçayı okur, sonra "Senin sıran" halkası dolu
   assert.ok(sesli, 'en az bir duanın hazır sesi olmalı');
   const page = await ac(durum({ ezberSira: [sesli.id] }));
   await calis(page);
+  // İlk halka gerçek süresinde dolsun (~3 sn): hızlandırılmış hâli (0.15 sn) yavaş bulut makinesinde denetimden önce
+  // doluyordu (8 Aralık 2026'da test yalnız bulutta bu yüzden kırıldı). Denetimden sonra yine hızlı.
+  await page.evaluate(() => (window.__ezHiz = 1));
   await page.click('.ezber-calis .btn.mor.big');
   await page.waitForSelector('.ez-halka');
   assert.ok(await page.$('.ez-dugmeler .btn.mor.genis[disabled]'), 'halka dolmadan Söyledim kapalı');
-  await page.waitForSelector('.ez-dugmeler .btn.mor.genis:not([disabled])');
+  await page.waitForSelector('.ez-dugmeler .btn.mor.genis:not([disabled])', { timeout: 15000 });
+  await page.evaluate(() => (window.__ezHiz = 0.05));
   assert.ok((await page.evaluate(() => window.__ezCalan.length)) >= 1, 'parça çalınmalı');
   await bitir(page);
   // Isınma yok (ilk parça): yeni parça 3 kez okunur
