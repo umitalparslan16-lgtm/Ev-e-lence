@@ -533,7 +533,10 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       (`voice-config.json` › `ertele`); 8 Aralık 2026 akşamı kullanıcı "eksik kalan seslendirmeleri tamamla" dedi, `ertele`
       boşaltıldı, `char_budget` 8000'e çıktı. Aynı gün ezber ekranlarındaki yalnız yazılı balonlar da sesli sabit cümlelere
       çevrildi (`ezDevam`, `ezTur2-4`, `ezTekrar`, `ezAgacSula`, `ezAgacCicek`). Yazılı kalanlar: duanın adı geçen durum
-      etiketleri (rafta "Sübhâneke: …", dua yolunda seçilen ağacın adı) ve mikrofon uyarıları.
+      etiketleri (rafta "Sübhâneke: …", dua yolunda seçilen ağacın adı) ve mikrofon uyarıları. İlk üretimde 43 cümle
+      (4.625 karakter); yargıcın sıçrama bulduğu `avluPiknik`, `avluCesme` `reroll` ile düzeldi. `ezt_amenerrasulu` iki
+      denemede de sıçradı (Arapça kelimeyle başlayan ilk bölüm ~335 Hz): cümle Türkçe kelimeyle başlayacak biçimde yeniden
+      yazıldı. Ders: Arapça adla başlayan cümlelerde ses tizleşebiliyor; adı cümlenin ortasına al.
     - **Aşamalar:** 1) çekirdek: veri (metin, parçalar, sesler -16 LUFS), 📿 kutusu + raf, 3 adım, kendini dinle/gönder,
       ebeveyn onayı + sıra + ses, yıldızlar, tören, testler. 2) Dua bahçesi: yol, kemer, ağaçlar (5 aşama + LOD), 📿 sekmesi,
       dokununca dua, sulama + çocukların sulaması, "Ağacımı gör". 3) albüm, tespih, tanıtımlar (onaylanırsa), "biliyor" yolu.
