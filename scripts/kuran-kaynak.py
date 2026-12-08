@@ -2,7 +2,8 @@
 
 GitHub iş akışında çalışır (.github/workflows/kuran-kaynak.yml): bulut ortamından tanzil.net ve GitHub sürüm
 dosyalarına ulaşılamıyor. Çıktı depoya yazılır, uygulamaya girmez:
-  model-kaynak/kuran/tanzil-uthmani.txt         bütün Kur'an, sure|ayet|metin (Tanzil Uthmani, durak işaretsiz)
+  model-kaynak/kuran/tanzil-uthmani.txt         bütün Kur'an, sure|ayet|metin (Tanzil Uthmani; durak işaretleri,
+                                                kâşide ve surelerin ilk ayetindeki besmele atılmış)
   model-kaynak/kuran/husary-muallim-zaman.json  {"s:a": [[baş ms, son ms], ...]} kelime başına (quran-align)
 Sonra yerelde scripts/turk-imla.py metni Türk mushaf imlasına çevirir ve data/ dosyalarına ekler.
 """
@@ -28,6 +29,19 @@ def oku_ref():
     return m
 
 
+DURAK = {chr(c) for c in (0x6D6, 0x6D7, 0x6D8, 0x6D9, 0x6DA, 0x6DB, 0x6DC, 0x6DE, 0x6E9)}
+
+
+def temizle(k, t, besmele):
+    """Durak işaretleri (ayrı kelime gibi duran), kâşide ve surelerin ilk ayetindeki besmele atılır."""
+    t = t.replace(chr(0x640), "")
+    ws = [w for w in t.split(" ") if w and not set(w) <= DURAK]
+    s, a = k.split(":")
+    if besmele and a == "1" and s not in ("1", "9") and ws[:4] == besmele.split(" "):
+        ws = ws[4:]
+    return " ".join(ws)
+
+
 def ayir(txt):
     m, bas = {}, []
     for line in txt.splitlines():
@@ -38,7 +52,8 @@ def ayir(txt):
             continue
         s, a, t = line.split("|", 2)
         m[f"{s}:{a}"] = t.strip()
-    return m, bas
+    bes = temizle("1:1", m.get("1:1", ""), None)
+    return {k: temizle(k, v, bes) for k, v in m.items()}, bas
 
 
 def tanzil():
@@ -49,7 +64,7 @@ def tanzil():
         "",
         "&marks=false&sajdah=false&rub=false&tatweel=true",
     ]
-    ilk = None
+    en_iyi = None
     for ek in secenek:
         url = temel + ek
         try:
@@ -60,13 +75,16 @@ def tanzil():
         m, bas = ayir(txt)
         fark = [k for k, v in ref.items() if m.get(k) != v]
         print(f"{url}: {len(m)} ayet, referansla farklı {len(fark)}")
-        ilk = ilk or (url, m, bas, fark)
+        if not en_iyi or len(fark) < len(en_iyi[3]):
+            en_iyi = (url, m, bas, fark)
         if not fark and len(m) == 6236:
             return url, m, bas
-    if not ilk:
+    if not en_iyi:
         raise SystemExit("Tanzil metni indirilemedi")
-    url, m, bas, fark = ilk
-    print("UYARI: hiçbir seçenek referansla birebir tutmadı; ilk indirilen kaydedildi. Farklı:", fark[:10])
+    url, m, bas, fark = en_iyi
+    print("UYARI: hiçbir seçenek referansla birebir tutmadı; en yakını kaydedildi. Farklı:", fark[:10])
+    for k in fark[:5]:
+        print(f"  {k}\n    ref:    {ref[k]}\n    tanzil: {m.get(k)}")
     return url, m, bas
 
 
