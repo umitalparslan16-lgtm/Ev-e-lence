@@ -52,6 +52,8 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 - **🌟 (altın yıldız)**: ebeveyn her ayet kaydını onayladığında 1 🌟; kedi yavrusuna hediye almaya harcanır.
   Bir durağın bütün ayetleri onaylanınca sonraki durak açılır.
 - `syncAyahStars()` eski kayıtlar için yalnızca bir kez çalışır (`recSynced`); `resetAll()` kayıtları korur.
+- **Ezber yıldızları** (8 Aralık 2026): onayda kısa 4 🌟 + 4 ⭐ … büyük 10 + 10; her tur 2-3 ⭐, günlük sınır yok; sulama 1 ⭐.
+  Ayrıntı: Yol haritası › Ezber › SON PLAN, kod `src/lib/ezber.ts`.
 
 ## Hüdhüd'ün sesi (ElevenLabs)
 
@@ -97,6 +99,8 @@ telefona yüklenmezler.
   Dinle: kâri bitince ayetin sayılması, kuyrukta çıkma/dokunma, son ayette beklemeden kutlama, atlanan ayetler, molanın
   kıraati kesmemesi (`dinle`;
   kıraat sesleri sahte sessiz WAV ile değiştirilip hızlı çalınır).
+  Ezber: raf, 3 adım, ödüller, onay/"biraz daha"/"biliyor", sulama, tekrar, ebeveyn ayarları (`ezber`); dua yolu ve
+  "Ağacımı gör" (`bahce`).
   `openApp(env, { sayfa: 'deneme.html' })` başka sayfa açar, `init` her açılışta sayfaya kod ekler.
   Derlenmiş dosyalara testten bakılacaksa `dist/` değil `SITE` kullan (yayında testler dosyaları `SITE_DIR`'den okur;
   6 Aralık 2026'da `dist/` yazan test yalnız bulutta kırıldı).
@@ -410,7 +414,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     görüntüyü kapatmayacak.
   - **SON PLAN (8 Aralık 2026; kullanıcı "üst nazarla gözden geçir, güzelleştir, son hâline bakıp başlayalım" dedi).**
     Taslaklar (depoda kod yok; gerçek uygulamaya geçici HTML konup çekildi, bahçe örneği gerçek bahçe koduyla çizildi):
-    8 ekranlık `ezber-taslak-v2.png` ve `dua-agaci.png` kullanıcıya gönderildi. **Kullanıcı "başla" demeden kod yok.**
+    8 ekranlık `ezber-taslak-v2.png` ve `dua-agaci.png` kullanıcıya gönderildi. **8 Aralık 2026: kullanıcı "başla" dedi,
+    1. ve 2. aşama yapıldı** (aşağıda "Uygulama").
     - **Günlük oturum (~5 dk), kaldığı yerden:** 🔁 ısınma (dünkü parçalar; ebeveynin "zorlandı" dediği parça daha sık)
       → ✨ yeni parça → 🔗 hepsi birlikte. Uzun dualarda günde 1 yeni parça; "bir parça daha" isteğe bağlı. Dualar 2-5
       kelimelik parçalara bölünür (parçalar ve metin kodlamadan önce kullanıcıya onaya gelir).
@@ -456,18 +461,52 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     - **Ebeveyn köşesi › 📿 Ezber:** onay bekleyen (▶️ çocuk / ▶️ hoca, zorlandığı parça, 🌟 Onayla, 🔁 Biraz daha çalışsın),
       💧 tekrar takvimi, **🎞️ Ezber albümü** (onaylanan kayıtlar tarihleriyle; çocuğun bu yaştaki sesi hatıra; Drive yedeğine
       dahil, yeni anahtar öneki ör. `ezb:`), "⚙️ Sıra, ses ve günlük dualar" (▲▼ sıra, ✔ biliyor, 👧/🧔, günlük dualar anahtarı).
-    - **"Biliyor" işaretlenen dua (önerim, onay bekliyor):** 1-2. adım atlanır, doğrudan 3. adım (ezbere oku → onay) → ağaç
+    - **"Biliyor" işaretlenen dua (kullanıcı onayladı):** 1-2. adım atlanır, doğrudan 3. adım (ezbere oku → onay) → ağaç
       doğrudan büyük ağaç olarak dikilir, onayla çiçek açar, ödülün yarısı. Böylece her ağacın albümde kaydı olur.
-    - **Yıldızlar (önerilen, onay bekliyor):** onaylanan ezber kısa 3 🌟 + 3 ⭐, orta 5 + 5, uzun (Ettehiyyâtü, Kunutlar, Fâtiha,
-      Âyete'l-kürsî) 8 + 8; günlük ezber oturumu 1 ⭐ (günde bir); sulama 1 ⭐ (günde en çok 3).
+    - **Yıldızlar (kullanıcı 8 Aralık 2026'da belirledi: "ezber önemli, biraz fazla olmasında mahsur yok"):** onaylanan ezber
+      kısa 4 🌟 + 4 ⭐, orta 6 + 6, uzun 9 + 9, büyük 10 + 10 ("biliyor" denende yarısı, yukarı yuvarlanır). Her biten tur
+      (öğrenilen parça, saklı kelime turu, gönderilen okuma, ezberlenmiş duanın tekrarı) 2 ⭐, uzun/büyükte 3 ⭐, **günlük sınır
+      yok** ("istediği kadar tekrar etsin"). Sulama 1 ⭐.
     - **Diğer kurallar:** ezber süresi günlük okuma süresine **sayılır** (bahçe sayılmaz). Okuyucu çalarken Hüdhüd konuşmaz
       (Dinle'deki ders, `kiraatAn`). Dua sesleri ilk ezberde indirilip saklanır (kurulumda hepsi inmez). Mor tema (çocuğun
       rengi). Türkçe okunuş yazılmaz.
-    - **Hüdhüd'ün kısa tanıtımı** (her dua için 1-2 cümle, ör. "Sübhâneke'yi namaza başlarken okuruz"): ~3.000 karakter;
-      yapılıp yapılmayacağı kullanıcıya soruldu.
+    - **Hüdhüd'ün kısa tanıtımı** (her dua için 1-2 cümle, ör. "Sübhâneke'yi namaza başlarken okuruz"): kullanıcı istedi.
+      Cümleler `hudhud-lines.json` › `ezt_<id>` (~2.100 karakter); ElevenLabs kredisi yetmediği için `voice-config.json` ›
+      `ertele: ["ezt_"]` ile **ses üretimi ertelendi** (uygulamada balonda yazıyla görünür). Kredi yenilenince (Aralık başında
+      sıfırlanıyor; sıradaki ~4 Ocak 2027) `ertele` listesinden çıkar. Metinleri kullanıcı onaylamalı.
     - **Aşamalar:** 1) çekirdek: veri (metin, parçalar, sesler -16 LUFS), 📿 kutusu + raf, 3 adım, kendini dinle/gönder,
       ebeveyn onayı + sıra + ses, yıldızlar, tören, testler. 2) Dua bahçesi: yol, kemer, ağaçlar (5 aşama + LOD), 📿 sekmesi,
       dokununca dua, sulama + çocukların sulaması, "Ağacımı gör". 3) albüm, tespih, tanıtımlar (onaylanırsa), "biliyor" yolu.
+  - **Uygulama (8 Aralık 2026; 1. ve 2. aşama, 3. aşamanın çoğu da içinde):**
+    - Veri: metin ve parçalar `data/ezber-metin.json` (her parça 2-5 kelime; Kur'an'dan olanlarda ayet anahtarı) →
+      `.github/workflows/ezber-hizala.yml` → `scripts/ezber-hizala.py` kayıtları metinle kelime kelime hizalar (whisper +
+      zorunlu hizalama; bulutta Hugging Face kapalı olduğu için GitHub'da) ve Husarî muallimin kelime zamanlarını (quran-align)
+      alır: `model-kaynak/dua/hizalama/*.json`, `data/ezber-husary-zaman.json`. Sonra yerelde `python3 scripts/ezber-ses.py
+      --rapor` parçaları keser (-16 LUFS) → `public/ezber/<ses>/*.mp3` ve uygulamanın verisi `src/data/ezber.json`
+      (`ses: { cocuk?, hoca? }`, her parça [dosya, baş, son]). Hizalama puanı eşiğin altındaysa o ses kullanılmaz. Surelerde
+      ve kaydı olmayan Kur'an dualarında "hoca" sesi Husarî muallimdir (`husary:SSSAAA`; `scripts/fetch-audio.mjs` indirir,
+      `public/ezber/husary/` depoya girmez).
+    - Kurallar `src/lib/ezber.ts` (sıra, hâl, adımlar, ödüller `ODUL`/`turOdulu`, sulama `ARALIK` = 1,2,4,8,15,30,60 gün arası,
+      ağaç aşaması `agacAsamasi`, `agaclar`). Durum (`store.ts`, sürüm değişmedi): `ezber: Record<id, EzDurum>` (adim, parca,
+      tur, bas, zor, gonderildi, onay, biliyor, toren, sula {n, gun}, **yer** = dua yolundaki yeri, başlarken verilir, hiç
+      değişmez), `ezberSira`, `ezberSesi` (duaya özel ses seçimi; seçmek duayı başlatmaz), `settings.ezberSes`, `gunlukDua`.
+    - Ekranlar `src/screens/Ezber.tsx` (raf, 3 adım, gönder, tören, sulama, "🌳 Bahçede gör"), ana ekranda 📿 kutusu ve
+      tespih, Ebeveyn köşesi › 📿 Ezber (onay, takvim, albüm, sıra/ses/günlük). Kayıtlar IndexedDB'de `ezb:<id>` (çocuğun
+      onaylanan okuyuşu, albüm) ve `ezs:<id>:<k>` (ebeveynin parça kaydı); ikisi de Drive yedeğine girer.
+    - Dua sesleri service worker'da ayrı, kalıcı önbellekte (`hudhud-ezber`, `scripts/gen-sw.mjs`): kurulumda inmez, ilk
+      çalınınca saklanır, sürüm değişince silinmez.
+    - **Dua yolu** `src/garden3d/duaYolu.ts`: yol x = 2.3 (`YOL_X`), kemer z = -13.05, 28 yer (`DUA_YER`, 4 sütun × 7 sıra,
+      yola yakın sütunlar önce). Ağaç = `THREE.LOD` (yakın: aşamaya göre model; 24 m'den sonra tek ağlı sade model), gölgesiz.
+      Tabelalar tek doku atlası + tek ağ, parıltı ve yapraklar bütün ağaçlar için birer `Points`, su damlaları tek
+      `InstancedMesh`; yalnız ekranda görünürken oynar. Ağaç yalnız aşaması ya da yeri değişince yeniden kurulur. Arka çit
+      kapıda açık, arka tepe z = -55'e çekildi, alanda engebe ve dış ağaç yok (`props.ts` › `ground`). Kamera: `dua` görünüşü,
+      hedefin z sınırı -28. Çocuklar kapıdan (`KAPI2_IC`/`KAPI2_DIS`) yürüyerek girer (`yol` › `duaIci`), boşta ara sıra
+      yolda gezinip ağaçlara el sallar. `World.duaBak(id, kutla)` (tören sonrası "Ağacımı gör": ağaç yeniden büyür, çocuklar
+      koşar), `World.duaSula(id)` (sulamadan sonra "Bahçede gör": bir çocuk ağacı sular).
+    - Ölçüm (`tests/bahce.test.cjs`, 27 çiçekli ağaç + bütün eşyalar): bütün bahçe 191 çizim / 158 bin üçgen, dua yolu
+      görünüşü 58 / 80 bin, tarla 120 / 134 bin (sınır 290 / 165 bin; bütçe büyütülmedi). Redmi'de henüz denenmedi.
+    - Testler `tests/ezber.test.cjs` (raf, 3 adım, ödüller, çift dokunuş, "biraz daha", "biliyor", sulama, tekrar, ebeveyn,
+      sesli parça çalma; dua sesleri sahte kısa WAV, hız `window.__ezHiz`), `bahce` (dua yolu, "Ağacımı gör", bütçe).
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
