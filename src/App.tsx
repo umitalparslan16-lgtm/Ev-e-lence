@@ -70,7 +70,7 @@ export function App() {
       {r.name === 'listen' && <Listen page={r.page} />}
       {r.name === 'read' && <Read page={r.page} />}
       {r.name === 'play' && <Play page={r.page} />}
-      {r.name === 'garden' && <Garden />}
+      {r.name === 'garden' && <Garden bak={r.bak} key={r.bak ?? ''} />}
       {r.name === 'parent' && <Parent sekme={r.sekme} />}
       {r.name === 'ezber' && <EzberRaf />}
       {r.name === 'ezberCalis' && <EzberCalis id={r.id} is={r.is} key={`${r.id}-${r.is ?? ''}`} />}

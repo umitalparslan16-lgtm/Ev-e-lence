@@ -918,9 +918,14 @@ function Sula({ d }: { d: Dua }) {
   if (faz === 'bitti')
     return (
       <Kazanc n={1} ne="Ağacın suyunu içti! 💧🌸">
-        <button class="btn mor genis" onClick={() => go({ name: 'ezber' })}>
-          Rafa dön
-        </button>
+        <div class="ez-dugmeler">
+          <button class="btn su genis" onClick={() => go({ name: 'garden', bak: `sula:${d.id}` })}>
+            🌳 Bahçede gör
+          </button>
+          <button class="btn" onClick={() => go({ name: 'ezber' })}>
+            Rafa dön
+          </button>
+        </div>
       </Kazanc>
     );
   return (

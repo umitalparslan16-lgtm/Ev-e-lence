@@ -1797,3 +1797,13 @@ select {
 .ez-metin { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 .ez-metin .pr { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .ez-metin .pr .mushaf { font-size: 1.3rem; flex: 1; text-align: right; line-height: 1.8; }
+
+/* Bahçe › 📿 Dua yolu */
+.dua-sec { display: flex; align-items: center; gap: 10px; background: #f3ecff; border: 2px solid #d7c4ff; border-radius: 18px; padding: 8px 12px; margin: 4px 0 10px; }
+.dua-sec-ico { font-size: 2rem; }
+.dua-sec-ad { flex: 1; font-weight: 800; color: #4b2a8c; display: flex; flex-direction: column; line-height: 1.15; }
+.dua-sec-ad small { font-weight: 700; color: #8a74b8; }
+.shop-item.dua { position: relative; width: 84px; }
+.shop-item.dua .shop-name { font-size: 0.72rem; text-align: center; line-height: 1.1; padding: 0 4px; }
+.shop-item.dua.sel { border-color: #8a5cf0; background: #f3ecff; }
+.shop-item.dua .rozet { position: absolute; top: -6px; right: -4px; font-size: 1rem; }

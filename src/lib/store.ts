@@ -55,6 +55,7 @@ export type EzDurum = {
   biliyor?: boolean; // ebeveyn "biliyor" dedi: doğrudan 3. adım, ödülün yarısı
   sula?: { n: number; gun: string }; // pekiştirme: kaçıncı sulama, ne zaman
   toren?: boolean; // onaylandı, tören henüz gösterilmedi
+  yer?: number; // dua yolundaki ağacının yeri (başlarken verilir, hiç değişmez)
 };
 
 /** Oyun alanında bir eşya: yer 0..OYUN_YER-1 (-1: henüz konmadı), yon 0..3 (90°'lik dönüş). */

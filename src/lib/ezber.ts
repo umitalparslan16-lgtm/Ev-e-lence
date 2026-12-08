@@ -1,5 +1,6 @@
 import data from '../data/ezber.json';
 import { getState, update, bugun, type State, type EzDurum } from './store';
+import type { DuaAgac, Asama } from '../garden3d/duaYolu';
 
 // Ezber: dualar ve kısa sureler. Metinler data/ezber-metin.json, uygulama verisi src/data/ezber.json
 // (scripts/ezber-ses.py üretir). Kurallar (kullanıcı onayladı, 8 Aralık 2026):
@@ -86,7 +87,15 @@ export const susayanlar = (s: State) => ezberlenenler(s).filter((d) => (s.ezber[
 export const torenBekleyen = (s: State) => DUALAR.find((d) => s.ezber[d.id]?.toren);
 
 // ---- Değişiklikler (yıldız yalnız eklenir, hiç azaltılmaz) ----
-const yeni = (): EzDurum => ({ adim: 1, parca: 0, tur: 0, bas: bugun(), zor: [] });
+const yeni = (yer?: number): EzDurum => ({ adim: 1, parca: 0, tur: 0, bas: bugun(), zor: [], yer });
+
+/** Dua yolunda sıradaki boş ağaç yeri (kapıya en yakından dolar). */
+function bosYer(s: State) {
+  const dolu = new Set(agaclar(s).map((a) => a.yer));
+  let i = 0;
+  while (dolu.has(i)) i++;
+  return i;
+}
 
 function yildiz(d: State, n: number) {
   d.seeds += n;
@@ -96,7 +105,7 @@ function yildiz(d: State, n: number) {
 /** Duaya başla (ilk açılışta). */
 export function basla(id: string) {
   if (!dua(id) || getState().ezber[id]) return;
-  update((d) => void (d.ezber[id] = yeni()));
+  update((d) => void (d.ezber[id] = yeni(bosYer(d))));
 }
 
 /** 1. adım: bir parça öğrenildi (ısınma + yeni parça + hepsi birlikte bitti). Kazanılan ⭐ döner. */
@@ -196,8 +205,8 @@ export function biliyor(id: string, on: boolean) {
   const e = getState().ezber[id];
   if (!du || e?.onay || e?.gonderildi) return;
   update((d) => {
-    if (on) d.ezber[id] = { ...(d.ezber[id] ?? yeni()), biliyor: true, adim: 3, parca: du.p.length, tur: SAKLI_TUR };
-    else if (d.ezber[id]?.biliyor) d.ezber[id] = yeni();
+    if (on) d.ezber[id] = { ...(d.ezber[id] ?? yeni(bosYer(d))), biliyor: true, adim: 3, parca: du.p.length, tur: SAKLI_TUR };
+    else if (d.ezber[id]?.biliyor) d.ezber[id] = yeni(d.ezber[id].yer);
   });
 }
 
@@ -236,3 +245,32 @@ export function siraTasi(id: string, yon: -1 | 1) {
 /** Ezber kayıtlarının anahtarları (IndexedDB). ezb: çocuğun gönderdiği ezbere okuma (albüm), ezs: ebeveynin parça kaydı. */
 export const ezbKey = (id: string) => `ezb:${id}`;
 export const ezsKey = (id: string, k: number) => `ezs:${id}:${k}`;
+
+// ---- Dua yolu (bahçe) ----
+/** Ağacın aşaması: başladı tohum, 1. adım fidan, 2. adım genç, 3. adım (ve onay beklerken) büyük, onay çiçek. */
+export function agacAsamasi(d: Dua, e: EzDurum): { asama: Asama; boy: number } {
+  if (e.onay) return { asama: 'cicek', boy: 1 };
+  if (e.adim === 3) return { asama: 'buyuk', boy: 1 };
+  if (e.adim === 2) return { asama: 'genc', boy: 0.86 + (0.14 * e.tur) / SAKLI_TUR };
+  if (e.parca > 0) return { asama: 'fidan', boy: 0.82 + (0.18 * e.parca) / d.p.length };
+  return { asama: 'tohum', boy: 1 };
+}
+
+/** Dua yolunun ağaçları: başlanan her dua. Yeri başlarken verilir; yeri olmayan (eski) kayıtlar başlama sırasıyla boşlara. */
+export function agaclar(s: State): DuaAgac[] {
+  const l = DUALAR.filter((d) => s.ezber[d.id]);
+  const dolu = new Set(l.map((d) => s.ezber[d.id].yer).filter((y): y is number => y !== undefined));
+  let bos = 0;
+  const siradaki = () => {
+    while (dolu.has(bos)) bos++;
+    dolu.add(bos);
+    return bos;
+  };
+  const yersiz = l.filter((d) => s.ezber[d.id].yer === undefined).sort((a, b) => (s.ezber[a.id].bas < s.ezber[b.id].bas ? -1 : s.ezber[a.id].bas > s.ezber[b.id].bas ? 1 : 0));
+  const yeri = new Map(yersiz.map((d) => [d.id, siradaki()]));
+  const bugunku = bugun();
+  return l.map((d) => {
+    const e = s.ezber[d.id];
+    return { id: d.id, ad: d.ad, yer: e.yer ?? yeri.get(d.id)!, ...agacAsamasi(d, e), susadi: !!e.onay && (e.sula?.gun ?? '9999') <= bugunku };
+  });
+}

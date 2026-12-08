@@ -4,6 +4,7 @@
 //   arkada ev (sol) ve ahır (sağ) · ortada tarla (büyüdükçe önce yana, sonra öne genişler)
 //   solda salıncaklı ağaç ve bank · sağda kedi köşesi (kulübe, minder, hediyeler) · sağ önde gölet
 //   sol çitin dışında oyun alanı (salıncaklı ağacın yanındaki kapıdan girilir; 3 × 4 yer, çitinde süsler)
+//   ev ile ahırın arkasında dua yolu (arka çitteki mor kemerden girilir; her ezber yolun iki yanında bir ağaç)
 // Tarla ne kadar büyürse büyüsün kedi köşesine ve gölete ulaşmaz; çocuklar göletin, kedi köşesinin,
 // ağacın ve bankın etrafından dolaşır; oyun alanında eşyaların arasındaki yollardan yürür.
 import * as THREE from 'three';
@@ -15,6 +16,7 @@ import { Kid, type Task, type BinGorev } from './kid';
 import { esyaYap, renkliCit, bayrakIpi, CitSus, type Esya, type OyunSesi } from './oyunAlani';
 import { susModel, ikramModel } from './susler';
 import { Dost, Kuzu, Tavuk, Tavsan, Kaplumbaga, type Alan } from './dostlar';
+import { DuaYolu, kemer, yol as duaYoluZemini, agacOnu, duaYolunda, YOL_X, KEMER_Z, DUA_ALAN, type DuaAgac } from './duaYolu';
 import { efekt } from '../lib/audio';
 
 export type GardenView = {
@@ -27,6 +29,7 @@ export type GardenView = {
   oyun: { id: string; yer: number; yon: number }[]; // oyun alanının eşyaları (yer -1: henüz konmadı)
   yerSec: { id: string; mod: 'koy' | 'tasi' } | null; // oyun alanında yer seçiliyor (parlayan yerler)
   cit: string[]; // oyun alanının çit süsleri (alındıkları sırayla; aynı süsün n. tanesi CIT_YER'deki n. yerde)
+  dua: DuaAgac[]; // dua yolunun ağaçları (başlanan her ezber bir ağaç)
 };
 export type GardenEvents = {
   plot: (slot: number) => void;
@@ -37,8 +40,9 @@ export type GardenEvents = {
   dost: (id: string) => void;
   ped: (yer: number) => void; // yer seçerken parlayan bir yere dokunuldu
   oyun: (id: string) => void; // oyun alanında bir eşyaya dokunuldu
+  dua: (id: string) => void; // dua yolunda bir ağaca dokunuldu
 };
-export type Focus = 'field' | 'cat' | 'dost' | 'pond' | 'swing' | 'oyun' | 'all';
+export type Focus = 'field' | 'cat' | 'dost' | 'pond' | 'swing' | 'oyun' | 'dua' | 'all';
 
 export function webglOK() {
   try {
@@ -79,6 +83,8 @@ const KAPI_Z = -1.6;
 const KAPI_IC = V(-10.8, 0, KAPI_Z); // kapının bahçe tarafı
 const KAPI_DIS = V(-12.2, 0, KAPI_Z); // kapının oyun alanı tarafı
 const OA_MERKEZ = V(-16.1, 0, -1.6);
+const KAPI2_IC = V(YOL_X, 0, -12.15); // dua yolu kapısının bahçe tarafı
+const KAPI2_DIS = V(YOL_X, 0, KEMER_Z - 0.9); // kapının yol tarafı
 const pedPos = (i: number) => V(-13.3 - (i % 3) * OA_PITCH, 0, -5.8 + Math.floor(i / 3) * OA_PITCH);
 const oyunAlaninda = (x: number, z: number) => x < OA.x1 - 0.1 && x > OA.x0 && z > OA.z0 && z < OA.z1;
 /** Çit süslerinin yerleri [x, z, dönüş] (dönüş: süsün önü çitin dışına baksın). Önce en çok görünen yerler gelir;
@@ -171,6 +177,7 @@ export class World {
   private oyunlar = new Map<string, Esya>(); // oyun alanına konmuş eşyalar
   private oyunDurum = new Map<string, { yer: number; yon: number }>();
   private citler = new Map<string, CitSus>(); // çit süsleri ("saksi#0", "saksi#1"…)
+  private duaYolu = new DuaYolu(); // dua yolunun ağaçları
   private pedler: { isik: THREE.Mesh; halka: THREE.Mesh }[] = [];
   private pedMat = new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.4, depthWrite: false });
   private yerSec: GardenView['yerSec'] = null;
@@ -264,7 +271,8 @@ export class World {
       (Math.abs(x - HOUSE.x) < 2.6 && Math.abs(z - HOUSE.z) < 2.1) ||
       (Math.abs(x - BARN.x) < 2 && Math.abs(z - BARN.z) < 1.8) ||
       Math.hypot(x - WELL.x, z - WELL.z) < 0.8 ||
-      (x < OA.x1 + 0.3 && x > OA.x0 - 0.3 && z > OA.z0 - 0.3 && z < OA.z1 + 0.3); // oyun alanı
+      (x < OA.x1 + 0.3 && x > OA.x0 - 0.3 && z > OA.z0 - 0.3 && z < OA.z1 + 0.3) || // oyun alanı
+      (Math.abs(x - YOL_X) < 1.1 && z < YARD.back + 0.8); // dua yolu
 
     // Çim tutamları (örnekli, renkleri ayrı ayrı)
     const blades = new THREE.InstancedMesh(P.grassBlades(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 1100);
@@ -302,7 +310,7 @@ export class World {
 
     // Uzak tepeler, bahçe dışındaki ağaçlar
     const hills: [number, number, number, number, number][] = [
-      [-24, -38, 14, 0x86c168, 0.36], [2, -46, 18, 0x7cb862, 0.3], [27, -38, 15, 0x86c168, 0.34], [-42, -16, 13, 0x8fc56f, 0.32], [42, -14, 13, 0x8fc56f, 0.32], [-40, 16, 12, 0x8fc56f, 0.28], [40, 18, 12, 0x8fc56f, 0.28],
+      [-24, -38, 14, 0x86c168, 0.36], [2, -55, 18, 0x7cb862, 0.3], [27, -38, 15, 0x86c168, 0.34], [-42, -16, 13, 0x8fc56f, 0.32], [42, -14, 13, 0x8fc56f, 0.32], [-40, 16, 12, 0x8fc56f, 0.28], [40, 18, 12, 0x8fc56f, 0.28],
     ];
     for (const [x, z, r, c, sy] of hills) s.add(M.mesh(M.sph(r, 28, 14), M.mat(c, { flat: true }), { x, z, sy, shadow: false }));
     const outside: [number, number][] = [];
@@ -313,6 +321,7 @@ export class World {
       const z = Math.sin(a) * r - 2;
       if (z > 10 && Math.abs(x) < 12) continue; // kameranın önünü kapatmasın
       if (x > OA.x0 - 2.5 && x < OA.x1 && z > OA.z0 - 2.5 && z < OA.z1 + 2.5) continue; // oyun alanının yeri
+      if (x > DUA_ALAN.x0 - 2 && x < DUA_ALAN.x1 + 2 && z < YARD.back + 0.5) continue; // dua yolunun yeri
       outside.push([x, z]);
     }
     outside.forEach(([x, z], i) => {
@@ -360,7 +369,16 @@ export class World {
     const bi = bayrakIpi(OA.x1 - OA.x0 - 1.2, 2.2);
     bi.position.set((OA.x0 + OA.x1) / 2, 0, OA.z0 + 0.15);
     s.add(bi);
-    rail(YARD.x * 2, 0, YARD.back, 0);
+    // arka çitte dua yolunun kemerli kapısı
+    const kx0 = YOL_X - 1.05;
+    const kx1 = YOL_X + 1.05;
+    rail(kx0 + YARD.x, (kx0 - YARD.x) / 2, YARD.back, 0);
+    rail(YARD.x - kx1, (YARD.x + kx1) / 2, YARD.back, 0);
+    const km = kemer();
+    km.position.set(YOL_X, 0, KEMER_Z);
+    km.scale.setScalar(0.9);
+    s.add(km);
+    s.add(duaYoluZemini());
     rail(YARD.x - 1.2, -(YARD.x + 1.2) / 2, YARD.front, 0);
     rail(YARD.x - 1.2, (YARD.x + 1.2) / 2, YARD.front, 0);
     const gt = P.gate(2.4);
@@ -556,6 +574,7 @@ export class World {
       this.pedler.push({ isik, halka: hk });
     }
     sc0.add(this.field);
+    sc0.add(this.duaYolu.group);
     sc0.add(s);
     freeze(s, new Set([st.pivot]));
     freeze(st.pivot, new Set([st.seat]));
@@ -605,12 +624,30 @@ export class World {
 
   /** from'dan to'ya yürüme noktaları (from hariç). Oyun alanına kapıdan girilir, içinde eşyaların arasındaki yollardan gidilir. */
   private yol(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] {
+    // dua yolu: arka çitteki kemerden girilir, içinde yolun ortasından yürünür
+    const da = duaYolunda(from.x, from.z);
+    const db = duaYolunda(to.x, to.z);
+    if (da && db) return this.duaIci(from, to);
+    if (db) return [...this.yol(from, KAPI2_IC), KAPI2_DIS.clone(), ...this.duaIci(KAPI2_DIS, to)];
+    if (da) return [...this.duaIci(from, KAPI2_DIS), KAPI2_IC.clone(), ...this.yol(KAPI2_IC, to)];
     const a = oyunAlaninda(from.x, from.z);
     const b = oyunAlaninda(to.x, to.z);
     if (a && b) return this.alanYolu(from, to);
     if (!a && !b) return this.bahceYolu(from, to);
     if (b) return [...this.bahceYolu(from, KAPI_IC), KAPI_DIS.clone(), ...this.alanYolu(KAPI_DIS, to)];
     return [...this.alanYolu(from, KAPI_DIS), KAPI_IC.clone(), ...this.bahceYolu(KAPI_IC, to)];
+  }
+
+  /** Dua yolunda: ağacın önündeki yerden sıranın arasından yolun ortasına çık, ortadan yürü, aynı yoldan hedefe gir. */
+  private duaIci(from: THREE.Vector3, to: THREE.Vector3) {
+    const cik = (p: THREE.Vector3) => (Math.abs(p.x - YOL_X) < 0.3 ? [] : [V(p.x, 0, p.z + 0.35), V(YOL_X, 0, p.z + 0.35)]);
+    const pts = [...cik(from), ...cik(to).reverse(), to.clone().setY(0)];
+    let son = from;
+    return pts.filter((p) => {
+      const ok = p.distanceTo(son) > 0.05;
+      if (ok) son = p;
+      return ok;
+    });
   }
 
   /** Oyun alanında: en yakın ara yola çık, ara yollardan git, hedefe in (eşyaların içinden geçmez). */
@@ -889,6 +926,9 @@ export class World {
       for (const k of this.kids) k.react('cheer');
     }
 
+    // Dua yolu
+    this.duaYolu.sync(v.dua ?? [], this.time, this.first);
+
     if (this.first) {
       // çocuklar tarlanın dışında başlasın
       this.kids[1].group.position.set(this.fieldHalfW + 0.9, 0, this.fieldEndZ + 1.3);
@@ -1109,6 +1149,13 @@ export class World {
         const e = list[Math.floor(rnd() * list.length)];
         return this.binIsleri(k, e, e.kim.findIndex((x) => !x));
       }
+    }
+    // dua yolunda ağaç varsa ara sıra yolda yürüyüp bir ağacın önünde durur, el sallar
+    if (this.duaYolu.sayi && rnd() < 0.14) {
+      const ids = this.duaYolu.ids();
+      const y = this.duaYolu.yer(ids[Math.floor(rnd() * ids.length)])!;
+      const spot = agacOnu(y.yer);
+      return [...this.route(k, spot), { t: 'face' as const, at: y.pos }, { t: 'wave' as const, dur: 1.4 }, { t: 'idle' as const, dur: 3 + rnd() * 3 }];
     }
     // ağılda dost varsa ara sıra çitin yanına gidip onları seyreder
     if ([...this.dostlar.keys()].some((d) => d !== 'kaplumbaga') && rnd() < 0.18) {
@@ -1374,8 +1421,41 @@ export class World {
       pond: { target: POND.clone().setY(0.2), az: -0.3, pol: 0.95, dist: 8 * wide },
       swing: { target: SWING_TREE.clone().add(V(1, 0.7, 2.1)), az: 0.55, pol: 1.0, dist: 9.5 * wide },
       oyun: { target: OA_MERKEZ.clone().setY(0.3), az: 0.1, pol: 0.86, dist: 16.5 * wide },
+      dua: { target: V(YOL_X, 0.6, -19.5), az: 0, pol: 0.98, dist: 13 * wide },
       all: { target: V(0.4, 0, -0.8), az: 0, pol: 0.86, dist: 27 * wide },
     };
+  }
+
+  /** Dua yolunda bir ağaca bak. kutla: ağaç yeniden zıplayarak büyür, parıldar, çocuklar koşup sevinir ("Ağacımı gör"). */
+  duaBak(id: string, kutla = false) {
+    const y = this.duaYolu.yer(id);
+    if (!y) return this.focus('dua');
+    const wide = this.camera.aspect < 0.9 ? 1 : 0.8;
+    const yan = y.pos.x < YOL_X ? -1 : 1;
+    this.bak(V((y.pos.x + YOL_X) / 2, Math.min(1.6, y.tepe.y * 0.45), y.pos.z), 0.28 * yan, 1.0, (y.tepe.y > 2 ? 9 : 6.5) * wide);
+    if (!kutla) return;
+    setTimeout(() => {
+      this.duaYolu.kutla(id, this.time);
+      this.sparkle(y.tepe.clone().add(V(0, 0.3, 0)), '🌸');
+    }, 900);
+    setTimeout(() => this.sparkle(y.tepe.clone().add(V(0.5, -0.4, 0.4)), '✨'), 1500);
+    const on = agacOnu(y.yer);
+    this.kids.forEach((k, i) => {
+      const yer = on.clone().add(V(i ? 0.7 * (y.pos.x < YOL_X ? 1 : -1) : 0, 0, i * 0.45));
+      k.plan([...this.route(k, yer), { t: 'face', at: y.pos }, { t: 'cheer', dur: 1.6 }, { t: 'wave', dur: 1.4 }, { t: 'idle', dur: 4 }], true);
+    });
+  }
+
+  /** Sulama bitti: çocuklardan biri ağaca gidip sular, öbürü sevinir. */
+  duaSula(id: string) {
+    const y = this.duaYolu.yer(id);
+    if (!y) return;
+    const k = this.kids[this.nextWaterer];
+    this.nextWaterer = 1 - this.nextWaterer;
+    const on = agacOnu(y.yer);
+    k.plan([...this.route(k, on), { t: 'face', at: y.pos }, { t: 'water', at: y.pos, dur: 3 }, { t: 'cheer', dur: 1.3 }, { t: 'idle', dur: 3 }], true);
+    const o = this.kids.find((x) => x !== k)!;
+    o.plan([...this.route(o, on.clone().add(V(y.pos.x < YOL_X ? 0.8 : -0.8, 0, 0.5))), { t: 'face', at: y.pos }, { t: 'cheer', dur: 1.4 }, { t: 'idle', dur: 4 }], true);
   }
 
   /** Kamerayı bir bölgeye yumuşakça götür (çocuk için kısayol düğmeleri). */
@@ -1479,6 +1559,14 @@ export class World {
         c.sev(this.time);
         this.sparkle(c.group.position.clone().setY(1.2), '✨');
       }
+    } else if (tap.type === 'dua') {
+      // ağaca, tabelasına ya da su damlasına: en yakın ağaç
+      const id = tap.name ?? this.duaYolu.enYakin(first.point);
+      const y = id && this.duaYolu.yer(id);
+      if (y) {
+        this.sparkle(y.tepe.clone().setY(Math.max(1, y.tepe.y - 0.6)), '✨');
+        this.ev.dua(id!);
+      }
     } else if (tap.type === 'pond') {
       // gölete dokununca: küçük sıçrama sesi, halka ve damlalar
       efekt('sicrama');
@@ -1535,8 +1623,9 @@ export class World {
     }
     // kaydırırken bahçenin dışına taşma
     const tg = this.controls.target;
-    const cx = THREE.MathUtils.clamp(tg.x, -19.5, 10) - tg.x; // solda oyun alanı
-    const cz = THREE.MathUtils.clamp(tg.z, -11, 10) - tg.z;
+    const cz = THREE.MathUtils.clamp(tg.z, -28, 10) - tg.z; // arkada dua yolu
+    // solda oyun alanı; ev ile ahırın arkasında yalnız dua yolu
+    const cx = (tg.z + cz < -11.5 ? THREE.MathUtils.clamp(tg.x, DUA_ALAN.x0 + 1.5, DUA_ALAN.x1 - 2) : THREE.MathUtils.clamp(tg.x, -19.5, 10)) - tg.x;
     const cy = THREE.MathUtils.clamp(tg.y, 0, 1.5) - tg.y;
     if (cx || cz || cy) {
       tg.add(V(cx, cy, cz));
@@ -1548,6 +1637,7 @@ export class World {
 
   private tick(dt: number) {
     const t = this.time;
+    this.duaYolu.update(t, this.camera);
     // Bitkiler: doğuş (zıplayarak büyüme), hafif rüzgâr, dokununca sallanma
     for (const p of this.plants.values()) {
       const age = t - p.born;
@@ -1707,9 +1797,13 @@ export class World {
   }
 
   /** Bir parselin / çocuğun ekrandaki yeri (testler için). */
-  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond' | 'dost' | 'ped' | 'oyun' | 'cit', slot = 0, ad = '') {
+  screenOf(what: 'plot' | 'Elif' | 'Yusuf' | 'cat' | 'pond' | 'dost' | 'ped' | 'oyun' | 'cit' | 'dua', slot = 0, ad = '') {
     const p = new THREE.Vector3();
     if (what === 'plot') p.copy(this.plotPos(slot)).setY(0.2);
+    else if (what === 'dua') {
+      const y = this.duaYolu.yer(ad)!;
+      p.copy(y.pos).lerp(y.tepe, 0.55); // gövdenin ortası
+    }
     else if (what === 'ped') p.copy(pedPos(slot)).add(V(0.6, 0.05, 0.6)); // eşyanın kendisinden biraz yana
     else if (what === 'oyun') p.copy(this.oyunlar.get(ad)!.group.position).setY(0.45);
     else if (what === 'cit') new THREE.Box3().setFromObject(this.citler.get(ad)!.group).getCenter(p); // süsün ortası

@@ -51,9 +51,10 @@ export function ground(inside: (x: number, z: number) => boolean) {
     const p = inside(x, z) ? lawn : wild;
     c.copy(p[0]).lerp(n1 > 0 ? p[1] : p[2], Math.min(1, Math.abs(n1) * 0.9 + n2 * 0.15));
     c.toArray(col, i * 3);
-    // uzakta hafif engebe
+    // uzakta hafif engebe (ev ile ahırın arkasındaki dua yolu düz kalır)
     const r = Math.hypot(x, z * 1.2);
-    if (r > 24) pos.setY(i, (r - 24) * 0.05 * (1 + n1 * 0.6));
+    const yol = Math.hypot(Math.max(-6 - x, 0, x - 10.5), Math.max(-37 - z, 0, z + 12.5));
+    if (r > 24) pos.setY(i, (r - 24) * 0.05 * (1 + n1 * 0.6) * Math.min(1, yol / 6));
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();

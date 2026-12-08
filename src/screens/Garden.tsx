@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { World, GardenView, Focus } from '../garden3d/world';
-import { useStore, satinAl, alinir, sahip, kacTane, giy, ikramVar, yerlestir, cevir, getState, type State } from '../lib/store';
+import { useStore, satinAl, alinir, sahip, kacTane, giy, ikramVar, yerlestir, cevir, getState, go, type State } from '../lib/store';
+import { agaclar, dua as duaBul, hal, sesi } from '../lib/ezber';
+import { sirayla, ezSus } from '../lib/ezberSes';
+import { setBubble } from '../lib/voice';
 import { bolumu, urun, PARA_ICO, OYUN_YER, type Urun } from '../lib/katalog';
 import { say, type LineId } from '../lib/voice';
-import { sfx, efekt } from '../lib/audio';
+import { sfx, efekt, stopAll } from '../lib/audio';
 import { Kitten } from '../components/Art';
 import { FarmScene } from '../components/Farm';
 import { Guide, TopBar, Screen } from '../components/UI';
@@ -15,16 +18,26 @@ const SPOTS: { f: Focus; ico: string; label: string }[] = [
   { f: 'pond', ico: '🦆', label: 'Gölet' },
   { f: 'swing', ico: '🌳', label: 'Salıncak' },
   { f: 'oyun', ico: '🛝', label: 'Oyun alanı' },
+  { f: 'dua', ico: '📿', label: 'Dua yolu' },
   { f: 'all', ico: '🏡', label: 'Bütün bahçe' },
 ];
 
-type Sekme = 'tohum' | 'kedi' | 'dost' | 'oyun';
+type Sekme = 'tohum' | 'kedi' | 'dost' | 'oyun' | 'dua';
 const SEKMELER: { k: Sekme; ico: string; ad: string; f: Focus }[] = [
   { k: 'tohum', ico: '🌱', ad: 'Tohum', f: 'field' },
   { k: 'kedi', ico: '🐱', ad: 'Kedicik', f: 'cat' },
   { k: 'dost', ico: '🐰', ad: 'Dostlar', f: 'dost' },
   { k: 'oyun', ico: '🛝', ad: 'Oyun', f: 'oyun' },
+  { k: 'dua', ico: '📿', ad: 'Dua', f: 'dua' },
 ];
+/** Dua ağacının aşamasının simgesi ve adı. */
+const AGAC: Record<string, [string, string]> = {
+  tohum: ['🌱', 'tohum'],
+  fidan: ['🌿', 'fidan'],
+  genc: ['🪴', 'genç ağaç'],
+  buyuk: ['🌳', 'onay bekliyor'],
+  cicek: ['🌸', 'çiçek açtı'],
+};
 
 /** Emojisi olmayan oyun eşyalarının küçük resimleri. */
 const IKON: Record<string, preact.JSX.Element> = {
@@ -105,6 +118,8 @@ function Garden3D({
   onPlot,
   onCat,
   onPed,
+  onDua,
+  onReady,
   use3d,
 }: {
   view: GardenView;
@@ -112,11 +127,13 @@ function Garden3D({
   onPlot: (slot: number) => void;
   onCat: () => void;
   onPed: (yer: number) => void;
+  onDua: (id: string) => void;
+  onReady: () => void;
   use3d: (ok: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onPlot, onCat, onPed });
-  cb.current = { onPlot, onCat, onPed };
+  const cb = useRef({ onPlot, onCat, onPed, onDua, onReady });
+  cb.current = { onPlot, onCat, onPed, onDua, onReady };
   const viewRef = useRef(view);
   viewRef.current = view;
   const [ready, setReady] = useState(false);
@@ -139,9 +156,11 @@ function Garden3D({
           dost: () => sfx.pop(),
           ped: (yer) => cb.current.onPed(yer),
           oyun: () => sfx.pop(),
+          dua: (id) => cb.current.onDua(id),
         });
         world.current.sync(viewRef.current);
         setReady(true);
+        cb.current.onReady();
       })
       .catch(() => use3d(false));
     return () => {
@@ -153,7 +172,7 @@ function Garden3D({
 
   useEffect(() => {
     world.current?.sync(view);
-  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.cit.length, view.yerSec?.id, view.yerSec?.mod]);
+  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.cit.length, view.yerSec?.id, view.yerSec?.mod, view.dua.map((d) => `${d.id}${d.asama}${d.boy}${d.susadi}`).join()]);
 
   return (
     <div class="g3d" ref={host}>
@@ -258,12 +277,15 @@ function Kutu({ u, s, onClick, cls = '', durum }: { u: Urun; s: State; onClick: 
 /** Alınmamışlar önde, alınmışlar sonda (dükkân hiç "tükenmiş" görünmesin). */
 const sirala = (s: State, list: Urun[]) => [...list.filter((u) => !sahip(s, u)), ...list.filter((u) => sahip(s, u))];
 
-export function Garden() {
+/** bak: bahçe açılınca bakılacak yer ("dua:<id>" ağacı kutla, "sula:<id>" çocuklar ağacı sulasın). */
+export function Garden({ bak }: { bak?: string } = {}) {
   const s = useStore();
   const [sel, setSel] = useState<string | null>(null);
   const [happy, setHappy] = useState(false);
   const [is3d, setIs3d] = useState(true);
-  const [sekme, setSekme] = useState<Sekme>('tohum');
+  const [sekme, setSekme] = useState<Sekme>(bak ? 'dua' : 'tohum');
+  const [duaSec, setDuaSec] = useState<string | null>(bak ? bak.split(':')[1] : null); // dua yolunda seçili ağaç
+  const [calan, setCalan] = useState(-1);
   const [pencere, setPencere] = useState<Urun | null>(null);
   const [yerSec, setYerSec] = useState<GardenView['yerSec']>(null); // oyun alanında yer seçiliyor
   const [secili, setSecili] = useState<string | null>(null); // oyun alanında seçili eşya (taşı / çevir)
@@ -272,9 +294,54 @@ export function Garden() {
 
   const canli = useRef(true); // bahçeden çıkınca geciken cümleler söylenmesin
   useEffect(() => {
-    say(s.gold > 0 ? 'altin' : 'bahce');
-    return () => void (canli.current = false);
+    if (!bak) say(s.gold > 0 ? 'altin' : 'bahce');
+    return () => {
+      canli.current = false;
+      ezSus();
+    };
   }, []);
+
+  /** 3B bahçe hazır: "Ağacımı gör" / sulamadan gelindiyse ağaca bak. */
+  function hazir() {
+    if (!bak) return;
+    const [ne, id] = bak.split(':');
+    const d = duaBul(id);
+    if (!d) return;
+    if (ne === 'sula') {
+      world.current?.duaBak(id);
+      world.current?.duaSula(id);
+      setBubble(`💧 ${d.ad} ağacını suluyoruz!`);
+    } else {
+      world.current?.duaBak(id, true);
+      setBubble(`🌸 ${d.ad} ağacın çiçek açtı!`);
+    }
+  }
+
+  /** Dua yolunda bir ağaç seçildi (3B'de dokunuldu ya da listeden). */
+  function agacSec(id: string, bak3d = true) {
+    const d = duaBul(id);
+    if (!d) return;
+    ezSus();
+    setCalan(-1);
+    setSekme('dua');
+    setSel(null);
+    setDuaSec(id);
+    if (bak3d) world.current?.duaBak(id);
+    const a = agaclar(getState()).find((x) => x.id === id);
+    if (a?.susadi) say('ezSula');
+    else setBubble(`${AGAC[a?.asama ?? 'tohum'][0]} ${d.ad}${a?.asama === 'cicek' ? '' : ` · ${AGAC[a?.asama ?? 'tohum'][1]}`}`);
+  }
+
+  /** Seçili duayı dinle (hazır sesi varsa). */
+  async function duaDinle(id: string) {
+    const d = duaBul(id);
+    const v = d && sesi(getState(), d);
+    if (!v) return;
+    if (calan >= 0) return ezSus(), setCalan(-1);
+    stopAll();
+    await sirayla(v.p, false, setCalan);
+    setCalan(-1);
+  }
   /** Önce efekt (kedi sesi vb.), bitince Hüdhüd konuşur. */
   const sesSonra = (ad: Parameters<typeof efekt>[0], line: LineId, bekle = 0) =>
     setTimeout(() => canli.current && efekt(ad).then((ok) => void (ok && canli.current && say(line))), bekle);
@@ -354,6 +421,7 @@ export function Garden() {
 
   function sekmeSec(k: Sekme) {
     setSekme(k);
+    if (k !== 'dua') ezSus();
     if (k !== 'tohum') setSel(null);
     if (k !== 'oyun') {
       setYerSec(null);
@@ -377,11 +445,13 @@ export function Garden() {
 
       {is3d ? (
         <Garden3D
-          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, cit: s.cit, yerSec }}
+          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, cit: s.cit, yerSec, dua: agaclar(s) }}
           world={world}
           onPlot={plant}
           onCat={pet}
           onPed={pedSec}
+          onDua={(id) => agacSec(id, false)}
+          onReady={hazir}
           use3d={setIs3d}
         />
       ) : (
@@ -546,9 +616,64 @@ export function Garden() {
             </div>
           </div>
         )}
+
+        {sekme === 'dua' && <DuaPaneli s={s} sec={duaSec} calan={calan} onSec={agacSec} onDinle={duaDinle} />}
       </div>
 
       {pencere && <AlPenceresi u={pencere} s={s} onAl={() => al(pencere)} onKapat={() => setPencere(null)} />}
     </Screen>
+  );
+}
+
+/** Bahçe › 📿 Dua: dua yolunun ağaçları. Ağaca dokununca kamera oraya gider; seçili ağaç dinlenir, susamışsa sulanır. */
+function DuaPaneli({ s, sec, calan, onSec, onDinle }: { s: State; sec: string | null; calan: number; onSec: (id: string) => void; onDinle: (id: string) => void }) {
+  const l = agaclar(s).sort((a, b) => a.yer - b.yer);
+  if (!l.length)
+    return (
+      <div class="dk-bolum">
+        <p class="hint big-hint">📿 Ezberlemeye başladığın her dua, dua yolunda bir ağaç olur. Ezberledikçe büyür, ezberleyince çiçek açar 🌸</p>
+        <button class="btn mor" onClick={() => go({ name: 'ezber' })}>
+          📿 Ezberime git
+        </button>
+      </div>
+    );
+  const a = l.find((x) => x.id === sec);
+  const d = a && duaBul(a.id);
+  const h = d ? hal(s, d.id) : null;
+  return (
+    <div class="dk-bolum">
+      {a && d && (
+        <div class="dua-sec">
+          <span class="dua-sec-ico">{AGAC[a.asama][0]}</span>
+          <span class="dua-sec-ad">
+            {d.ad}
+            <small>{a.susadi ? '💧 susadı' : AGAC[a.asama][1]}</small>
+          </span>
+          {sesi(s, d) && (
+            <button class="btn round mid" aria-label="Dinle" onClick={() => onDinle(d.id)}>
+              {calan >= 0 ? '⏸️' : '🎧'}
+            </button>
+          )}
+          {a.susadi ? (
+            <button class="btn su" onClick={() => go({ name: 'ezberCalis', id: d.id, is: 'sula' })}>
+              💧 Sula
+            </button>
+          ) : h === 'calisiyor' ? (
+            <button class="btn mor" onClick={() => go({ name: 'ezberCalis', id: d.id })}>
+              📿 Çalış
+            </button>
+          ) : null}
+        </div>
+      )}
+      <div class="shop toy-shop dua-agaclar">
+        {l.map((x) => (
+          <button class={`shop-item dua ${sec === x.id ? 'sel' : ''}`} onClick={() => onSec(x.id)} aria-label={x.ad} data-id={x.id}>
+            {x.susadi && <span class="rozet">💧</span>}
+            <span class="shop-ico">{AGAC[x.asama][0]}</span>
+            <span class="shop-name">{x.ad}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
