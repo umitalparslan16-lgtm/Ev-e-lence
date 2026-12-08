@@ -242,6 +242,16 @@ export function siraTasi(id: string, yon: -1 | 1) {
   update((d) => void (d.ezberSira = tam));
 }
 
+/** Ebeveynin sırası varsayılandan farklı mı (farklıysa "varsayılan sıraya dön" düğmesi görünür). */
+export const siraDegisti = (s: State) => {
+  const l = DUALAR.map((d) => d.id);
+  const cur = s.ezberSira.filter((x) => l.includes(x));
+  return cur.some((x, i) => x !== l[i]);
+};
+
+/** Ebeveyn varsayılan sıraya döner (Temel, Namaz duaları, Sureler, Büyük dualar, Günlük dualar). İlerleme değişmez. */
+export const siraSifirla = () => update((d) => void (d.ezberSira = []));
+
 /** Ezber kayıtlarının anahtarları (IndexedDB). ezb: çocuğun gönderdiği ezbere okuma (albüm), ezs: ebeveynin parça kaydı. */
 export const ezbKey = (id: string) => `ezb:${id}`;
 export const ezsKey = (id: string, k: number) => `ezs:${id}:${k}`;

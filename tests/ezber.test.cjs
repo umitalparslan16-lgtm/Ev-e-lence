@@ -390,6 +390,36 @@ test('ebeveyn: sıra değişir, günlük dualar açılır; ses seçimi duayı ba
   assert.deepEqual(page.errors, []);
 });
 
+// 8 Aralık 2026: telefonda Eûzü'den sonra Kelime-i tevhid yerine Sübhâneke geldi. Liste bölüm bölüm gösterildiği için
+// ▲▼ ile değişen gerçek sıra görünmüyordu. Artık liste gerçek sırayı numaralı gösterir, varsayılan sıraya dönülebilir.
+test('ebeveyn sırası: liste gerçek sırayı gösterir, sıradaki dua ona göre gelir, varsayılan sıraya dönülür', async () => {
+  const page = await ac(durum({ ezber: { euzu: { adim: 3, parca: 2, tur: 4, bas: '2026-12-01', zor: [], yer: 0, gonderildi: Date.now() } } }));
+  await ebeveynEzber(page);
+  const sira = () => page.$$eval('.ez-sira-liste .sat', (l) => l.map((x) => x.dataset.id));
+  assert.deepEqual((await sira()).slice(0, 4), ['euzu', 'tevhid', 'sehadet', 'subhaneke']);
+  assert.match(await page.textContent('.ez-sira-liste .sat.simdi'), /Kelime-i tevhid/);
+  assert.equal(await page.$('.ez-sira-liste .ust .btn'), null, 'sıra değişmeden "varsayılan" düğmesi yok');
+  // Sübhâneke iki kez yukarı: listede 3., sonra 2. sıraya çıkar (bölümüne bakılmadan)
+  await page.click('.sat[data-id="subhaneke"] .btn[aria-label="Yukarı"]');
+  await page.click('.sat[data-id="subhaneke"] .btn[aria-label="Yukarı"]');
+  assert.deepEqual((await sira()).slice(0, 4), ['euzu', 'subhaneke', 'tevhid', 'sehadet']);
+  assert.match(await page.textContent('.ez-sira-liste .sat[data-id="subhaneke"] .no'), /^2\./);
+  assert.match(await page.textContent('.ez-sira-liste .sat.simdi'), /Sübhâneke/);
+  await goHome(page);
+  assert.match(await page.textContent('.home-tile.ezber'), /Sübhâneke/);
+  // Varsayılan sıraya dön: ilerleme aynı kalır, sıradaki yine Kelime-i tevhid
+  await openParent(page);
+  await page.click('.tab:has-text("Ezber")');
+  page.once('dialog', (d) => d.accept());
+  await page.click('.ez-sira-liste .ust .btn:has-text("Varsayılan")');
+  const s = await waitState(page, (s) => s.ezberSira.length === 0, 'sıra sıfırlandı');
+  assert.ok(s.ezber.euzu.gonderildi, 'ilerleme değişmez');
+  assert.deepEqual((await sira()).slice(0, 4), ['euzu', 'tevhid', 'sehadet', 'subhaneke']);
+  await goHome(page);
+  assert.match(await page.textContent('.home-tile.ezber'), /Kelime-i tevhid/);
+  assert.deepEqual(page.errors, []);
+});
+
 test('sesi olan duada okuyucu parçayı okur, sonra "Senin sıran" halkası dolunca "Söyledim" açılır', async () => {
   const sesli = EZ.dualar.find((d) => d.bolum !== 'gunluk' && (d.ses.cocuk || d.ses.hoca));
   assert.ok(sesli, 'en az bir duanın hazır sesi olmalı');

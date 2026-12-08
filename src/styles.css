@@ -1794,6 +1794,11 @@ select {
 .ez-kutu .sat em { font-style: normal; color: var(--muted); font-size: 0.8rem; }
 .ez-kutu .sat .btn { padding: 5px 10px; font-size: 0.82rem; }
 .ez-kutu .sat .ad { flex: 1; min-width: 120px; }
+.ez-sira-liste .sat .no { color: #7a4bb0; display: inline-block; min-width: 1.6em; }
+.ez-sira-liste .sat .bol { color: var(--muted); font-weight: 600; font-size: 0.74rem; }
+.ez-sira-liste .sat.simdi { background: #f4ecfb; border-radius: 10px; padding-left: 6px; padding-right: 6px; }
+.ez-sira-liste .sat .simdi-not { color: #7a4bb0; font-weight: 800; }
+.ez-sira-liste > .muted { font-size: 0.8rem; margin: 0 0 6px; }
 .ez-metin { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 .ez-metin .pr { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .ez-metin .pr .mushaf { font-size: 1.3rem; flex: 1; text-align: right; line-height: 1.8; }

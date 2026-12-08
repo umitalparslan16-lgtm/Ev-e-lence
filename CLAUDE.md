@@ -498,6 +498,12 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     - Ekranlar `src/screens/Ezber.tsx` (raf, 3 adım, gönder, tören, sulama, "🌳 Bahçede gör"), ana ekranda 📿 kutusu ve
       tespih, Ebeveyn köşesi › 📿 Ezber (onay, takvim, albüm, sıra/ses/günlük). Kayıtlar IndexedDB'de `ezb:<id>` (çocuğun
       onaylanan okuyuşu, albüm) ve `ezs:<id>:<k>` (ebeveynin parça kaydı); ikisi de Drive yedeğine girer.
+    - **Sıra kuralı:** sıradaki dua = yarım kalan (çalışılan) dua, yoksa listede ilk "sırada" olan; liste = ebeveynin sırası
+      (`ezberSira`), yoksa varsayılan (Temel › Namaz duaları › Sureler › Büyük › Günlük). ▲▼ duayı **bölümden bağımsız**,
+      bütün listede bir basamak taşır. 8 Aralık 2026: telefonda Eûzü'den sonra Kelime-i tevhid yerine Sübhâneke geldi; liste
+      bölümlere ayrılmış gösterildiği için ▲▼ ile değişen gerçek sıra görünmüyordu (büyük ihtimalle sebep bu). Bu yüzden
+      Ebeveyn köşesi › 📿 Ezber › "Ezber sırası" artık gerçek sırayı numaralı, tek liste hâlinde gösterir, sıradaki duayı
+      "şimdi" diye işaretler; sıra değişmişse "↺ Varsayılan sıra" düğmesi çıkar (`siraSifirla`; ilerleme değişmez).
     - Dua sesleri service worker'da ayrı, kalıcı önbellekte (`hudhud-ezber`, `scripts/gen-sw.mjs`): kurulumda inmez, ilk
       çalınınca saklanır, sürüm değişince silinmez.
     - **Dua yolu** `src/garden3d/duaYolu.ts`: yol x = 2.3 (`YOL_X`), kemer z = -13.05, 28 yer (`DUA_YER`, 4 sütun × 7 sıra,

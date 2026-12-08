@@ -3,7 +3,7 @@ import { useStore, update, bugun } from '../lib/store';
 import { Recorder, loadRec, saveRec, deleteRec, listRecKeys, playBlob, stopBlob } from '../lib/recorder';
 import { sfx, stopAll } from '../lib/audio';
 import {
-  BOLUMLER, sira, hal, bekleyenler, ezberlenenler, onayla, birazDaha, biliyor, siraTasi, sesSec, sesi, onayOdulu, ezbKey,
+  BOLUMLER, sira, hal, bekleyenler, ezberlenenler, onayla, birazDaha, biliyor, siraTasi, siraSifirla, siraDegisti, simdiki, sesSec, sesi, onayOdulu, ezbKey,
   ezsKey, type Dua,
 } from '../lib/ezber';
 import { sirayla, ezSus, parcaSesleri, kayitYenilendi } from '../lib/ezberSes';
@@ -176,50 +176,56 @@ function OnayKutusu({ d, calan, cal, hocaCal, onToast }: { d: Dua; onToast: (t: 
   );
 }
 
+/** Ezber sırası: çocuk duaları bu sırayla ezberler (yarım kalan önce, sonra sıradaki ilk dua). Liste gerçek sırayı
+ * numaralı gösterir; ▲▼ bir duayı bölümünden bağımsız taşır (ör. Fâtiha'yı Sübhâneke'nin önüne almak için). */
 function SiraListesi({ calan, cal, hocaCal }: Calar) {
   const s = useStore();
   const l = sira({ ...s, settings: { ...s.settings, gunlukDua: true } });
+  const cur = simdiki(s);
+  const bolumAd = Object.fromEntries(BOLUMLER);
   const [acik, setAcik] = useState('');
   return (
-    <div class="ez-kutu">
-      {BOLUMLER.map(([b, ad]) => (
-        <>
-          <div class="ust">
-            <span>{ad}</span>
-          </div>
-          {l
-            .filter((d) => d.bolum === b)
-            .map((d) => {
-              const h = hal(s, d.id);
-              const e = s.ezber[d.id];
-              return (
-                <>
-                  <div class="sat" data-id={d.id}>
-                    <span class="ad">
-                      {h === 'bitti' ? '🌸' : h === 'bekliyor' ? '🌳' : h === 'calisiyor' ? '🌿' : '🌱'} {d.ad}
-                      {!d.ses.cocuk && !d.ses.hoca && <em> · sesi yok</em>}
-                    </span>
-                    <button class="btn small" aria-label="Yukarı" onClick={() => siraTasi(d.id, -1)}>
-                      ▲
-                    </button>
-                    <button class="btn small" aria-label="Aşağı" onClick={() => siraTasi(d.id, 1)}>
-                      ▼
-                    </button>
-                    {h !== 'bitti' && h !== 'bekliyor' && (
-                      <button class={`btn small ${e?.biliyor ? 'on' : ''}`} onClick={() => biliyor(d.id, !e?.biliyor)} aria-label="Biliyor">
-                        {e?.biliyor ? '✔ biliyor' : 'biliyor?'}
-                      </button>
-                    )}
-                    <button class="btn small" onClick={() => setAcik(acik === d.id ? '' : d.id)} aria-label="Metni gör">
-                      📜
-                    </button>
-                  </div>
-                  {acik === d.id && <MetinVeSes d={d} calan={calan} cal={cal} hocaCal={hocaCal} />}
-                </>
-              );
-            })}
-        </>
-      ))}
+    <div class="ez-kutu ez-sira-liste">
+      <div class="ust">
+        <span>Ezber sırası</span>
+        {siraDegisti(s) && (
+          <button class="btn small" onClick={() => confirm('Sıra varsayılana dönsün mü? (Temel, Namaz duaları, Sureler, Büyük dualar, Günlük dualar) Çocuğun ilerlemesi değişmez.') && siraSifirla()}>
+            ↺ Varsayılan sıra
+          </button>
+        )}
+      </div>
+      <p class="muted">Çocuk duaları bu sırayla ezberler: yarım kalan dua önce, sonra listedeki sıradaki dua. ▲▼ ile değiştirebilirsiniz.</p>
+      {l.map((d, n) => {
+        const h = hal(s, d.id);
+        const e = s.ezber[d.id];
+        return (
+          <>
+            <div class={`sat ${cur?.id === d.id ? 'simdi' : ''}`} data-id={d.id}>
+              <span class="ad">
+                <b class="no">{n + 1}.</b> {h === 'bitti' ? '🌸' : h === 'bekliyor' ? '🌳' : h === 'calisiyor' ? '🌿' : '🌱'} {d.ad}
+                <small class="bol"> · {bolumAd[d.bolum]}</small>
+                {cur?.id === d.id && <em class="simdi-not"> · şimdi</em>}
+                {!d.ses.cocuk && !d.ses.hoca && <em> · sesi yok</em>}
+              </span>
+              <button class="btn small" aria-label="Yukarı" onClick={() => siraTasi(d.id, -1)} disabled={n === 0}>
+                ▲
+              </button>
+              <button class="btn small" aria-label="Aşağı" onClick={() => siraTasi(d.id, 1)} disabled={n === l.length - 1}>
+                ▼
+              </button>
+              {h !== 'bitti' && h !== 'bekliyor' && (
+                <button class={`btn small ${e?.biliyor ? 'on' : ''}`} onClick={() => biliyor(d.id, !e?.biliyor)} aria-label="Biliyor">
+                  {e?.biliyor ? '✔ biliyor' : 'biliyor?'}
+                </button>
+              )}
+              <button class="btn small" onClick={() => setAcik(acik === d.id ? '' : d.id)} aria-label="Metni gör">
+                📜
+              </button>
+            </div>
+            {acik === d.id && <MetinVeSes d={d} calan={calan} cal={cal} hocaCal={hocaCal} />}
+          </>
+        );
+      })}
     </div>
   );
 }
