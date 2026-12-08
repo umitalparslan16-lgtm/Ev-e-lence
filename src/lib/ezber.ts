@@ -5,9 +5,10 @@ import type { DuaAgac, Asama } from '../garden3d/duaYolu';
 // Ezber: dualar ve kısa sureler. Metinler data/ezber-metin.json, uygulama verisi src/data/ezber.json
 // (scripts/ezber-ses.py üretir). Kurallar (kullanıcı onayladı, 8 Aralık 2026):
 // - 3 adım: 1 dinle ve söyle (parça parça), 2 saklı kelimeler (4 tur), 3 ezbere oku (kayıt, anne-babaya gönder).
-// - Her biten tur (bir parça öğrenmek, bir saklı tur, gönderilen okuma, ezberlenmiş duanın tekrarı): 2 ⭐, uzun duada 3 ⭐.
+// - Her biten tur (bir parça öğrenmek, bir saklı tur, gönderilen okuma, ezberlenmiş duanın tekrarı): 1 ⭐, uzun duada 2 ⭐.
 //   Günlük sınır yok.
-// - Ebeveyn onaylayınca: kısa 4 🌟 + 4 ⭐, orta 6 + 6, uzun 9 + 9, büyük 10 + 10. "Biliyor" denen duada yarısı.
+// - Ebeveyn onaylayınca: kısa 3 🌟 + 3 ⭐, orta 5 + 5, uzun 7 + 7, büyük 8 + 8. "Biliyor" denen duada yarısı.
+//   (8 Aralık 2026: kullanıcı "çok yıldız veriyor" dedi, ilk değerler tur 2/3, onay 4/6/9/10 idi; birer ikişer azaltıldı.)
 // - Pekiştirme (💧 ağacı sula): onaydan 1, 3, 7, 15, 30, 60 gün sonra; her sulama 1 ⭐. Gecikince ceza yok.
 
 export type Ses = 'cocuk' | 'hoca';
@@ -29,9 +30,9 @@ export const BOLUMLER = data.bolumler as [string, string][];
 export const dua = (id: string) => DUALAR.find((d) => d.id === id);
 export const kelimeSayisi = (d: Dua) => d.p.reduce((n, p) => n + p.length, 0);
 
-export const ODUL: Record<Boy, number> = { kisa: 4, orta: 6, uzun: 9, buyuk: 10 };
+export const ODUL: Record<Boy, number> = { kisa: 3, orta: 5, uzun: 7, buyuk: 8 };
 export const onayOdulu = (d: Dua, e?: EzDurum) => (e?.biliyor ? Math.ceil(ODUL[d.boy] / 2) : ODUL[d.boy]);
-export const turOdulu = (d: Dua) => (d.boy === 'uzun' || d.boy === 'buyuk' ? 3 : 2);
+export const turOdulu = (d: Dua) => (d.boy === 'uzun' || d.boy === 'buyuk' ? 2 : 1);
 /** Sulamalar arası gün: onaydan 1, 3, 7, 15, 30, 60 gün sonra; sonra iki ayda bir. */
 export const ARALIK = [1, 2, 4, 8, 15, 30, 60];
 export const SAKLI_TUR = 4;

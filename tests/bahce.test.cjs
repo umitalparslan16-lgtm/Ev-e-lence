@@ -67,9 +67,11 @@ test('dolu bahçe de telefon bütçesinde kalır', async () => {
     totalStars: 200,
     garden: Array.from({ length: 20 }, (_, i) => ({ slot: i, kind: kinds[i % 6] })),
     toys: ['🧶', '🐟', '🎀', '🐭', '⚽', '🦋', '🪶', '🧸', '🥣', '🎈', '🛏️', '🧺', '🌈', '🏰'],
-    susler: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
-    giyili: ['tac', 'tasma', 'gozluk', 'canta', 'patik'],
-    dostlar: ['kaplumbaga', 'tavsan', 'civciv', 'kuzu'],
+    susler: ['tac', 'tasma', 'gozluk', 'canta', 'patik', 'yildizgoz', 'kanat', 'cizme'],
+    giyili: ['tac', 'tasma', 'yildizgoz', 'kanat', 'cizme'],
+    // 8 Aralık 2026: yeni dostlar ve bütün bahçe süsleri (çeşme, lavanta, fenerler, piknik, uçan balon, yel değirmeni)
+    dostlar: ['kaplumbaga', 'tavsan', 'civciv', 'kuzu', 'japon', 'kirpi', 'sincap', 'keci'],
+    avlu: ['cesme', 'piknik', 'ucanbalon', 'degirmen', ...Array(4).fill('lavanta'), ...Array(6).fill('lamba')],
     // oyun alanının 10 eşyası ve bütün çit süsleri (7 Aralık 2026, 3. adım)
     oyun: [
       { id: 'kaydirak', yer: 0, yon: 0 },

@@ -1,9 +1,10 @@
 // Bahçe dükkânının bütün ürünleri tek yerde. Fiyatlar ve hangi yıldızla alındığı burada değişir.
-// ⭐ (seeds) = yapılan şeyler (bitkiler, oyun alanı ve süsleri); 🌟 (gold) = canlılar (kedinin hediyeleri, süsleri, ikramı, dostlar).
+// ⭐ (seeds) = yapılan şeyler (bitkiler, oyun alanı ve süsleri, bahçe süsleri); 🌟 (gold) = canlılar (kedinin hediyeleri,
+// süsleri, ikramı, dostlar).
 // Satın alma yalnızca store.ts › satinAl() ile yapılır.
 
 export type Para = 'seeds' | 'gold';
-export type Bolum = 'bitki' | 'oyuncak' | 'sus' | 'ikram' | 'dost' | 'oyun' | 'cit';
+export type Bolum = 'bitki' | 'oyuncak' | 'sus' | 'ikram' | 'dost' | 'oyun' | 'cit' | 'avlu';
 /** Kedinin süslerinin takıldığı yer: her yerde aynı anda bir süs. */
 export type Yuva = 'bas' | 'yuz' | 'boyun' | 'sirt' | 'ayak';
 
@@ -15,7 +16,7 @@ export type Urun = {
   fiyat: number;
   bolum: Bolum;
   yuva?: Yuva;
-  /** Tekrar alınabilenlerde en çok kaç tane (oyun alanının çit süsleri: her biri kendi yerine konur). */
+  /** Tekrar alınabilenlerde en çok kaç tane (çit ve bahçe süsleri: her biri sıradaki yerine kendiliğinden konur). */
   adet?: number;
 };
 
@@ -25,6 +26,7 @@ const sus = (id: string, ico: string, ad: string, fiyat: number, yuva: Yuva): Ur
 const dost = (id: string, ico: string, ad: string, fiyat: number): Urun => ({ id, ico, ad, para: 'gold', fiyat, bolum: 'dost' });
 const oyun = (id: string, ico: string, ad: string, fiyat: number): Urun => ({ id, ico, ad, para: 'seeds', fiyat, bolum: 'oyun' });
 const cit = (id: string, ico: string, ad: string, fiyat: number, adet: number): Urun => ({ id, ico, ad, para: 'seeds', fiyat, bolum: 'cit', adet });
+const avlu = (id: string, ico: string, ad: string, fiyat: number, adet = 1): Urun => ({ id, ico, ad, para: 'seeds', fiyat, bolum: 'avlu', adet });
 
 /** Oyun alanındaki yer sayısı (3 sütun × 4 sıra). */
 export const OYUN_YER = 12;
@@ -60,6 +62,14 @@ export const URUNLER: Urun[] = [
   sus('canta', '🎒', 'Sırt çantası', 2, 'sirt'),
   sus('patik', '🧦', 'Patikler', 2, 'ayak'),
   sus('tac', '👑', 'Taç', 3, 'bas'),
+  // 8 Aralık 2026'da eklenenler
+  sus('fiyonk', '🎀', 'Mor fiyonk', 1, 'bas'),
+  sus('madalya', '🏅', 'Madalya', 2, 'boyun'),
+  sus('yildizgoz', '🕶️', 'Yıldız gözlük', 2, 'yuz'),
+  sus('hasir', '👒', 'Hasır şapka', 2, 'bas'),
+  sus('cizme', '👢', 'Çizmeler', 2, 'ayak'),
+  sus('pelerin', '🦸', 'Mor pelerin', 3, 'sirt'),
+  sus('kanat', '🦋', 'Kelebek kanatları', 3, 'sirt'),
 
   { id: 'sut', ico: '🥛', ad: 'Süt', para: 'gold', fiyat: 1, bolum: 'ikram' },
   { id: 'balik', ico: '🐟', ad: 'Balık', para: 'gold', fiyat: 1, bolum: 'ikram' },
@@ -69,6 +79,11 @@ export const URUNLER: Urun[] = [
   dost('tavsan', '🐰', 'Tavşan', 10),
   dost('civciv', '🐥', 'Tavuk ve civcivler', 12),
   dost('kuzu', '🐑', 'Kuzu', 15),
+  // 8 Aralık 2026'da eklenenler
+  dost('japon', '🐠', 'Japon balıkları', 6),
+  dost('kirpi', '🦔', 'Kirpi', 8),
+  dost('sincap', '🐿️', 'Sincap', 10),
+  dost('keci', '🐐', 'Keçi yavrusu', 14),
 
   // Oyun alanı (⭐): alınınca çocuk parlayan bir yere koyar; yeri değiştirilir, çevrilir, satılmaz.
   oyun('yayliat', '🐴', 'Yaylı at', 3),
@@ -88,6 +103,15 @@ export const URUNLER: Urun[] = [
   cit('firildak', '🌀', 'Fırıldak', 1, 6),
   cit('balon', '🎈', 'Balonlar', 1, 4),
   cit('fener', '🏮', 'Fener', 2, 4),
+
+  // Bahçe süsleri (⭐, 8 Aralık 2026): ev ile ahırın arasındaki avlu, ön bahçe ve evin arkası. Her birinin yeri
+  // bellidir (world.ts › AVLU_YER); tekrar alınabilenler (adet > 1) sıradaki yerine kendiliğinden konur.
+  avlu('lamba', '💡', 'Bahçe feneri', 1, 6),
+  avlu('lavanta', '💐', 'Lavanta tarhı', 2, 4),
+  avlu('piknik', '🧺', 'Piknik örtüsü', 5),
+  avlu('ucanbalon', '🎈', 'Uçan balon', 8),
+  avlu('cesme', '⛲', 'Çeşme', 12),
+  avlu('degirmen', '🌬️', 'Yel değirmeni', 15),
 ];
 
 const BY_ID = new Map(URUNLER.map((u) => [u.id, u]));

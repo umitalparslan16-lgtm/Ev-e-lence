@@ -1,4 +1,4 @@
-// Bahçenin yeni dostları: kaplumbağa, tavşan, tavuk ile civcivleri, kuzu.
+// Bahçenin dostları: kaplumbağa, tavşan, tavuk ile civcivleri, kuzu; 8 Aralık 2026: japon balıkları, kirpi, sincap, keçi yavrusu.
 // Her biri kodla kurulur; hareketsiz parçaları freeze ile birleşir (hayvan başına 2-3 çizim).
 // Hareket: alan içinde rastgele noktalara yürür/zıplar, durur, otlar/gagalar; dokununca sevinir.
 import * as THREE from 'three';
@@ -382,5 +382,407 @@ export class Kaplumbaga extends Dost {
   }
   tepe() {
     return this.group.position.clone().setY(0.5);
+  }
+}
+
+// ---------------- Japon balıkları ----------------
+/** Göletin yüzeyine yakın yüzen beş balık (tek InstancedMesh, tek çizim). Ara sıra biri sudan sıçrar;
+ * dokununca hepsi sırayla sıçrar. */
+export class JaponBaligi extends Dost {
+  private balik: THREE.InstancedMesh;
+  private iz: { a: number; r: number; hiz: number; faz: number; zip: number }[] = [];
+  private d = new THREE.Object3D();
+  private sonraki = 4;
+  constructor(merkez: THREE.Vector3, r: number) {
+    super('japon');
+    this.group.position.copy(merkez);
+    // gövde + kuyruk + iki yüzgeç tek geometri
+    const parcalar = [
+      new THREE.SphereGeometry(0.075, 8, 6).scale(0.55, 0.42, 1.3),
+      new THREE.ConeGeometry(0.05, 0.08, 4).rotateX(-Math.PI / 2).scale(1, 0.25, 1).translate(0, 0, -0.13),
+      new THREE.ConeGeometry(0.03, 0.05, 3).rotateZ(Math.PI / 2).scale(1, 0.2, 1).translate(0.045, 0, 0.02),
+      new THREE.ConeGeometry(0.03, 0.05, 3).rotateZ(-Math.PI / 2).scale(1, 0.2, 1).translate(-0.045, 0, 0.02),
+    ].map((g) => g.toNonIndexed());
+    const geo = new THREE.BufferGeometry();
+    const pos: number[] = [];
+    for (const p of parcalar) pos.push(...(p.attributes.position.array as Float32Array));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    this.balik = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), 5);
+    const renk = [0xff7a1a, 0xfff3e0, 0xffc107, 0xff5a36, 0xffab40];
+    for (let i = 0; i < 5; i++) {
+      this.balik.setColorAt(i, new THREE.Color(renk[i]));
+      this.iz.push({ a: i * 1.3, r: 0.35 + ((i * 0.37) % 1) * Math.min(0.75, r * 0.55), hiz: (0.35 + i * 0.07) * (i % 2 ? 1 : -1), faz: i * 1.9, zip: -10 });
+    }
+    this.balik.castShadow = false;
+    this.balik.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.2, 0), 1.6); // dokunma için (balıklar yer değiştirir)
+    this.balik.frustumCulled = false;
+    this.govde.add(this.balik);
+    this.isaretle();
+  }
+  sev(t: number) {
+    super.sev(t);
+    this.iz.forEach((b, i) => (b.zip = t + i * 0.18));
+  }
+  update(dt: number, t: number) {
+    this.olcek(t);
+    this.sonraki -= dt;
+    if (this.sonraki <= 0) {
+      this.sonraki = 5 + Math.random() * 7;
+      this.iz[Math.floor(Math.random() * 5)].zip = t;
+    }
+    const d = this.d;
+    this.iz.forEach((b, i) => {
+      b.a += dt * b.hiz * (0.8 + Math.sin(t * 0.5 + b.faz) * 0.3);
+      const r = b.r + Math.sin(t * 0.3 + b.faz) * 0.15;
+      const x = Math.cos(b.a) * r;
+      const z = Math.sin(b.a) * r;
+      const yon = Math.atan2(-Math.sin(b.a) * Math.sign(b.hiz), Math.cos(b.a) * Math.sign(b.hiz)); // gidiş yönü
+      const s = (t - b.zip) / 0.75; // sıçrama
+      const y = s >= 0 && s < 1 ? Math.sin(s * Math.PI) * 0.42 : 0;
+      d.position.set(x, 0.105 + y, z);
+      d.rotation.set(s >= 0 && s < 1 ? (s - 0.5) * 2.2 : 0, yon, Math.sin(t * 9 + b.faz) * 0.08, 'YXZ');
+      d.scale.setScalar(1 + (i % 3) * 0.12);
+      d.updateMatrix();
+      this.balik.setMatrixAt(i, d.matrix);
+    });
+    this.balik.instanceMatrix.needsUpdate = true;
+  }
+  tepe() {
+    return this.group.position.clone().setY(0.6);
+  }
+}
+
+// ---------------- Kirpi ----------------
+/** Kuyunun yanında çimenlerde tıpış tıpış dolaşır, durup koklar; dokununca top olur, sonra açılıp sevinir. */
+export class Kirpi extends Dost {
+  private bas = new THREE.Group();
+  private kokla = 0;
+  constructor(private alan: Alan) {
+    super('kirpi');
+    const diken = mat(0x5d4037, { flat: true });
+    const dikenA = mat(0x8d6e63, { flat: true });
+    const ten = mat(0xe8c9a0);
+    const g = this.govde;
+    g.add(mesh(ico(0.15, 1), diken, { y: 0.13, sx: 1, sy: 0.72, sz: 1.22 }));
+    g.add(mesh(sph(0.11, 8, 6), ten, { y: 0.08, z: 0.02, sx: 1.1, sy: 0.6, sz: 1.3 })); // karın
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 * 2.6;
+      const yuk = 0.25 + ((i * 0.61) % 1) * 0.65; // 0: yanda, 1: tepede
+      const yan = Math.cos(a) * Math.sqrt(1 - yuk * yuk);
+      const z = -0.04 - ((i * 0.37) % 1) * 0.12 + Math.sin(a) * 0.04;
+      const x = yan * 0.14;
+      const y = 0.13 + yuk * 0.105;
+      g.add(mesh(cone(0.028, 0.12, 4), i % 3 ? diken : dikenA, { x, y, z, rx: -1.2 + yuk * 0.4, rz: -yan * 1.1, shadow: false }));
+    }
+    for (const [x, z] of [[-0.07, 0.09], [0.07, 0.09], [-0.07, -0.1], [0.07, -0.1]]) g.add(mesh(sph(0.03, 6, 4), ten, { x, y: 0.025, z }));
+    const b = this.bas;
+    b.position.set(0, 0.11, 0.15);
+    b.add(mesh(sph(0.07, 10, 8), ten, { z: 0.02, sz: 1.15 }));
+    b.add(mesh(cone(0.04, 0.1, 6), ten, { z: 0.1, y: -0.01, rx: Math.PI / 2 }));
+    b.add(mesh(sph(0.018, 6, 4), mat(0x2b1d1a, { rough: 0.3 }), { z: 0.15, y: -0.01, shadow: false }));
+    for (const s of [-1, 1]) {
+      b.add(mesh(sph(0.013, 6, 4), mat(0x111111, { rough: 0.3 }), { x: s * 0.035, y: 0.025, z: 0.065, shadow: false }));
+      b.add(mesh(sph(0.022, 6, 4), mat(0xd7b58a), { x: s * 0.05, y: 0.055, z: 0.0, shadow: false }));
+    }
+    g.add(b);
+    freeze(b);
+    freeze(g, new Set([b]));
+    this.isaretle();
+  }
+  update(dt: number, t: number) {
+    this.olcek(t);
+    const p = this.group.position;
+    const s = t - this.sevinc;
+    let y = 0;
+    let top = 0; // top olma oranı
+    if (s < 3) {
+      top = s < 0.25 ? s / 0.25 : s < 1.8 ? 1 : Math.max(0, 1 - (s - 1.8) / 0.4);
+      y = s > 2.2 ? Math.abs(Math.sin((s - 2.2) * 9)) * 0.08 : 0;
+    } else if (this.hedef) {
+      const d = this.hedef.clone().sub(p).setY(0);
+      if (d.length() < 0.05) {
+        this.hedef = null;
+        this.kokla = 1.5 + Math.random() * 2.5;
+      } else {
+        don(this.group, this.hedef, dt, 8);
+        p.addScaledVector(d.normalize(), Math.min(d.length(), dt * 0.32));
+        y = Math.abs(Math.sin(t * 22)) * 0.015; // tıpış tıpış
+      }
+    } else if (this.kokla > 0) {
+      this.kokla -= dt;
+      this.bas.rotation.x = 0.25 + Math.sin(t * 14) * 0.08;
+      this.bas.rotation.y = Math.sin(t * 2.2) * 0.4;
+      if (this.kokla <= 0) this.bekle = 0.4 + Math.random() * 1.5;
+    } else {
+      this.bas.rotation.x *= 0.9;
+      this.bas.rotation.y *= 0.9;
+      this.bekle -= dt;
+      if (this.bekle <= 0) this.hedef = rastgele(this.alan);
+    }
+    this.govde.position.y = y;
+    this.govde.scale.set(1.25 * (1 + top * 0.08), 1.25 * (1 - top * 0.18), 1.25 * (1 - top * 0.22)); // gerçeğinden biraz büyük
+    this.bas.position.z = 0.15 - top * 0.12;
+    this.bas.scale.setScalar(1 - top * 0.6);
+  }
+  tepe() {
+    return this.group.position.clone().setY(0.5);
+  }
+}
+
+// ---------------- Sincap ----------------
+/** Salıncaklı ağacın dibinde hoplar, oturup fındık kemirir, gövdeye tırmanıp yukarıdan bakar, iner.
+ * Dokununca: yerdeyse hızla tırmanır, yukarıdaysa iner ve sevinir. Ağacın önünde (salıncağın öbür yanı). */
+export class Sincap extends Dost {
+  private egim = new THREE.Group(); // tırmanırken dikleşir
+  private kuyruk = new THREE.Group();
+  private hal: 'yer' | 'otur' | 'cik' | 'tepe' | 'in' = 'yer';
+  private sure = 2;
+  private h = 0; // gövdedeki yükseklik
+  private zip = { from: new THREE.Vector3(), to: new THREE.Vector3(), t0: -10 };
+  private hiz = 1;
+  private static readonly ACI = 1.85; // ağacın hangi yanında tırmanır (radyan; z+ kameraya bakar)
+  constructor(private agac: THREE.Vector3) {
+    super('sincap');
+    const kurk = mat(0xc8651b);
+    const acik = mat(0xf3d9b1);
+    const g = this.govde;
+    g.add(mesh(sph(0.075, 10, 8), kurk, { y: 0.09, sz: 1.35 }));
+    g.add(mesh(sph(0.05, 8, 6), acik, { y: 0.075, z: 0.04, sx: 1.1, sz: 1.3 }));
+    for (const s of [-1, 1]) {
+      g.add(mesh(sph(0.035, 6, 4), kurk, { x: s * 0.05, y: 0.05, z: -0.06, sz: 1.5 })); // arka bacak
+      g.add(mesh(sph(0.018, 5, 4), kurk, { x: s * 0.035, y: 0.03, z: 0.08 })); // ön pati
+    }
+    // baş
+    g.add(mesh(sph(0.055, 10, 8), kurk, { y: 0.15, z: 0.1 }));
+    g.add(mesh(sph(0.03, 6, 5), acik, { y: 0.135, z: 0.145 }));
+    g.add(mesh(sph(0.012, 5, 4), mat(0x3e2723), { y: 0.14, z: 0.175, shadow: false }));
+    for (const s of [-1, 1]) {
+      g.add(mesh(cone(0.02, 0.05, 4), kurk, { x: s * 0.03, y: 0.205, z: 0.085, rz: -s * 0.25 }));
+      g.add(mesh(sph(0.012, 5, 4), mat(0x111111, { rough: 0.3 }), { x: s * 0.03, y: 0.165, z: 0.143, shadow: false }));
+    }
+    g.add(mesh(sph(0.022, 6, 4), mat(0x8d5a2b), { y: 0.1, z: 0.13, shadow: false })); // fındık
+    // kocaman kabarık kuyruk (sallanır)
+    const k = this.kuyruk;
+    k.position.set(0, 0.09, -0.09);
+    const kk = mat(0xd9792e, { flat: true });
+    for (const [y, z, r] of [[0.03, -0.03, 0.045], [0.09, -0.06, 0.055], [0.16, -0.06, 0.06], [0.22, -0.02, 0.055], [0.25, 0.04, 0.045]] as [number, number, number][])
+      k.add(mesh(ico(r, 1), kk, { y, z }));
+    freeze(k);
+    g.add(k);
+    freeze(g, new Set([k]));
+    this.group.remove(this.govde);
+    this.egim.add(this.govde);
+    this.egim.scale.setScalar(1.35); // bahçede görünsün diye gerçeğinden biraz büyük
+    this.group.add(this.egim);
+    this.isaretle();
+    this.group.position.copy(this.yerNoktasi());
+  }
+  /** Ağacın önünde, gövdenin dibinden biraz uzakta rastgele bir yer. */
+  private yerNoktasi() {
+    const a = Sincap.ACI + (Math.random() - 0.5) * 1.6;
+    const r = 0.6 + Math.random() * 0.8;
+    return V(this.agac.x + Math.cos(a) * r, 0, this.agac.z + Math.sin(a) * r);
+  }
+  /** Gövdedeki yer (yükseklik h). */
+  private govdeNoktasi(h: number) {
+    const r = 0.34 - (0.12 * h) / 2.6 + 0.1;
+    return V(this.agac.x + Math.cos(Sincap.ACI) * r, h, this.agac.z + Math.sin(Sincap.ACI) * r);
+  }
+  /** Kameranın bakacağı yer. */
+  bakis() {
+    return V(this.agac.x + Math.cos(Sincap.ACI) * 0.8, 0.9, this.agac.z + Math.sin(Sincap.ACI) * 0.8);
+  }
+  sev(t: number) {
+    super.sev(t);
+    if (this.hal === 'yer' || this.hal === 'otur') {
+      this.hal = 'cik';
+      this.hiz = 2.2;
+    } else if (this.hal === 'tepe' || this.hal === 'cik') {
+      this.hal = 'in';
+      this.hiz = 2;
+    }
+  }
+  update(dt: number, t: number) {
+    this.olcek(t);
+    const p = this.group.position;
+    const agacaBak = Math.atan2(this.agac.x - p.x, this.agac.z - p.z);
+    let egim = 0;
+    let y = 0;
+    this.kuyruk.rotation.x = Math.sin(t * 3) * 0.12;
+    switch (this.hal) {
+      case 'yer': {
+        const a = (t - this.zip.t0) / 0.3;
+        if (a < 1) {
+          p.lerpVectors(this.zip.from, this.zip.to, a);
+          y = Math.sin(a * Math.PI) * 0.1;
+          don(this.group, this.zip.to, 1, 1);
+          break;
+        }
+        this.sure -= dt;
+        if (this.sure > 0) break;
+        const r = Math.random();
+        if (r < 0.25) {
+          this.hal = 'otur';
+          this.sure = 2 + Math.random() * 2.5;
+        } else if (r < 0.45) {
+          this.hal = 'cik';
+          this.hiz = 1;
+        } else {
+          // birkaç hızlı hop
+          this.zip.from.copy(p);
+          const to = this.yerNoktasi();
+          this.zip.to.copy(p).add(to.sub(p).setY(0).clampLength(0, 0.4));
+          this.zip.t0 = t;
+          this.sure = Math.random() < 0.6 ? 0.05 : 0.6 + Math.random() * 1.2;
+        }
+        break;
+      }
+      case 'otur':
+        egim = -0.75; // arka ayakları üstünde fındık kemirir
+        this.kuyruk.rotation.x = 0.5 + Math.sin(t * 4) * 0.1;
+        this.govde.position.z = Math.sin(t * 18) * 0.004;
+        this.sure -= dt;
+        if (this.sure <= 0) {
+          this.hal = 'yer';
+          this.sure = 0.3;
+        }
+        break;
+      case 'cik': {
+        const dip = this.govdeNoktasi(0);
+        if (this.h <= 0 && p.distanceTo(dip) > 0.04) {
+          // önce gövdenin dibine koş
+          don(this.group, dip, dt, 12);
+          p.addScaledVector(dip.clone().sub(p).setY(0).normalize(), Math.min(p.distanceTo(dip), dt * 1.4 * this.hiz));
+          y = Math.abs(Math.sin(t * 20)) * 0.03;
+          break;
+        }
+        this.h = Math.min(1.75, this.h + dt * 0.7 * this.hiz);
+        p.copy(this.govdeNoktasi(this.h));
+        this.group.rotation.y = agacaBak;
+        egim = -Math.PI / 2;
+        if (this.h >= 1.75) {
+          this.hal = 'tepe';
+          this.sure = 3 + Math.random() * 4;
+        }
+        break;
+      }
+      case 'tepe':
+        p.copy(this.govdeNoktasi(this.h));
+        this.group.rotation.y = agacaBak;
+        egim = -Math.PI / 2 + Math.sin(t * 1.5) * 0.15; // yukarıdan bakınır
+        this.sure -= dt;
+        if (this.sure <= 0) {
+          this.hal = 'in';
+          this.hiz = 1;
+        }
+        break;
+      case 'in':
+        this.h = Math.max(0, this.h - dt * 0.8 * this.hiz);
+        p.copy(this.govdeNoktasi(this.h));
+        this.group.rotation.y = agacaBak;
+        egim = Math.PI / 2; // başı aşağı iner
+        if (this.h <= 0) {
+          this.hal = 'yer';
+          this.sure = 0.5;
+          this.group.rotation.y += Math.PI;
+          p.copy(this.yerNoktasi().lerp(p, 0.6));
+          if (t - this.sevinc < 6) this.zip.t0 = -10;
+        }
+        break;
+    }
+    this.egim.rotation.x += (egim - this.egim.rotation.x) * Math.min(1, dt * 10);
+    this.egim.position.y = y;
+  }
+  tepe() {
+    return this.group.position.clone().setY(this.group.position.y + 0.45);
+  }
+}
+
+// ---------------- Keçi yavrusu ----------------
+/** Ağılda dolaşır, otlar; sık sık dört ayağıyla birden hoplar (bazen havada döner). Dokununca sevinçle zıplar. */
+export class Keci extends Dost {
+  private bas = new THREE.Group();
+  private ot = 0;
+  private hop = { t0: -10, n: 0, don: false };
+  constructor(private alan: Alan) {
+    super('keci');
+    const beyaz = mat(0xfaf6ef);
+    const kahve = mat(0x9c6b4e);
+    const gri = mat(0xb9aea4);
+    const g = this.govde;
+    g.add(mesh(sph(0.15, 12, 8), beyaz, { y: 0.4, sx: 0.85, sy: 0.82, sz: 1.32 }));
+    g.add(mesh(sph(0.08, 8, 6), kahve, { x: 0.075, y: 0.44, z: -0.04, sx: 0.6, sz: 1.3 })); // yan beneği
+    for (const [x, z] of [[-0.07, 0.12], [0.07, 0.12], [-0.07, -0.12], [0.07, -0.12]]) {
+      g.add(mesh(cyl(0.024, 0.02, 0.3, 5), beyaz, { x, y: 0.17, z }));
+      g.add(mesh(cyl(0.024, 0.024, 0.04, 5), mat(0x5d4037), { x, y: 0.02, z }));
+    }
+    g.add(mesh(cone(0.035, 0.09, 5), beyaz, { y: 0.52, z: -0.19, rx: -0.5 })); // dik kuyruk
+    const b = this.bas;
+    b.position.set(0, 0.56, 0.2);
+    b.add(mesh(cyl(0.05, 0.06, 0.12, 6), beyaz, { y: -0.04, z: -0.03, rx: 0.5 })); // boyun
+    b.add(mesh(sph(0.08, 10, 8), beyaz, { y: 0.03, z: 0.03, sz: 1.2 }));
+    b.add(mesh(sph(0.05, 8, 6), mat(0xf5e1da), { y: 0.0, z: 0.11 }));
+    b.add(mesh(sph(0.012, 5, 4), mat(0x5d4037), { y: 0.015, z: 0.155, shadow: false }));
+    b.add(mesh(cone(0.016, 0.06, 4), gri, { y: -0.06, z: 0.09, rx: Math.PI, shadow: false })); // sakal
+    for (const s of [-1, 1]) {
+      b.add(mesh(cone(0.016, 0.08, 5), gri, { x: s * 0.03, y: 0.11, z: 0.0, rx: -0.45, shadow: false })); // boynuz
+      b.add(mesh(sph(0.03, 6, 4), kahve, { x: s * 0.085, y: 0.03, z: 0.0, sx: 1.5, sy: 0.45, sz: 0.8, rz: s * 0.5 })); // sarkık kulak
+      b.add(mesh(sph(0.014, 6, 4), mat(0x111111, { rough: 0.3 }), { x: s * 0.045, y: 0.045, z: 0.085, shadow: false }));
+    }
+    g.add(b);
+    freeze(b);
+    freeze(g, new Set([b]));
+    this.isaretle();
+  }
+  sev(t: number) {
+    super.sev(t);
+    this.hop = { t0: t, n: 3, don: true };
+  }
+  update(dt: number, t: number) {
+    this.olcek(t);
+    const p = this.group.position;
+    let y = 0;
+    let basX = 0;
+    const h = (t - this.hop.t0) / 0.45; // bir hop 0.45 sn
+    if (h < 1) {
+      y = Math.sin(h * Math.PI) * 0.28;
+      this.govde.rotation.y = this.hop.don ? h * Math.PI * 2 : 0;
+      this.govde.rotation.x = Math.sin(h * Math.PI * 2) * 0.15;
+      if (this.hedef) {
+        const d = this.hedef.clone().sub(p).setY(0);
+        p.addScaledVector(d.normalize(), Math.min(d.length(), dt * 0.6));
+      }
+    } else if (this.hop.n > 0) {
+      this.hop.n--;
+      this.hop.t0 = t + 0.05;
+      this.hop.don = this.hop.don && this.hop.n > 0 ? Math.random() < 0.5 : Math.random() < 0.2;
+    } else if (this.hedef) {
+      this.govde.rotation.set(0, 0, 0);
+      const d = this.hedef.clone().sub(p).setY(0);
+      if (d.length() < 0.05) {
+        this.hedef = null;
+        this.ot = 2 + Math.random() * 3;
+      } else {
+        don(this.group, this.hedef, dt, 5);
+        p.addScaledVector(d.normalize(), Math.min(d.length(), dt * 0.4));
+        y = Math.abs(Math.sin(t * 10)) * 0.02;
+      }
+    } else if (this.ot > 0) {
+      this.ot -= dt;
+      basX = 0.8 + Math.sin(t * 7) * 0.06;
+      if (this.ot <= 0) this.bekle = 0.4 + Math.random() * 1.2;
+    } else {
+      this.bekle -= dt;
+      if (this.bekle <= 0) {
+        this.hedef = rastgele(this.alan);
+        if (Math.random() < 0.35) this.hop = { t0: t, n: 1 + Math.floor(Math.random() * 3), don: Math.random() < 0.25 };
+      }
+    }
+    this.govde.position.y = y;
+    this.bas.rotation.x += (basX - this.bas.rotation.x) * Math.min(1, dt * 5);
+  }
+  tepe() {
+    return this.group.position.clone().setY(0.95);
   }
 }

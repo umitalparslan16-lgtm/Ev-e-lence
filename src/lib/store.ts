@@ -84,6 +84,7 @@ export type State = {
   dostlar: string[]; // bahçeye gelen yeni hayvanlar
   oyun: OyunEsya[]; // oyun alanının eşyaları (yer -1: alındı, henüz yerine konmadı)
   cit: string[]; // oyun alanının çit süsleri, alındıkları sırayla (aynı süs birden çok kez; n. tanesi o süsün n. yerinde)
+  avlu: string[]; // bahçe süsleri (çeşme, lavanta, fener…), alındıkları sırayla; çit süsleri gibi n. tanesi n. yerinde
   ezber: Record<string, EzDurum>; // başlanan dualar
   ezberSira: string[]; // ebeveynin belirlediği sıra (boşsa varsayılan sıra; listede olmayanlar sona)
   ezberSesi: Record<string, 'cocuk' | 'hoca'>; // duaya özel seçilen ses (yoksa genel ayar)
@@ -118,6 +119,7 @@ const fresh = (): State => ({
   dostlar: [],
   oyun: [],
   cit: [],
+  avlu: [],
   ezber: {},
   ezberSira: [],
   ezberSesi: {},
@@ -427,12 +429,12 @@ export function sahip(s: State, u: Urun) {
   if (u.bolum === 'sus') return s.susler.includes(u.id);
   if (u.bolum === 'dost') return s.dostlar.includes(u.id);
   if (u.bolum === 'oyun') return s.oyun.some((o) => o.id === u.id);
-  if (u.bolum === 'cit') return kacTane(s, u.id) >= (u.adet ?? 1); // bütün yerleri dolunca "alınmış"
+  if (u.bolum === 'cit' || u.bolum === 'avlu') return kacTane(s, u.id) >= (u.adet ?? 1); // bütün yerleri dolunca "alınmış"
   return false;
 }
 
-/** Tekrar alınabilen bir süsten kaç tane alınmış. */
-export const kacTane = (s: State, id: string) => s.cit.filter((c) => c === id).length;
+/** Çit ya da bahçe süslerinden bir tanesinden kaç tane alınmış. */
+export const kacTane = (s: State, id: string) => (urun(id)?.bolum === 'avlu' ? s.avlu : s.cit).filter((c) => c === id).length;
 
 /** Alınabilir mi? 'tamam' ya da neden alınamadığı. */
 export function alinir(s: State, u: Urun, yer?: number): AlSonuc {
@@ -458,6 +460,7 @@ export function satinAl(id: string, yer?: number): AlSonuc {
     else if (u.bolum === 'dost') d.dostlar.push(u.id);
     else if (u.bolum === 'oyun') d.oyun.push({ id: u.id, yer: -1, yon: 0 }); // yerini çocuk seçer: yerlestir()
     else if (u.bolum === 'cit') d.cit.push(u.id); // sıradaki yerine kendiliğinden konur
+    else if (u.bolum === 'avlu') d.avlu.push(u.id); // yeri belli (world.ts › AVLU_YER)
     else if (u.bolum === 'sus') {
       d.susler.push(u.id);
       giyDraft(d, u.id); // yeni süs hemen takılsın

@@ -55,7 +55,9 @@ yapılacaklar var. Yeni bir karar alınınca ya da iş bitince bu dosyayı günc
 - **🌟 (altın yıldız)**: ebeveyn her ayet kaydını onayladığında 1 🌟; kedi yavrusuna hediye almaya harcanır.
   Bir durağın bütün ayetleri onaylanınca sonraki durak açılır.
 - `syncAyahStars()` eski kayıtlar için yalnızca bir kez çalışır (`recSynced`); `resetAll()` kayıtları korur.
-- **Ezber yıldızları** (8 Aralık 2026): onayda kısa 4 🌟 + 4 ⭐ … büyük 10 + 10; her tur 2-3 ⭐, günlük sınır yok; sulama 1 ⭐.
+- **Ezber yıldızları** (8 Aralık 2026 akşamı azaltıldı; kullanıcı: "bir anda bir sürü yıldız topladı, bahçede ne varsa
+  neredeyse hepsini aldı, birer ikişer azalt"): onayda kısa 3 🌟 + 3 ⭐, orta 5 + 5, uzun 7 + 7, büyük 8 + 8; her tur 1 ⭐
+  (uzun/büyükte 2), günlük sınır yok; sulama 1 ⭐. Kazanılmış yıldızlar azaltılmadı.
   Ayrıntı: Yol haritası › Ezber › SON PLAN, kod `src/lib/ezber.ts`.
 
 ## Duraklar ve Kur'an metni (8 Aralık 2026: 18 durak, mushaf 1-6. sayfa, Bakara 37'ye kadar)
@@ -141,6 +143,11 @@ telefona yüklenmezler.
   Üçgen payı az (~14 bin): yeni şeyler az köşeli, süsler gölgesiz; gerekirse başka yerden tasarruf et, bütçeyi büyütme.
   **Redmi'de denendi (7 Aralık 2026, kullanıcı: "akıcı"):** 159 çizim / 151 bin üçgenlik dolu bahçe telefonda akıcı.
   Bütçeyi büyütmek gerekirse bu ölçüm dayanaktır; yine de önce kullanıcıya sorup telefonda yeniden denetmeden büyütme.
+  8 Aralık 2026: dua yolu (27 çiçekli ağaç) + 14 bahçe süsü + 8 dost + yeni kedi süsleriyle en çok **233 çizim / 154 bin
+  üçgen** (bütün bahçe). Çimen yaprakları altı açık koni (`grassBlades`, ~10 bin üçgen kazanç). **Redmi'de henüz denenmedi.**
+  Tek bir eşyanın kaç ağ/gölge tuttuğunu ölçmek için grupta `traverseVisible` ile ağ say (bahçe kımıldadığı için
+  "gizle-farkını al" ölçümü güvenilmez). Küçük, çok sayıda alınan süslerde bütün parçaları aynı gölge ve parlaklıkta yap
+  ki `freeze()` tek ağa birleştirsin (fener 4 ağdan 2'ye, lavanta tarhı 2'den 1'e indi).
 - **Hızlandırılmış beklemeler bulutta yarışır:** ezber testlerinde "Senin sıran" halkası `__ezHiz = 0.05` ile 0.15 sn'de
   dolar; "henüz kapalı" gibi bir ara hâli denetleyen test o an için hızı 1 yapmalı (8 Aralık 2026'da yalnız bulutta kırıldı).
 - **Bulutta oyunun saati yavaş akar:** yazılımla çizen tarayıcı bahçeyi düşük kare hızında çizer ve dünya karede en çok
@@ -356,6 +363,26 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
        - Satın alma penceresinde "Al" bir kez çalışır (`alBirKez`): tekrar alınabilen süste hızlı iki dokunuş iki kez ödetmesin.
        - Testler: `oyun` (yeni eşyalara binme, iki kişilikler, atlıkarınca dönüyor; çit süslerinin alınması, sınırı, çift dokunuş),
          `ses-efektleri` (üç ses, ekran dışında sessiz), `bahce` (10 eşya + 20 süsle bütçe).
+     - ✅ **4. adım (8 Aralık 2026): yeni satın alınacaklar.** Sebep: ezberden gelen bol yıldızla çocuk bahçede neredeyse her
+       şeyi almıştı (kullanıcı "bahçeye alınabilecek bir şeyler daha koy" dedi).
+       - **Kedi süsleri** (🌟): mor fiyonk 1 (baş), madalya 2 (boyun), yıldız gözlük 2 (yüz), hasır şapka 2 (baş), çizmeler 2
+         (ayak), mor pelerin 3 (sırt), kelebek kanatları 3 (sırt). Modeller `susler.ts`.
+       - **Dostlar** (🌟): japon balıkları 6 (gölette 5 balık, tek `InstancedMesh`; ara sıra zıplar), kirpi 8 (sol kenarda,
+         kuş evinin yanında koklar, dokununca top olur), sincap 10 (salıncaklı ağaçta; dokununca ağaca tırmanır/iner), keçi yavrusu 14
+         (ağılda; hoplar, dokununca üç kez zıplayıp döner). `dostlar.ts`; ağıldakiler `AGIL_DOST`.
+       - **🏡 Bahçe süsleri** (⭐, Tohum sekmesinde ayrı başlık, `bolum: 'avlu'`, durum `avlu: string[]`, sürüm değişmedi):
+         bahçe feneri 1 ×6 (dua bahçesi kapısına giden yolun iki yanında), lavanta tarhı 2 ×4 (çeşmenin çevresinde), piknik örtüsü 5 (ön bahçenin
+         solunda; alınınca ve dokununca Elif ile Yusuf gelip yere oturur, `sit` işinde `yer: true`), uçan balon 8 (evin
+         arkasında havada süzülür, dokununca yükselir, çocuklar el sallar), çeşme 12 (ev ile ahırın arasındaki avluda; su
+         perdesi, fıskiye, damlalar, halkalar; dokununca coşar, sıçrama sesi yalnız ekrandaysa), yel değirmeni 15 (sol arka
+         tepede, kanatları döner). Yerler `AVLU_YER`, engeller `avluEngel`, çimensiz alan `avluDolu` (`src/garden3d/avlu.ts`).
+         Tekrar alınanlar çit süsleri gibi sıradaki yerine konur (`kacTane`, "✔️ 6/6"). Çocuklar boşta ara sıra piknik
+         yapar ya da çeşmeyi seyreder. Hüdhüd: `avluGeldi`, `avluCesme`, `avluPiknik`, `avluDegirmen`, `avluBalon`,
+         `dostJapon`, `dostKirpi`, `dostSincap`, `dostKeci`.
+       - Kamera: hedefin y sınırı artık sabit 1.5 değil `maxTy` (bak() hedef yüksekse onu kabul eder; balona bakmak için).
+         Değirmen dua yolu sütunlarının dışında olduğu için kendi bakışı var (`AvluSus.bakis`).
+       - Testler: `dukkan` (fener sınırı ve çift dokunuş, piknikte oturma, çeşmeye dokunma, keçi ve balıklar, kanadın
+         pelerinin yerine takılması), `bahce` (hepsiyle bütçe).
 4. **Görsel sıçrama:** ✅ Hüdhüd artık Canva çiziminden resimli kuş (6 Aralık 2026, oyunda) → tarz kararı → dış model düzeni (GLB + küçültme) → ana karakterlerin
    (Hüdhüd, Elif, Yusuf, kedi) yeni modelleri.
 5. **Hikâye Dinle bölümü** (kullanıcı beğendi; tarz belli olduktan sonra, resimlerdeki Hüdhüd oyundakiyle uyumlu olsun):
@@ -494,16 +521,19 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     - **"Biliyor" işaretlenen dua (kullanıcı onayladı):** 1-2. adım atlanır, doğrudan 3. adım (ezbere oku → onay) → ağaç
       doğrudan büyük ağaç olarak dikilir, onayla çiçek açar, ödülün yarısı. Böylece her ağacın albümde kaydı olur.
     - **Yıldızlar (kullanıcı 8 Aralık 2026'da belirledi: "ezber önemli, biraz fazla olmasında mahsur yok"):** onaylanan ezber
-      kısa 4 🌟 + 4 ⭐, orta 6 + 6, uzun 9 + 9, büyük 10 + 10 ("biliyor" denende yarısı, yukarı yuvarlanır). Her biten tur
-      (öğrenilen parça, saklı kelime turu, gönderilen okuma, ezberlenmiş duanın tekrarı) 2 ⭐, uzun/büyükte 3 ⭐, **günlük sınır
-      yok** ("istediği kadar tekrar etsin"). Sulama 1 ⭐.
+      ilk hâli kısa 4 🌟 + 4 ⭐ … büyük 10 + 10, tur 2-3 ⭐. **Aynı akşam kullanıcı azalttırdı** (çok yıldız birikti, bahçe
+      neredeyse bitti): kısa 3 🌟 + 3 ⭐, orta 5 + 5, uzun 7 + 7, büyük 8 + 8 ("biliyor" denende yarısı, yukarı yuvarlanır).
+      Her biten tur (öğrenilen parça, saklı kelime turu, gönderilen okuma, ezberlenmiş duanın tekrarı) 1 ⭐, uzun/büyükte 2 ⭐,
+      **günlük sınır yok** ("istediği kadar tekrar etsin"; gerekirse günlük sınır önerildi). Sulama 1 ⭐.
     - **Diğer kurallar:** ezber süresi günlük okuma süresine **sayılır** (bahçe sayılmaz). Okuyucu çalarken Hüdhüd konuşmaz
       (Dinle'deki ders, `kiraatAn`). Dua sesleri ilk ezberde indirilip saklanır (kurulumda hepsi inmez). Mor tema (çocuğun
       rengi). Türkçe okunuş yazılmaz.
     - **Hüdhüd'ün kısa tanıtımı** (her dua için 1-2 cümle, ör. "Sübhâneke'yi namaza başlarken okuruz"): kullanıcı istedi.
-      Cümleler `hudhud-lines.json` › `ezt_<id>` (~2.100 karakter); eski hesabın kredisi yetmediği için `voice-config.json` ›
-      `ertele: ["ezt_"]` ile **ses üretimi ertelendi** (uygulamada balonda yazıyla görünür). 8 Aralık 2026'dan beri kredi var
-      (yeni Pro hesap): metinleri kullanıcı onaylayınca `ertele` listesinden çıkar.
+      Cümleler `hudhud-lines.json` › `ezt_<id>` (~2.100 karakter). Eski hesabın kredisi yetmediği için bir süre ertelendi
+      (`voice-config.json` › `ertele`); 8 Aralık 2026 akşamı kullanıcı "eksik kalan seslendirmeleri tamamla" dedi, `ertele`
+      boşaltıldı, `char_budget` 8000'e çıktı. Aynı gün ezber ekranlarındaki yalnız yazılı balonlar da sesli sabit cümlelere
+      çevrildi (`ezDevam`, `ezTur2-4`, `ezTekrar`, `ezAgacSula`, `ezAgacCicek`). Yazılı kalanlar: duanın adı geçen durum
+      etiketleri (rafta "Sübhâneke: …", dua yolunda seçilen ağacın adı) ve mikrofon uyarıları.
     - **Aşamalar:** 1) çekirdek: veri (metin, parçalar, sesler -16 LUFS), 📿 kutusu + raf, 3 adım, kendini dinle/gönder,
       ebeveyn onayı + sıra + ses, yıldızlar, tören, testler. 2) Dua bahçesi: yol, kemer, ağaçlar (5 aşama + LOD), 📿 sekmesi,
       dokununca dua, sulama + çocukların sulaması, "Ağacımı gör". 3) albüm, tespih, tanıtımlar (onaylanırsa), "biliyor" yolu.
@@ -546,6 +576,7 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
       koşar), `World.duaSula(id)` (sulamadan sonra "Bahçede gör": bir çocuk ağacı sular).
     - Ölçüm (`tests/bahce.test.cjs`, 27 çiçekli ağaç + bütün eşyalar): bütün bahçe 191 çizim / 158 bin üçgen, dua yolu
       görünüşü 58 / 80 bin, tarla 120 / 134 bin (sınır 290 / 165 bin; bütçe büyütülmedi). Redmi'de henüz denenmedi.
+      Yeni bahçe süsleri ve dostlarla (aynı akşam) bütün bahçe 233 / 154 bin (aşağıda "4. adım").
     - Testler `tests/ezber.test.cjs` (raf, 3 adım, ödüller, çift dokunuş, "biraz daha", "biliyor", sulama, tekrar, ebeveyn,
       sesli parça çalma; dua sesleri sahte kısa WAV, hız `window.__ezHiz`), `bahce` (dua yolu, "Ağacımı gör", bütçe).
 

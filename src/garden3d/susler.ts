@@ -108,6 +108,107 @@ export function susModel(id: string): { group: THREE.Group; yer: Yuva } | null {
       }
       break;
     }
+    case 'fiyonk': {
+      // başın yanında mor fiyonk
+      const m = mat(0x9c4dcc);
+      const a = mat(0xb36ee0);
+      g.position.set(0.085, 0.14, 0.02);
+      g.rotation.set(0.1, 0.2, -0.45);
+      for (const s of [-1, 1]) {
+        g.add(mesh(cone(0.045, 0.09, 6), m, { x: s * 0.048, rz: s * (Math.PI / 2), sy: 1, sz: 0.55 }));
+        g.add(mesh(cone(0.02, 0.06, 4), a, { x: s * 0.018, y: -0.045, z: 0.005, rz: s * 0.35, rx: Math.PI, sz: 0.5 }));
+      }
+      g.add(mesh(sph(0.024, 8, 6), a, { sz: 0.8 }));
+      break;
+    }
+    case 'hasir': {
+      // geniş kenarlı hasır şapka, mor kurdele, küçük papatya
+      const h = mat(0xe8c776, { flat: true });
+      g.position.set(-0.01, 0.15, -0.01);
+      g.rotation.set(-0.12, 0, 0.12);
+      g.add(mesh(cyl(0.2, 0.2, 0.012, 18), h));
+      g.add(mesh(cyl(0.075, 0.09, 0.09, 14), h, { y: 0.05 }));
+      g.add(mesh(cyl(0.092, 0.092, 0.03, 14), mat(0x9c4dcc), { y: 0.02 }));
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        g.add(mesh(sph(0.014, 5, 4), mat(0xffffff), { x: 0.07 + Math.cos(a) * 0.018, y: 0.035 + Math.sin(a) * 0.018, z: 0.065, shadow: false }));
+      }
+      g.add(mesh(sph(0.012, 5, 4), mat(0xffc107), { x: 0.07, y: 0.035, z: 0.072, shadow: false }));
+      break;
+    }
+    case 'yildizgoz': {
+      // yıldız biçimli parti gözlüğü
+      yer = 'yuz';
+      const yildiz = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        const r = i % 2 ? 0.026 : 0.058;
+        if (i) yildiz.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        else yildiz.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      const delik = new THREE.Path();
+      delik.absarc(0, 0, 0.024, 0, Math.PI * 2, true);
+      yildiz.holes.push(delik);
+      const geo = new THREE.ExtrudeGeometry(yildiz, { depth: 0.012, bevelEnabled: false, curveSegments: 6 });
+      const sari = mat(0xffca28, { rough: 0.4 });
+      const mor = mat(0xab47bc, { rough: 0.4 });
+      for (const s of [-1, 1]) {
+        g.add(mesh(geo, sari, { x: s * 0.068, y: 0.025, z: 0.168, rz: s * 0.15, shadow: false }));
+        const cam = new THREE.CircleGeometry(0.024, 10);
+        g.add(mesh(cam, mat(0x80deea, { rough: 0.2 }), { x: s * 0.068, y: 0.025, z: 0.174, shadow: false }));
+        g.add(mesh(box(0.008, 0.008, 0.12), mor, { x: s * 0.115, y: 0.03, z: 0.115, ry: s * 0.25, shadow: false }));
+      }
+      g.add(mesh(cyl(0.006, 0.006, 0.04, 5), mor, { y: 0.03, z: 0.176, rz: Math.PI / 2, shadow: false }));
+      break;
+    }
+    case 'madalya': {
+      // boynunda mor şeritli altın madalya
+      yer = 'boyun';
+      g.position.set(0, 0.355, 0.215);
+      g.rotation.x = -1.05;
+      g.add(mesh(torus(0.142, 0.012, 5, 28), mat(0x7e57c2), {}));
+      g.add(mesh(box(0.035, 0.06, 0.01), mat(0x7e57c2), { y: -0.16, z: 0.035, rx: 0.5 }));
+      g.add(mesh(cyl(0.045, 0.045, 0.012, 14), mat(0xffc93c, { rough: 0.3 }), { y: -0.2, z: 0.06, rx: Math.PI / 2 + 0.5 }));
+      g.add(mesh(sph(0.016, 6, 4), mat(0xe53950, { rough: 0.3 }), { y: -0.2, z: 0.068, sz: 0.4, rx: 0.5, shadow: false }));
+      break;
+    }
+    case 'cizme': {
+      // dört sarı yağmur çizmesi
+      yer = 'ayak';
+      const c = mat(0xffca28, { rough: 0.4 });
+      const t = mat(0x9c4dcc, { rough: 0.6 });
+      for (const [x, z] of [[-0.1, 0.175], [0.1, 0.175], [-0.1, -0.145], [0.1, -0.145]]) {
+        g.add(mesh(cyl(0.05, 0.055, 0.12, 10), c, { x, y: 0.06, z }));
+        g.add(mesh(sph(0.052, 8, 6), c, { x, y: 0.03, z: z + 0.03, sy: 0.55, sz: 1.2 }));
+        g.add(mesh(cyl(0.056, 0.056, 0.02, 10), t, { x, y: 0.12, z }));
+      }
+      break;
+    }
+    case 'pelerin': {
+      // sırtında yıldızlı mor pelerin
+      yer = 'sirt';
+      const m = mat(0x8e44ad, { side: THREE.DoubleSide });
+      g.position.set(0, 0.26, -0.02);
+      g.add(mesh(new THREE.CylinderGeometry(0.205, 0.235, 0.4, 14, 1, true, Math.PI / 2 + 0.3, Math.PI - 0.6), m, { rx: Math.PI / 2 }));
+      g.add(mesh(sph(0.03, 8, 6), mat(0xffc93c, { rough: 0.35 }), { y: 0.17, z: 0.2, sz: 0.5, rx: -0.6 })); // altın toka
+      for (const [x, y, z] of [[0.18, 0.15, -0.05], [-0.18, 0.15, -0.05], [0, 0.245, -0.08]]) g.add(mesh(sph(0.022, 6, 4), mat(0xffd54f, { rough: 0.35 }), { x, y, z, shadow: false })); // yıldız benekler
+      break;
+    }
+    case 'kanat': {
+      // sırtında pembe-mor kelebek kanatları
+      yer = 'sirt';
+      g.position.set(0, 0.47, 0.03);
+      const ust = mat(0xb36ee0, { rough: 0.5 });
+      const alt = mat(0xff8fc8, { rough: 0.5 });
+      const ben = mat(0xffffff);
+      for (const s of [-1, 1]) {
+        g.add(mesh(sph(0.11, 10, 6), ust, { x: s * 0.1, y: 0.09, z: 0.02, sx: 1, sy: 0.12, sz: 0.75, rz: s * 0.9, ry: s * 0.3 }));
+        g.add(mesh(sph(0.075, 8, 6), alt, { x: s * 0.075, y: 0.05, z: -0.08, sx: 1, sy: 0.12, sz: 0.8, rz: s * 0.8, ry: -s * 0.3 }));
+        g.add(mesh(sph(0.022, 6, 4), ben, { x: s * 0.13, y: 0.13, z: 0.02, sy: 0.3, rz: s * 0.9, shadow: false }));
+      }
+      g.add(mesh(cyl(0.012, 0.012, 0.12, 5), mat(0x4a148c), { y: 0.02, rx: Math.PI / 2 }));
+      break;
+    }
     default:
       return null;
   }

@@ -67,7 +67,7 @@ export function ground(inside: (x: number, z: number) => boolean) {
 export function grassBlades() {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 3; i++) {
-    const b = new THREE.ConeGeometry(0.035, 0.32 - i * 0.05, 3);
+    const b = new THREE.ConeGeometry(0.035, 0.32 - i * 0.05, 3, 1, true); // tabanı yerde görünmez: açık koni (1100 tutamda ~10 bin üçgen az)
     b.translate(0, (0.32 - i * 0.05) / 2, 0);
     b.rotateZ((i - 1) * 0.35);
     b.rotateY(i * 2.1);

@@ -376,7 +376,7 @@ function Adim1({ d, yenile }: { d: Dua; yenile: () => void }) {
   useWakeLock(!!plan && !bitti);
   useEffect(() => {
     if (!e.parca) say(ezIcin(d.id));
-    else setBubble(`${e.parca}/${d.p.length} parça öğrendin. Haydi devam!`);
+    else say('ezDevam');
     return () => void (canli.current = false);
   }, []);
 
@@ -585,7 +585,7 @@ function Adim2({ d, yenile }: { d: Dua; yenile: () => void }) {
   const [kazanc, setKazanc] = useState(0);
   useEffect(() => {
     if (e.tur === 0) say('ezSakli');
-    else setBubble(`${tur}. tur: kelimelerin ${tur === SAKLI_TUR ? 'hepsi' : `${tur}/4'ü`} saklı.`);
+    else say(tur >= SAKLI_TUR ? 'ezTur4' : tur === 3 ? 'ezTur3' : 'ezTur2');
   }, []);
   if (kazanc) {
     const sonra = getState().ezber[d.id];
@@ -636,7 +636,7 @@ function Tekrar({ d }: { d: Dua }) {
   const kayit = useEbeveynKayit(d.id);
   const ses = parcaSesleri(s, d, kayit);
   const [calan, setCalan] = useState(-1);
-  useEffect(() => setBubble(`${d.ad}: ezberledin! İstersen dinle ya da tekrar et.`), []);
+  useEffect(() => void say('ezTekrar'), []);
   if (typeof mod === 'number')
     return (
       <Kazanc n={mod} ne="Tekrar ettin, maşallah!">

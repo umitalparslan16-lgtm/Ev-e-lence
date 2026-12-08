@@ -1,7 +1,7 @@
 // Ezber (8 Aralık 2026, kullanıcıyla kararlaştırıldı): dualar ve kısa sureler 3 adımda ezberlenir
 // (🎧 Dinle ve söyle → 👻 Saklı kelimeler → 🎙️ Ezbere oku), ebeveyn onaylar, ağaç çiçek açar, sonra 💧 sulama.
-// Yıldızlar: her çalışma turu 2 ⭐ (uzun/büyük dualarda 3), günde sınır yok; onay kısa 4, orta 6, uzun 9, büyük 10
-// (🌟 + ⭐); "biliyor" işaretlenen duada yarısı; sulama 1 ⭐. Yıldız asla azalmaz, bir şey iki kez ödenmez.
+// Yıldızlar: her çalışma turu 1 ⭐ (uzun/büyük dualarda 2), günde sınır yok; onay kısa 3, orta 5, uzun 7, büyük 8
+// (🌟 + ⭐; 8 Aralık 2026'da kullanıcı "çok yıldız" dedi, birer ikişer azaltıldı); "biliyor" işaretlenen duada yarısı; sulama 1 ⭐. Yıldız asla azalmaz, bir şey iki kez ödenmez.
 // Sesler sahte: ezber ve Husarî dosyaları kısa sessiz WAV ile değiştirilir; "senin sıran" süreleri __ezHiz ile kısalır.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -144,7 +144,7 @@ test('📿 kutusu ve raf: sıradaki dua açılır, sonrakiler sırasını bekler
   assert.deepEqual(page.errors, []);
 });
 
-test('1. adım: parça parça öğrenir, her parça 2 ⭐; kısa duada saklı kelimeler atlanır', async () => {
+test('1. adım: parça parça öğrenir, her parça 1 ⭐; kısa duada saklı kelimeler atlanır', async () => {
   const page = await ac(durum());
   await calis(page);
   // Başlamadan önce öğrenilecek parça öne çıkar
@@ -153,16 +153,16 @@ test('1. adım: parça parça öğrenir, her parça 2 ⭐; kısa duada saklı ke
   await bitir(page);
   let s = await getState(page);
   assert.equal(s.ezber.euzu.parca, 1);
-  assert.equal(s.seeds, 5 + 2);
-  assert.match(await page.textContent('.ez-kazanc'), /\+2 ⭐/);
+  assert.equal(s.seeds, 5 + 1);
+  assert.match(await page.textContent('.ez-kazanc'), /\+1 ⭐/);
   // Bir parça daha: ısınma (1. parça) + yeni parça 3 kez + hepsi birlikte
   await page.click('.ez-kazanc .btn.mor');
   await page.waitForSelector('.ez-sira');
   await bitir(page);
   s = await getState(page);
   assert.equal(s.ezber.euzu.parca, 2);
-  assert.equal(s.seeds, 5 + 4);
-  assert.equal(s.totalStars, 5 + 4);
+  assert.equal(s.seeds, 5 + 2);
+  assert.equal(s.totalStars, 5 + 2);
   assert.ok(kelime('euzu') < 10);
   assert.equal(s.ezber.euzu.adim, 3, 'kısa duada 2. adım (saklı kelimeler) atlanır');
   // Sonraki adım: ezbere oku (yazı saklı, mikrofon)
@@ -190,7 +190,7 @@ test('2. adım: saklı kelimeler 4 tur (¼, ½, ¾, hepsi), takılınca önce il
     await bitir(page);
     const s = await getState(page);
     assert.equal(s.ezber.subhaneke.tur, tur);
-    assert.equal(s.seeds, 5 + 2 * tur);
+    assert.equal(s.seeds, 5 + tur);
     await page.click('.ez-kazanc .btn.mor');
   }
   assert.equal((await getState(page)).ezber.subhaneke.adim, 3);
@@ -198,7 +198,7 @@ test('2. adım: saklı kelimeler 4 tur (¼, ½, ¾, hepsi), takılınca önce il
   assert.deepEqual(page.errors, []);
 });
 
-test('3. adım → ebeveyn onayı → tören: kısa dua 4 🌟 + 4 ⭐, iki dokunuş iki kez ödetmez', async () => {
+test('3. adım → ebeveyn onayı → tören: kısa dua 3 🌟 + 3 ⭐, iki dokunuş iki kez ödetmez', async () => {
   const page = await ac(durum({ ezber: { euzu: { adim: 3, parca: 2, tur: 0, bas: '2026-12-01', zor: [] } } }));
   await calis(page);
   await oku(page);
@@ -207,7 +207,7 @@ test('3. adım → ebeveyn onayı → tören: kısa dua 4 🌟 + 4 ⭐, iki doku
   await page.waitForSelector('.ez-kazanc');
   let s = await getState(page);
   assert.ok(s.ezber.euzu.gonderildi);
-  assert.equal(s.seeds, 5 + 2);
+  assert.equal(s.seeds, 5 + 1);
   // Okuyuş albüm için saklandı
   const kayit = await page.evaluate(
     () =>
@@ -230,13 +230,13 @@ test('3. adım → ebeveyn onayı → tören: kısa dua 4 🌟 + 4 ⭐, iki doku
 
   await ebeveynEzber(page);
   const onay = '.ez-onay[data-id="euzu"] .btn.gold';
-  assert.match(await page.textContent(onay), /\+4 🌟 \+4 ⭐/);
+  assert.match(await page.textContent(onay), /\+3 🌟 \+3 ⭐/);
   await page.click(onay);
   await page.click(onay, { timeout: 1000 }).catch(() => {}); // ikinci dokunuş (kutu kaybolmuş olabilir)
   s = await waitState(page, (s) => s.ezber.euzu.onay, 'onaylandı');
-  assert.equal(s.gold, 1 + 4);
-  assert.equal(s.totalGold, 1 + 4);
-  assert.equal(s.seeds, 5 + 2 + 4);
+  assert.equal(s.gold, 1 + 3);
+  assert.equal(s.totalGold, 1 + 3);
+  assert.equal(s.seeds, 5 + 1 + 3);
   assert.equal(s.ezber.euzu.toren, true);
   assert.equal(s.ezber.euzu.sula.gun, await bugun(page, 1), 'ilk sulama ertesi gün');
   // Albümde
@@ -246,11 +246,11 @@ test('3. adım → ebeveyn onayı → tören: kısa dua 4 🌟 + 4 ⭐, iki doku
   await goHome(page);
   await page.waitForSelector('.ez-toren');
   assert.match(await page.textContent('.ez-toren'), /Eûzü-Besmele ezberledin/);
-  assert.match(await page.textContent('.ez-toren .odul'), /\+4 🌟[\s\S]*\+4 ⭐/);
+  assert.match(await page.textContent('.ez-toren .odul'), /\+3 🌟[\s\S]*\+3 ⭐/);
   assert.equal(await page.$$eval('.ez-toren .tespih i.d', (l) => l.length), 1);
   await page.click('.ez-toren .btn:has-text("Devam")');
   s = await waitState(page, (s) => !s.ezber.euzu.toren, 'tören bitti');
-  assert.equal(s.gold, 5, 'tören yıldızı yeniden vermez');
+  assert.equal(s.gold, 4, 'tören yıldızı yeniden vermez');
   assert.equal(await page.$('.ez-toren'), null);
   // Sıradaki dua şimdi Kelime-i tevhid
   assert.match(await page.textContent('.home-tile.ezber'), /Kelime-i tevhid/);
@@ -302,13 +302,13 @@ test('"Biliyor": ebeveyn işaretler, dua doğrudan 3. adıma geçer, onayda öd�
   await page.click('.ez-onay[data-id="tevhid"] .btn.gold');
   s = await waitState(page, (s) => s.ezber.tevhid.onay, 'onay');
   assert.equal(s.gold, 1 + 2);
-  assert.equal(s.seeds, 5 + 2 + 2);
+  assert.equal(s.seeds, 5 + 1 + 2);
   // Onaylanmış duada "biliyor" artık değiştirilemez (yıldız geri alınmasın)
   await page.click('.sat[data-id="tevhid"] .btn[aria-label="Biliyor"]').catch(() => {});
   await page.waitForTimeout(200);
   s = await getState(page);
   assert.ok(s.ezber.tevhid.onay);
-  assert.equal(s.seeds, 9);
+  assert.equal(s.seeds, 8);
   assert.deepEqual(page.errors, []);
 });
 
@@ -343,7 +343,7 @@ test('💧 sulama: zamanı gelen dua için 💧, +1 ⭐, kolaysa aralık uzar; g
   assert.deepEqual(page.errors, []);
 });
 
-test('tekrar: ezberlenmiş dua istediği kadar tekrar edilir, her tur 2 ⭐ (uzun dualarda 3), günde sınır yok', async () => {
+test('tekrar: ezberlenmiş dua istediği kadar tekrar edilir, her tur 1 ⭐ (uzun dualarda 2), günde sınır yok', async () => {
   const page = await ac(
     durum({
       ezber: {
@@ -354,9 +354,9 @@ test('tekrar: ezberlenmiş dua istediği kadar tekrar edilir, her tur 2 ⭐ (uzu
   );
   let beklenen = 5;
   for (const [id, n] of [
-    ['fatiha', 3],
-    ['fatiha', 3],
-    ['ihlas', 2],
+    ['fatiha', 2],
+    ['fatiha', 2],
+    ['ihlas', 1],
   ]) {
     await raf(page);
     await page.click(`.ez-kart[data-id="${id}"]`);

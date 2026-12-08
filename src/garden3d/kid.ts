@@ -23,7 +23,7 @@ export type Task =
   | { t: 'wave'; dur: number }
   | { t: 'idle'; dur: number }
   | { t: 'face'; at: THREE.Vector3 }
-  | { t: 'sit'; at: THREE.Vector3; look: THREE.Vector3; dur: number }
+  | { t: 'sit'; at: THREE.Vector3; look: THREE.Vector3; dur: number; yer?: boolean } // yer: bankta değil, yerde (piknik örtüsü)
   | BinGorev;
 
 export class Kid {
@@ -316,7 +316,8 @@ export class Kid {
         pos.x += (task.at.x - pos.x) * Math.min(1, dt * 6);
         pos.z += (task.at.z - pos.z) * Math.min(1, dt * 6);
         this.faceTo(task.look, dt);
-        this.pose({ lL: -1.45, lR: -1.45, aL: -0.35, aR: -0.35, y: 0.1, head: Math.sin(time * 1.1) * 0.08 }, dt);
+        if (task.yer) this.pose({ lL: -1.5, lR: -1.5, aL: 0.55, aR: 0.55, aLz: 0.15, aRz: -0.15, y: this.root.position.y + (-0.28 - this.root.position.y) * Math.min(1, dt * 6), head: Math.sin(time * 1.1) * 0.1 }, dt); // yavaşça oturur, ellerine yaslanır
+        else this.pose({ lL: -1.45, lR: -1.45, aL: -0.35, aR: -0.35, y: 0.1, head: Math.sin(time * 1.1) * 0.08 }, dt);
         if (this.tt > task.dur) done();
         break;
       }

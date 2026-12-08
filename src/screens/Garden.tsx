@@ -105,11 +105,80 @@ const IKON: Record<string, preact.JSX.Element> = {
       <circle cx="20" cy="17" r="2" fill="#fff" />
     </svg>
   ),
+  lavanta: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M4 33h32l-3 5H7z" fill="#8d6e63" />
+      <path d="M10 33V17M16 33V12M22 33V14M28 33V11M33 33V18" stroke="#689f38" stroke-width="1.8" />
+      <g fill="#9c6ade">
+        <ellipse cx="10" cy="15" rx="2.6" ry="5.5" />
+        <ellipse cx="16" cy="10" rx="2.8" ry="6" />
+        <ellipse cx="22" cy="12" rx="2.6" ry="5.5" />
+        <ellipse cx="28" cy="9" rx="2.8" ry="6" />
+        <ellipse cx="33" cy="16" rx="2.5" ry="5" />
+      </g>
+      <g fill="#c9a7f5">
+        <circle cx="16" cy="7" r="1.3" />
+        <circle cx="28" cy="6" r="1.3" />
+        <circle cx="10" cy="12" r="1.1" />
+      </g>
+    </svg>
+  ),
+  lamba: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <circle cx="20" cy="12" r="9" fill="#ffe082" opacity=".45" />
+      <path d="M19 17h2v19h-2z" fill="#546e7a" />
+      <path d="M15 37h10v-2H15z" fill="#455a64" />
+      <path d="M15 8h10l-2 9h-6z" fill="#fff3c4" stroke="#455a64" stroke-width="1.6" />
+      <path d="M13.5 8.5 20 3l6.5 5.5z" fill="#7e57c2" />
+    </svg>
+  ),
+  degirmen: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M14 38l2.5-20h7L26 38z" fill="#f5e6c8" stroke="#a1887f" stroke-width="1.2" />
+      <path d="M15 19l5-6 5 6z" fill="#c8553d" />
+      <path d="M18 38v-6a2 2 0 0 1 4 0v6z" fill="#8d6e63" />
+      <g transform="rotate(20 20 15)" fill="#fffdf5" stroke="#8d6e63" stroke-width="1">
+        <path d="M20 15 17.5 2h5z" />
+        <path d="M20 15l13 -2.5v5z" />
+        <path d="M20 15l2.5 13h-5z" />
+        <path d="M20 15 7 17.5v-5z" />
+      </g>
+      <circle cx="20" cy="15" r="1.8" fill="#6d4c41" />
+    </svg>
+  ),
+  ucanbalon: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M20 2C11 2 6 9 6 15.5c0 6 5.5 10.5 9.5 13.5h9c4-3 9.5-7.5 9.5-13.5C34 9 29 2 20 2z" fill="#9c6ade" />
+      <path d="M20 2c-4 0-6.5 6-6.5 13.5 0 6 1.6 10.5 2 13.5h9c.4-3 2-7.5 2-13.5C26.5 8 24 2 20 2z" fill="#fff6e8" />
+      <path d="M20 2c-1.6 0-2.4 6-2.4 13.5 0 6 .8 10.5 1 13.5h2.8c.2-3 1-7.5 1-13.5C22.4 8 21.6 2 20 2z" fill="#ff8fc8" />
+      <path d="M15.5 29l1.5 4.5M24.5 29 23 33.5" stroke="#8d6e63" stroke-width="1.2" />
+      <rect x="15.5" y="33" width="9" height="5.5" rx="1.2" fill="#a1683a" />
+    </svg>
+  ),
+  yildizgoz: (
+    <svg viewBox="0 0 40 40" width="1em" height="1em" aria-hidden="true">
+      <path d="M11 9l2.6 5.4 5.9.8-4.3 4.1 1 5.9L11 22.4l-5.2 2.8 1-5.9L2.5 15.2l5.9-.8zM29 9l2.6 5.4 5.9.8-4.3 4.1 1 5.9L29 22.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#ffca28" stroke="#ab47bc" stroke-width="2" stroke-linejoin="round" />
+      <circle cx="11" cy="17" r="3.4" fill="#b3e5fc" />
+      <circle cx="29" cy="17" r="3.4" fill="#b3e5fc" />
+      <path d="M16.5 16q2.5-2 7 0" stroke="#ab47bc" stroke-width="2" fill="none" />
+    </svg>
+  ),
 };
 const Ikon = ({ u }: { u: Urun }) => IKON[u.id] ?? <>{u.ico}</>;
 
 /** Dost gelince Hüdhüd'ün cümlesi. */
-const DOST_CUMLE: Record<string, LineId> = { kaplumbaga: 'dostKaplumbaga', tavsan: 'dostTavsan', civciv: 'dostCivciv', kuzu: 'dostKuzu' };
+const DOST_CUMLE: Record<string, LineId> = {
+  kaplumbaga: 'dostKaplumbaga',
+  tavsan: 'dostTavsan',
+  civciv: 'dostCivciv',
+  kuzu: 'dostKuzu',
+  japon: 'dostJapon',
+  kirpi: 'dostKirpi',
+  sincap: 'dostSincap',
+  keci: 'dostKeci',
+};
+/** Bahçe süsü gelince Hüdhüd'ün cümlesi (listede olmayanlarda genel cümle). */
+const AVLU_CUMLE: Record<string, LineId> = { cesme: 'avluCesme', piknik: 'avluPiknik', degirmen: 'avluDegirmen', ucanbalon: 'avluBalon' };
 
 /** 3B bahçe (three.js ayrı parça olarak yüklenir). Yüklenemezse 2B bahçe gösterilir. */
 function Garden3D({
@@ -172,7 +241,7 @@ function Garden3D({
 
   useEffect(() => {
     world.current?.sync(view);
-  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.cit.length, view.yerSec?.id, view.yerSec?.mod, view.dua.map((d) => `${d.id}${d.asama}${d.boy}${d.susadi}`).join()]);
+  }, [view.garden.length, view.slots, view.toys.length, view.sel, view.giyili.join(), view.dostlar.length, view.oyun.map((o) => `${o.id}${o.yer}/${o.yon}`).join(), view.cit.length, view.avlu.length, view.yerSec?.id, view.yerSec?.mod, view.dua.map((d) => `${d.id}${d.asama}${d.boy}${d.susadi}`).join()]);
 
   return (
     <div class="g3d" ref={host}>
@@ -310,10 +379,10 @@ export function Garden({ bak }: { bak?: string } = {}) {
     if (ne === 'sula') {
       world.current?.duaBak(id);
       world.current?.duaSula(id);
-      setBubble(`💧 ${d.ad} ağacını suluyoruz!`);
+      say('ezAgacSula');
     } else {
       world.current?.duaBak(id, true);
-      setBubble(`🌸 ${d.ad} ağacın çiçek açtı!`);
+      say('ezAgacCicek');
     }
   }
 
@@ -382,6 +451,7 @@ export function Garden({ bak }: { bak?: string } = {}) {
         if (yer !== undefined) yerlestir(u.id, yer);
       }
     } else if (u.bolum === 'cit') sonra('susGeldi', 1100); // süs çitte belirir, kamera ona bakar
+    else if (u.bolum === 'avlu') sonra(AVLU_CUMLE[u.id] ?? 'avluGeldi', 1300); // kamera yerine bakar, süs belirir
     if (is3d) bahceyeBak(); // yeni şeyin bahçede belirdiğini görsün
   }
 
@@ -445,7 +515,7 @@ export function Garden({ bak }: { bak?: string } = {}) {
 
       {is3d ? (
         <Garden3D
-          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, cit: s.cit, yerSec, dua: agaclar(s) }}
+          view={{ garden: s.garden, slots, toys: s.toys, sel, giyili: s.giyili, dostlar: s.dostlar, oyun: s.oyun, cit: s.cit, avlu: s.avlu, yerSec, dua: agaclar(s) }}
           world={world}
           onPlot={plant}
           onCat={pet}
@@ -475,7 +545,7 @@ export function Garden({ bak }: { bak?: string } = {}) {
               {happy && <span class="hearts">💕</span>}
             </button>
             <div class="toys">
-              {[...s.toys, ...s.giyili.map((g) => urun(g)?.ico ?? ''), ...s.dostlar.map((d) => urun(d)?.ico ?? ''), ...s.oyun.map((o) => urun(o.id)?.ico ?? ''), ...s.cit.map((c) => urun(c)?.ico ?? '')].map((t) => (
+              {[...s.toys, ...s.giyili.map((g) => urun(g)?.ico ?? ''), ...s.dostlar.map((d) => urun(d)?.ico ?? ''), ...s.oyun.map((o) => urun(o.id)?.ico ?? ''), ...s.cit.map((c) => urun(c)?.ico ?? ''), ...s.avlu.map((c) => urun(c)?.ico ?? '')].map((t) => (
                 <span>{t}</span>
               ))}
             </div>
@@ -503,6 +573,23 @@ export function Garden({ bak }: { bak?: string } = {}) {
               ))}
             </div>
             {sel ? <p class="hint big-hint">Toprakta parlayan bir yere dokun 👆</p> : s.seeds === 0 && <p class="hint">Yıldız kazandıkça buraya tohum gelir ⭐</p>}
+
+            <h4 class="dk-baslik">🏡 Bahçe süsleri</h4>
+            <div class="shop toy-shop avlu-shop">
+              {sirala(s, bolumu('avlu')).map((u) => {
+                const n = kacTane(s, u.id);
+                const dolu = sahip(s, u);
+                const tek = (u.adet ?? 1) === 1;
+                return (
+                  <Kutu
+                    u={u}
+                    s={s}
+                    durum={n && !tek ? `${dolu ? '✔️ ' : ''}${n}/${u.adet}` : undefined}
+                    onClick={() => (dolu ? (world.current?.avluBak(u.id), is3d && bahceyeBak()) : setPencere(u))}
+                  />
+                );
+              })}
+            </div>
           </div>
         )}
 

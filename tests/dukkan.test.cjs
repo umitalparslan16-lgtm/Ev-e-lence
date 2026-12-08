@@ -151,3 +151,94 @@ test('bahçede geçen süre günlük okuma süresine sayılmaz', async () => {
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
+
+// 8 Aralık 2026: yeni satın alınacaklar (bahçe süsleri, yeni dostlar, yeni kedi süsleri).
+test('bahçe süsleri: alınca yerine gelir; fenerde sınır ve çift dokunuş; piknikte çocuklar oturur; çeşmeye dokununca parlar', async () => {
+  const page = await openGarden({ seeds: 20, avlu: ['lamba', 'lamba', 'lamba', 'lamba'] });
+  const avlular = () => page.$eval('.g3d', (e) => [...e.world.avlular.keys()].sort());
+  assert.deepEqual(await avlular(), ['lamba#0', 'lamba#1', 'lamba#2', 'lamba#3']);
+  assert.match(await page.textContent('.shop-item[aria-label="Bahçe feneri"]'), /4\/6/);
+  // hızlı iki dokunuş bir kez öder
+  await page.click('.shop-item[aria-label="Bahçe feneri"]');
+  await page.$eval('.al-evet', (b) => {
+    b.click();
+    b.click();
+  });
+  await waitState(page, (s) => s.avlu.length === 5, '5. fener');
+  await page.waitForTimeout(300);
+  let s = await getState(page);
+  assert.equal(s.seeds, 19);
+  assert.equal(s.avlu.length, 5);
+  // 6. fener: yerler dolar, kutu "✔️ 6/6" der, artık pencere açılmaz
+  await page.click('.shop-item[aria-label="Bahçe feneri"]');
+  await page.click('.al-evet');
+  await waitState(page, (s) => s.avlu.length === 6, '6. fener');
+  assert.match(await page.textContent('.shop-item[aria-label="Bahçe feneri"]'), /✔️ 6\/6/);
+  await page.click('.shop-item[aria-label="Bahçe feneri"]');
+  assert.equal(await page.$('.al-pencere'), null);
+  assert.equal((await getState(page)).seeds, 18);
+
+  // Piknik örtüsü: iki çocuk da gelip örtüye (yere) oturur
+  await page.click('.shop-item[aria-label="Piknik örtüsü"]');
+  await page.click('.al-evet');
+  s = await waitState(page, (s) => s.avlu.includes('piknik'), 'piknik örtüsü alındı');
+  assert.equal(s.seeds, 13);
+  await page.waitForFunction(() => document.querySelector('.g3d').world.kids.every((k) => k.tasks.some((t) => t.t === 'sit' && t.yer)), null, { timeout: 10000 });
+  assert.match(await page.textContent('.shop-item[aria-label="Piknik örtüsü"]'), /✔️/);
+
+  // Çeşme (12 ⭐): alınır, bahçeye gelir; dokununca parlar
+  await page.click('.shop-item[aria-label="Çeşme"]');
+  await page.click('.al-evet');
+  s = await waitState(page, (s) => s.avlu.includes('cesme'), 'çeşme alındı');
+  assert.equal(s.seeds, 1);
+  await page.waitForTimeout(300);
+  assert.ok((await avlular()).includes('cesme#0'));
+  await page.waitForTimeout(3000); // geliş parıltıları kaybolsun
+  const p = await bahceNokta(page, 'avlu', { ad: 'cesme#0', hedef: { type: 'avlu', name: 'cesme#0' } });
+  await page.mouse.click(p.x, p.y);
+  await page.waitForSelector('.g3d-float.sp', { timeout: 3000 });
+  // yetmeyen şeyde "x yıldız daha biriktir"
+  await page.click('.shop-item[aria-label="Yel değirmeni"]');
+  assert.match(await page.textContent('.al-eksik'), /14 ⭐ daha biriktir/);
+  assert.equal(await page.$('.al-evet'), null);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('yeni dostlar ve süsler: keçi ağıla, japon balıkları gölete gelir; kelebek kanatları pelerinin yerine takılır', async () => {
+  const page = await openGarden({ gold: 27 });
+  await sekme(page, 'Dostlar');
+  await page.click('.dost-kart[aria-label="Japon balıkları"]');
+  await page.click('.al-evet');
+  await waitState(page, (s) => s.dostlar.includes('japon'), 'balıklar geldi');
+  await page.click('.dost-kart[aria-label="Keçi yavrusu"]');
+  await page.click('.al-evet');
+  const s = await waitState(page, (s) => s.dostlar.includes('keci'), 'keçi geldi');
+  assert.equal(s.gold, 7);
+  await page.waitForTimeout(300);
+  const dostlar = await page.$eval('.g3d', (e) => [...e.world.dostlar.keys()].sort());
+  assert.deepEqual(dostlar, ['japon', 'keci']);
+  await page.waitForTimeout(3000);
+  const p = await bahceNokta(page, 'dost', { ad: 'keci', hedef: { type: 'dost', name: 'keci' } });
+  await page.mouse.click(p.x, p.y);
+  await page.waitForSelector('.g3d-float.heart', { timeout: 3000 });
+
+  await sekme(page, 'Kedicik');
+  await page.click('.shop-item[aria-label="Mor pelerin"]');
+  await page.click('.al-evet');
+  await waitState(page, (s) => s.giyili.includes('pelerin'), 'pelerin takıldı');
+  await page.click('.shop-item[aria-label="Mor fiyonk"]');
+  await page.click('.al-evet');
+  await waitState(page, (s) => s.giyili.includes('fiyonk'), 'fiyonk takıldı');
+  // kelebek kanatları da sırta takılır: pelerin çıkar, fiyonk (başta) kalır
+  await page.click('.shop-item[aria-label="Kelebek kanatları"]');
+  await page.click('.al-evet');
+  const s2 = await waitState(page, (s) => s.giyili.includes('kanat'), 'kanat takıldı');
+  assert.deepEqual([...s2.giyili].sort(), ['fiyonk', 'kanat']);
+  assert.deepEqual([...s2.susler].sort(), ['fiyonk', 'kanat', 'pelerin']);
+  assert.equal(s2.gold, 0);
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.$eval('.g3d', (e) => [...e.world.susler.keys()].sort()), ['fiyonk', 'kanat']);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
