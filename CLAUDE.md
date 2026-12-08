@@ -222,7 +222,8 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
 
 1. ✅ **Temel koruma:** Drive'a yedekle / geri yükle, kalıcı depolama isteği, otomatik testler (yapıldı).
 2. **Tekrar sistemi** (7 Aralık 2026: kullanıcı "şu an ihtiyaç yok, **daha sonra hatırlat**" dedi; uygun bir anda,
-   ör. ezber planı konuşulurken ya da büyük bir iş bitince, kullanıcıya hatırlat): Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
+   ör. ezber planı konuşulurken ya da büyük bir iş bitince, kullanıcıya hatırlat; 8 Aralık 2026'da ezberin son planıyla birlikte
+   hatırlatıldı: ezberdeki 💧 sulama düzeni duraklara da uygulanabilir): Hüdhüd ara ara eski bir durağı "hatırlayalım" diye getirir; oyunda yanlış yapılan kelimeler
    sonraki turlarda daha sık çıkar. İçeriği uzatmak (Bakara 25'ten devam) **acil değil**; ihtiyaç oldukça yapılır.
    Her yeni sayfanın metnini kullanıcı kendi mushafıyla karşılaştırmalı.
 3. **Oyunu zenginleştirmek:** ses efektleri ve hafif müzik (kedi miyavlaması, su sesi vb.; ayarlardan kapatılabilir),
@@ -403,50 +404,70 @@ Kullanıcı adım adım gitmek istiyor. Bir aşamaya kullanıcı "başla" demede
     ve indirildi: Fâtiha, Fîl, Kureyş, Mâûn, Kevser, Kâfirûn, Nasr, Tebbet (Leheb), İhlâs, Felak, Nâs (Asr yok). Hoca
     takımında sure yok; surelerde "Hoca" seçiliyse çocuk sesine geçer (ya da uygulamanın kârisi, karar ezber yapılırken). Oyuna girerken sesler -16 LUFS'a indirilir, baştaki/sondaki
     sessizlik kesilir; kelime zamanlaması yok (ileride "kaybolan kelimeler" için gerekirse elle ya da hizalamayla çıkarılır).
-  - **Ekran planı (7 Aralık 2026, taslak görsel gönderildi; kullanıcı "şu an oyuna ekleme, sadece planı oluştur" dedi).**
-    Taslaklar gerçek uygulamanın içine geçici HTML koyarak çekildi (depoda kod yok):
-    (Aşağıdaki 2. ve 3. madde ilk 5 adımlı taslağı anlatıyor; adımlar artık yukarıdaki 3 adım.)
-    1. **Ana ekran:** "Günün görevi" ile "Bahçem" arasına üçüncü kutu **📿 Ezberim** (mor tonlu; altında şu an
-       ezberlenen ve büyüme simgesi, ör. "Sübhâneke 🌿"; ilk günlerde "yeni" rozeti). Kutular üçlü sıraya geçer.
-       Hüdhüd selamda ezberi de anar.
-    2. **Ezber rafı (📿 Ezberim ekranı):** üstte "şimdi ezberlediğin" büyük kart (ad, kaçıncı gün, 5 adım dairesi:
-       🎧 Dinle · 🧩 Parça parça · 🔗 Birleştir · 👻 Kaybolan kelimeler · 🎙️ Ezbere oku; bitenlerde ✓, sıradakinde turuncu
-       halka) ve "▶️ Devam et". Altında 3 sütunlu raf: ✨ ezberledi (onaylı, sarı), 🌳 biliyor / 👪 onayda, 🌿 şimdi (mor
-       çerçeve), 🌱 sırada (soluk). Pekiştirme zamanı gelen kartta "🔁 tekrar" rozeti. En altta simgelerin anlamı.
-    3. **Çalışma ekranı:** üstte adım çipleri (o anki adım yazılı), altında ses seçimi (👧 Çocuk sesi / 🧔 Hoca sesi),
-       okuma ekranındaki gibi mushaf kartı. "Kaybolan kelimeler" adımında bazı kelimeler soluk, bazıları kesik çizgiyle
-       saklı ("Saklı kelime: 6 · her turda biraz daha saklanır"). Düğmeler: 🎧 dinle, büyük 🎙️ kayıt, 👁️ göster.
-    4. **Ebeveyn köşesi › 📿 Ezber sekmesi:** onay bekleyen ezber (▶️ Dinle · 🌟 Onayla · 🔁 Tekrar), ezber sesi seçimi
-       (👧 Çocuk / 🧔 Hoca; "seçilen seste olmayan dua öbür sesle çalar"), sıra listesi (▲▼ ile değiştirilir, durum
-       etiketi, ✔ biliyor kutusu), "Günlük dualar (yemek, uyku)" anahtarı (kapalıysa listede görünmez).
-  - **Adım sayısı (7 Aralık 2026):** kullanıcı 5 adımı fazla buldu, "3 ya da 4'e düşse daha mı iyi" diye sordu. Önerim
-    **3 adım**: 1) 🎧 Dinle ve tekrarla (parça parça; Hüdhüd/okuyucu bir parça okur, çocuk tekrarlar, her yeni parça
-    öncekilere eklenerek okunur: birleştirme ayrı adım değil, kendiliğinden), 2) 👻 Saklı kelimeler (yazı tur tur azalır),
-    3) 🎙️ Ezbere oku (yazı gizli, kayıt, ebeveyn onayı 🌟). Çok kısa olanlarda (Eûzü-Besmele, Kelime-i tevhid) 2. adım
-    atlanır. Pekiştirme adım sayılmaz, raftaki "🔁 tekrar" rozetiyle gelir. **Kullanıcı onayladı: "3 adım olsun"**;
-    taslak yeniden çizildi (6 ekran): ana ekran, raf (3 adım dairesi), ebeveyn köşesi ve her adımın ekranı.
-    Adım 1'de üstte parça numaraları (bitenler yeşil, yeni parça turuncu halkalı), öğrenilen ayetler koyu, yeni parça
-    sarı zeminli, sonrakiler çok soluk; düğmeler 🎧 · 🎙️ · ▶️ (sonraki parça). Adım 2 saklı kelimeler (önceki taslaktaki
-    gibi). Adım 3'te bütün kelimeler kesik çizgiyle gizli, yalnız ayet numaraları görünür, kart kayıt sırasında kırmızı
-    çerçeveli; 👁️ ile tek kelimeye bakılabilir; kayıt bitince ebeveyn onayına gider.
-  - Hâlâ açık: ezberin bahçedeki ödülü (bahçe kuşları şimdilik yok). 7 Aralık 2026'da kullanıcıya önerilenler (karar
-    bekleniyor): 1) **Ezber ağaçları / "Dua bahçesi"**: her ezber bahçede kendi fidanıyla başlar, adımlarla büyür, onaylanınca
-    çiçek/meyve açıp parıldar (raftaki 🌱🌿🌳✨ bahçede gerçek olur), tabelada adı; dokununca Hüdhüd o duayı çaldırır
-    (doğal tekrar kapısı). 2) **Yalnız ezberle açılan özel eşyalar** (ör. 3 ezber şadırvan, 6 nilüfer + köprü, 10 kameriye,
-    bütün namaz duaları gökkuşağı). 3) **Büyük yıldız ödülü** (ör. 5 🌟 + 5 ⭐). 4) **Ezber yolu**: her ezber yola bir
-    fener/çiçek kemeri ekler. 5) Kedi ve dostların kutlaması + yalnız ezberle gelen kedi süsü. Önerim: 1 + 2, yanında
-    biraz 3. Ağaçlar az köşeli ve tek ağda birleşik olmalı (20+ ezberde de bütçe aşılmasın).
-  - **Ödül kararı (7 Aralık 2026, kullanıcı): 1 ve 3.**
-    - **Ezber ağaçları:** küçük fidandan büyük ağaca büyür; **bahçedeki öbür ağaçlardan farklı, göz alıcı** olmalı
-      ("ezber yaptım, buraya çok güzel bir ağaç geldi"). Büyük ağaçlar **çitin çevresinde, görüntüyü kapatmayacak yerde**
-      (kamera önden bakıyor: arka çitin ve sağ çitin dışı; solda oyun alanı var; `YARD` x ±11.5, arka -13). Önerilen görünüş:
-      mor çiçekli (jakaranda / mor salkım gibi, çocuğun rengi), her ağaçta biraz farklı mor tonu, kıvrımlı gövde, dibinde
-      adının yazdığı küçük tabela; onaylanınca çiçek açıp parıldar, Hüdhüd kutlar. Büyüme: 1. adımda fidan, 2. adımda genç
-      ağaç, 3. adımda büyük ağaç, ebeveyn onayında çiçek. Dokununca o dua çalar (tekrar kapısı).
-    - **Yüksek yıldız:** önerilen (onay bekliyor): onaylanan ezber kısa olanda 3 🌟 + 3 ⭐, ortada 5 + 5, uzunda (Ettehiyyâtü,
-      Kunutlar, Fâtiha, Âyete'l-kürsî) 8 + 8; pekiştirme tekrarı 1 ⭐. Çocuk bunlarla dükkândan istediğini alır.
-    - **2 (yalnız ezberle açılan eşyalar):** kullanıcı karar veremedi. Önerim: şimdilik yapılmasın (1 + 3 yeterince güçlü,
-      iki ayrı ödül düzeni çocuğu karıştırabilir); ezberler çoğalınca istenirse ezber ağaçlarının yanına küçük sürprizler eklenir.
+  - **Geçmiş (7 Aralık 2026):** ilk taslak 5 adımlıydı; kullanıcı fazla buldu, **"3 adım olsun"** dedi. Ödül için 5 öneriden
+    kullanıcı **1 (ezber ağaçları) ve 3 (yüksek yıldız)** seçti; 2 (yalnız ezberle açılan eşyalar) için önerim: yapılmasın.
+    Ağaçlar bahçedeki öbür ağaçlardan farklı, **göz alıcı** olacak ("ezber yaptım, buraya çok güzel bir ağaç geldi"),
+    görüntüyü kapatmayacak.
+  - **SON PLAN (8 Aralık 2026; kullanıcı "üst nazarla gözden geçir, güzelleştir, son hâline bakıp başlayalım" dedi).**
+    Taslaklar (depoda kod yok; gerçek uygulamaya geçici HTML konup çekildi, bahçe örneği gerçek bahçe koduyla çizildi):
+    8 ekranlık `ezber-taslak-v2.png` ve `dua-agaci.png` kullanıcıya gönderildi. **Kullanıcı "başla" demeden kod yok.**
+    - **Günlük oturum (~5 dk), kaldığı yerden:** 🔁 ısınma (dünkü parçalar; ebeveynin "zorlandı" dediği parça daha sık)
+      → ✨ yeni parça → 🔗 hepsi birlikte. Uzun dualarda günde 1 yeni parça; "bir parça daha" isteğe bağlı. Dualar 2-5
+      kelimelik parçalara bölünür (parçalar ve metin kodlamadan önce kullanıcıya onaya gelir).
+    - **Adım 1 · 🎧 Dinle ve söyle:** okuyucu parçayı okur → "🗣️ Senin sıran!" halkası → çocuk söyler, "✓ Söyledim"e basar
+      (halka yalnız ritim gösterir, acele ettirmez) → her parça 3 kez (3 nokta), sonra baştan o parçaya kadar birlikte.
+      Bu adımda kayıt yok (sürtünme az). 🐢 yavaş, 👧/🧔 ses seçimi (düğme yalnız iki ses de varsa görünür).
+    - **Adım 2 · 👻 Saklı kelimeler:** 4 tur (kelimelerin ¼, ½, ¾, hepsi saklı). Takılınca saklı kelimeye dokunur: 1. dokunuş
+      ilk harf, 2. dokunuş kelime. Çok kısalarda (Eûzü-Besmele, Kelime-i tevhid) bu adım atlanır.
+    - **Adım 3 · 🎙️ Ezbere oku:** yazı gizli, kayıt; sonra **▶️ Kendimi dinle / ▶️ Hocayı dinle**, beğenirse "📨 Anne-babama
+      gönder" (beğenmezse yeniden okur). Ebeveyn: ▶️ çocuk / ▶️ hoca, 🌟 Onayla ya da 🔁 "Biraz daha çalışsın" + isteğe
+      bağlı **zorlandığı parçalar** (işaretlenen parça ısınmada daha sık gelir).
+    - **Tören** (onaydan sonra uygulama açılınca): mor zemin, mor/pembe/altın konfeti, "Maşallah! … ezberledin!", altın
+      kart, yıldızlar, çiçek açan ağacın resmi, tespihe yeni boncuk, "🌳 Ağacımı gör" (kamera ağaca uçar, ağaç çiçek açar,
+      çocuklar ve kedi koşar, Hüdhüd kutlar).
+    - **Pekiştirme = 💧 ağacı sula:** 1-3-7-15-30-60 gün. Zamanı gelince ağacın üstünde zıplayan su damlası, 📿 kutusunda
+      "💧 1", rafta "Sula" kartı. Sulama ~1 dk: "Hüdhüd başlar, sen tamamla" (ilk kelimeler görünür, gerisi saklı), sonra
+      "Nasıldı? 😊 Kolaydı / 🤔 Biraz zorlandım" (zorlandıysa aralık kısalır). Sonra Elif ile Yusuf bahçede ağacı sular
+      (`Kid.onSula`). **Gecikince ceza yok:** ağaç solmaz, yalnız damla bekler. Ertelenen Kur'an "tekrar sistemi" ileride
+      aynı düzenle duraklara uygulanabilir.
+    - **Dua bahçesi / Dua yolu (3B):** ev ile ahırın arkasında, arka çitte mor salkımlı kemerli kapı ("Dua Bahçesi"
+      levhası; çalı ile kapının yanındaki ağaç arası, x≈2.3), kapıdan geriye uzanan yol, iki yanında 2'şer sütun
+      (4 × 7 = 28 yer; kapıya en yakından dolar, boş yerler "büyüyecek" diye bekler). Dikey ekranda geniş (yan yana) alan
+      sığmıyor (yakın görünüş ancak 7-8 m gösterir), bu yüzden derin. Ana "bütün bahçe" görünüşünde ağaçlar çatıların
+      üstünden ve ev-ahır arasından görünür. Bahçede yeni sekme 📿 (kamera oraya; hedefin z sınırı -11'den ~-26'ya,
+      uzaktaki engebe bu alanda düz, bu alandaki dış ağaçlar kalkar). Dokununca: adı balonda, Hüdhüd o duayı çalar;
+      susamışsa "Sulayalım mı?".
+    - **Ağaç (örnek: scratchpad `agac/agac.ts`, oyunda değil):** mor salkımlı (jakaranda + mor salkım), şemsiye taç, kıvrımlı
+      gövde, aşağı sarkan salkımlar (dipte koyu mor, uçta açık lila), dibinde adı yazılı tabela. Aşamalar: başladı = tohum
+      (toprak + filiz) · 1. adım fidan (destek çubuklu) · 2. adım genç ağaç · 3. adım büyük ağaç (onay bekler, koyu mor
+      tomurcuk) · onay = çiçek: açık mor/pembe, çiçek benekleri, pembe taç yaprak halısı, altın parıltılar, süzülen yapraklar,
+      hafif kendi ışığı. Her ağaçta biraz farklı ton (mor-pembe arası; maviye kaymasın). Aşama içinde de parça ilerledikçe
+      hafifçe büyür. Tek malzeme, köşe renkli, ağaç başına 2 ağ (gövde + taç).
+    - **Bütçe (ölçüldü, örnek):** 27 çiçekli ağaç ayrıntılı hâliyle (~1.300 üçgen/ağaç) +131 çizim / +29 bin üçgen: sığmaz.
+      **Uzaktan sade model (THREE.LOD, ~24 m'den sonra ~370 üçgen, tabelasız, gölgesiz):** bütün bahçe görünüşünde +49 çizim /
+      +4.8 bin üçgen (bugünkü dolu bahçe 159 / 151 bin → ~208 / ~156 bin; sınır 290 / 165 bin). Dua yolu görünüşü 90 çizim /
+      70 bin üçgen. Ağaçlar güneşin gölge alanının dışında: gölge yerine zemin halkası. Tabelalar tek doku atlasında birleşmeli;
+      parıltılar/yapraklar bütün ağaçlar için tek `Points`. `tests/bahce.test.cjs`'ye 27 çiçekli ağaçlı ölçüm eklenecek.
+    - **Ana ekran:** "Günün görevi" ile "Bahçem" arasına mor **📿 Ezberim** kutusu: şu anki ezber + büyüme simgesi, altında
+      **tespih** (her ezber bir boncuk: dua mor, sure altın), sulama zamanı gelince "💧 n" rozeti. Hüdhüd selamda anar.
+    - **Ezber rafı:** üstte "şimdi" kartı (gün, parça, bugünün planı: ısınma › yeni › hepsi, "▶️ Başla"), altında sulama
+      kartı, sonra **bölümlere ayrılmış** raf (Temel, Namaz duaları, Sureler, Büyük dualar, Günlük dualar; "3 / 3" gibi
+      sayaç). Simgeler: 🌱 sırada · 🌿 çalışıyor · 🌳 çiçek açacak (onayda) · 🌸 ezberledi. En altta "🏡 Dua bahçeme git".
+    - **Ebeveyn köşesi › 📿 Ezber:** onay bekleyen (▶️ çocuk / ▶️ hoca, zorlandığı parça, 🌟 Onayla, 🔁 Biraz daha çalışsın),
+      💧 tekrar takvimi, **🎞️ Ezber albümü** (onaylanan kayıtlar tarihleriyle; çocuğun bu yaştaki sesi hatıra; Drive yedeğine
+      dahil, yeni anahtar öneki ör. `ezb:`), "⚙️ Sıra, ses ve günlük dualar" (▲▼ sıra, ✔ biliyor, 👧/🧔, günlük dualar anahtarı).
+    - **"Biliyor" işaretlenen dua (önerim, onay bekliyor):** 1-2. adım atlanır, doğrudan 3. adım (ezbere oku → onay) → ağaç
+      doğrudan büyük ağaç olarak dikilir, onayla çiçek açar, ödülün yarısı. Böylece her ağacın albümde kaydı olur.
+    - **Yıldızlar (önerilen, onay bekliyor):** onaylanan ezber kısa 3 🌟 + 3 ⭐, orta 5 + 5, uzun (Ettehiyyâtü, Kunutlar, Fâtiha,
+      Âyete'l-kürsî) 8 + 8; günlük ezber oturumu 1 ⭐ (günde bir); sulama 1 ⭐ (günde en çok 3).
+    - **Diğer kurallar:** ezber süresi günlük okuma süresine **sayılır** (bahçe sayılmaz). Okuyucu çalarken Hüdhüd konuşmaz
+      (Dinle'deki ders, `kiraatAn`). Dua sesleri ilk ezberde indirilip saklanır (kurulumda hepsi inmez). Mor tema (çocuğun
+      rengi). Türkçe okunuş yazılmaz.
+    - **Hüdhüd'ün kısa tanıtımı** (her dua için 1-2 cümle, ör. "Sübhâneke'yi namaza başlarken okuruz"): ~3.000 karakter;
+      yapılıp yapılmayacağı kullanıcıya soruldu.
+    - **Aşamalar:** 1) çekirdek: veri (metin, parçalar, sesler -16 LUFS), 📿 kutusu + raf, 3 adım, kendini dinle/gönder,
+      ebeveyn onayı + sıra + ses, yıldızlar, tören, testler. 2) Dua bahçesi: yol, kemer, ağaçlar (5 aşama + LOD), 📿 sekmesi,
+      dokununca dua, sulama + çocukların sulaması, "Ağacımı gör". 3) albüm, tespih, tanıtımlar (onaylanırsa), "biliyor" yolu.
 
 Şimdilik listeden çıkarılanlar: ayetlerin anlamını anlatan köşe (kullanıcı "şimdilik önemli değil" dedi),
 otomatik bulut yedeği, ayrı hata kaydı ekranı.
