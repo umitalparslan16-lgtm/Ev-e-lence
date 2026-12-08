@@ -10,6 +10,7 @@ Sonra yerelde scripts/turk-imla.py metni Türk mushaf imlasına çevirir ve data
 import io
 import json
 import os
+import re
 import sys
 import urllib.request
 import zipfile
@@ -34,6 +35,9 @@ DURAK = {chr(c) for c in (0x6D6, 0x6D7, 0x6D8, 0x6D9, 0x6DA, 0x6DB, 0x6DC, 0x6DE
 
 def temizle(k, t, besmele):
     """Durak işaretleri (ayrı kelime gibi duran), kâşide ve surelerin ilk ayetindeki besmele atılır."""
+    # Kâşideli hemze (ٱلْـَٔاخِرَةِ) düz hemze olur (ٱلْءَاخِرَةِ), sonra kâşide atılır
+    t = re.sub(chr(0x640) + "([" + chr(0x64B) + "-" + chr(0x652) + "]*)" + chr(0x654) + "([" + chr(0x64B) + "-" + chr(0x652) + "]*)",
+               lambda m: chr(0x621) + m.group(1) + m.group(2), t)
     t = t.replace(chr(0x640), "")
     ws = [w for w in t.split(" ") if w and not set(w) <= DURAK]
     s, a = k.split(":")
