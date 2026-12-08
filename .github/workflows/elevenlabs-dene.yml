@@ -1,0 +1,54 @@
+name: ElevenLabs anahtarını dene
+
+# GitHub secret ELEVENLABS_API_KEY'in çalıştığını denetler (8 Aralık 2026: kullanıcı yeni hesaba geçti).
+# 1) Hesap bilgisi (ücretsiz; anahtarda "User" izni yoksa yalnız anahtarın geçerli olduğu anlaşılır).
+# 2) Hüdhüd'ün sesiyle (voice-config.json) "Merhaba." = 8 karakter. Ses dosyası kaydedilmez.
+# Anahtar hiçbir yere yazılmaz. Yalnız bu dosya değişince ya da elle çalışır.
+on:
+  push:
+    branches: [ccr-fdbb5702-f2x808]
+    paths: ['.github/workflows/elevenlabs-dene.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dene
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.request, urllib.error
+          key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("ELEVENLABS_API_KEY boş")
+          el = json.load(open("data/voice-config.json"))["elevenlabs"]
+          def iste(url, body=None):
+              h = {"xi-api-key": key, "Accept": "application/json" if body is None else "audio/mpeg"}
+              if body is not None:
+                  h["Content-Type"] = "application/json"
+              r = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers=h)
+              try:
+                  with urllib.request.urlopen(r, timeout=60) as y:
+                      return y.status, y.read()
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()
+          s, b = iste("https://api.elevenlabs.io/v1/user/subscription")
+          if s == 200:
+              j = json.loads(b)
+              print(f"Hesap: tier={j.get('tier')} kullanılan={j.get('character_count')} sınır={j.get('character_limit')}")
+          else:
+              print(f"Hesap bilgisi: HTTP {s} {b[:200].decode(errors='replace')}")
+          s, b = iste(f"https://api.elevenlabs.io/v1/text-to-speech/{el['voice_id']}?output_format=mp3_44100_128",
+                      {"text": "Merhaba.", "model_id": el["model_id"]})
+          if s == 200:
+              print(f"Ses ({el.get('label')}): tamam, {len(b)} bayt")
+          else:
+              raise SystemExit(f"Ses ({el.get('label')}): HTTP {s} {b[:300].decode(errors='replace')}")
+          EOF
